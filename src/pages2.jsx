@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, STATUTS, STATUTS_DETAIL, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
+import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, STATUTS, STATUTS_DETAIL, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
 import { Icone, Visuel, TitrePage, Conteneur, Pastille, Fil, lienWhatsApp, IconeWhatsApp, TimelineCommande } from './ui.jsx'
 
 /* ---------- Visionneuse 3D légère (CSS 3D, glisser pour tourner) ---------- */
@@ -204,7 +204,7 @@ export function Panier() {
   const [supprime, setSupprime] = useState(null)
   const ajoute = route.query.get('ajout') === '1' && panier.length ? panier[panier.length - 1] : null
   const { utilisateur } = useApp()
-  const [zone, setZone] = useState(() => utilisateur?.zone || localStorage.getItem('jeemko.zone') || 'dk1')
+  const [zone, setZone] = useState(() => zoneValide(utilisateur?.zone || localStorage.getItem('jeemko.zone') || 'dk1'))
   useEffect(() => { localStorage.setItem('jeemko.zone', zone) }, [zone])
   const sous = panier.reduce((s, l) => s + prixLigne(l), 0)
   const frais = (ZONES.find((z) => z.id === zone) || ZONES[0]).frais
@@ -277,7 +277,7 @@ export function Panier() {
 export function Commande() {
   const { panier, setPanier, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
   const [etape, setEtape] = useState(1)
-  const [zone, setZone] = useState(() => utilisateur?.zone || localStorage.getItem('jeemko.zone') || (utilisateur && utilisateur.region !== 'Dakar' ? 'reg' : 'dk1'))
+  const [zone, setZone] = useState(() => zoneValide(utilisateur?.zone || localStorage.getItem('jeemko.zone') || (utilisateur && utilisateur.region !== 'Dakar' ? 'reg' : 'dk1')))
   const [f, setF] = useState({ nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', adresse: [utilisateur?.quartier, utilisateur?.repere].filter(Boolean).join(', ') })
   const [err, setErr] = useState({})
   // Connexion facultative pendant la commande : les coordonnées du compte remplissent les champs vides

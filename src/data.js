@@ -41,12 +41,12 @@ export const CATEGORIES = [
 ]
 
 export const ZONES = [
-  { id: 'dk1', nom: 'Dakar zone 1 (Plateau, Médina, Fann, Point E)', frais: 1000 },
-  { id: 'dk2', nom: 'Dakar zone 2 (Parcelles, Grand Yoff, Ouakam, Almadies)', frais: 1500 },
-  { id: 'dk3', nom: 'Dakar zone 3 (Pikine, Guédiawaye, Rufisque)', frais: 2000 },
-  { id: 'reg', nom: 'Régions du Sénégal (transporteur, forfait)', frais: 3500 },
+  { id: 'dk1', nom: 'Dakar (tous les quartiers)', frais: 1000 },
+  { id: 'reg', nom: 'Régions du Sénégal (groupage)', frais: 2000 },
   { id: 'atelier', nom: "Retrait à l'atelier (Yeumbeul, Dakar)", frais: 0 },
 ]
+// Zone connue, sinon Dakar (anciennes zones dk2, dk3 ou zone supprimée par l’atelier)
+export const zoneValide = (id) => (ZONES.some((z) => z.id === id) ? id : (ZONES[0] || {}).id)
 
 export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Contrôle qualité', 'Livrée']
 export const STATUTS_DETAIL = [
@@ -144,7 +144,7 @@ export const FAQ = [
   { q: 'Comment marche l’acompte ?', r: 'Toute commande est une précommande : vous payez 50 % par Wave ou Orange Money, nous fabriquons, puis vous payez le solde à la livraison (espèces, Wave ou Orange Money). Sans acompte sous 24 h, la commande est annulée.' },
   { q: 'Dois-je créer un compte ?', r: 'Non. Vous parcourez le catalogue, enregistrez vos favoris, personnalisez et commandez sans compte. Après la commande, vous pouvez créer un compte en un clic pour retrouver vos commandes et vos favoris. Le suivi marche aussi avec votre code et votre téléphone.' },
   { q: 'Quelle matière utilisez-vous ?', r: 'Du PLA+, un plastique d’origine végétale, solide et agréable au toucher. Couches de 0,2 mm.' },
-  { q: 'Livrez-vous en régions ?', r: 'Oui, partout au Sénégal par transporteur, avec un forfait unique. À Dakar, trois zones de prix ou retrait gratuit à l’atelier.' },
+  { q: 'Livrez-vous en régions ?', r: 'Oui, partout au Sénégal par envoi groupé, pour 2 000 FCFA. À Dakar, la livraison coûte 1 000 FCFA dans tous les quartiers, et le retrait à l’atelier de Yeumbeul est gratuit.' },
   { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le prix est alors une estimation que l’atelier confirme avant l’acompte.' },
 ]
 

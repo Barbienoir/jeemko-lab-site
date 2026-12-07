@@ -1,5 +1,11 @@
 /* Dictionnaire français → anglais (4/4) : espace atelier (admin) */
 export default {
+  'Dakar (tous les quartiers)': 'Dakar (all neighborhoods)',
+  'tous les quartiers': 'all neighborhoods',
+  'Régions du Sénégal (groupage)': 'Regions of Senegal (grouped shipping)',
+  'groupage': 'grouped shipping',
+  'Yeumbeul, Dakar': 'Yeumbeul, Dakar',
+  'Oui, partout au Sénégal par envoi groupé, pour 2 000 FCFA. À Dakar, la livraison coûte 1 000 FCFA dans tous les quartiers, et le retrait à l’atelier de Yeumbeul est gratuit.': 'Yes, anywhere in Senegal by grouped shipping, for 2,000 FCFA. In Dakar, delivery costs 1,000 FCFA in every neighborhood, and pickup at the Yeumbeul workshop is free.',
   'Atelier à Yeumbeul, Dakar, Sénégal': 'Workshop in Yeumbeul, Dakar, Senegal',
   'Yeumbeul, Dakar, Sénégal': 'Yeumbeul, Dakar, Senegal',
   'Atelier Jeemko Lab, Yeumbeul (Dakar) · WhatsApp et téléphone :': 'Jeemko Lab workshop, Yeumbeul (Dakar) · WhatsApp and phone:',

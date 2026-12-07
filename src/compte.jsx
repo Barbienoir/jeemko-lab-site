@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from './store.jsx'
 import { Icone, Conteneur, TitrePage, Pastille, CarteProduit } from './ui.jsx'
-import { PRODUITS, STATUTS, ZONES, fcfa } from './data.js'
+import { PRODUITS, STATUTS, ZONES, fcfa, zoneValide } from './data.js'
 
 export const REGIONS = ['Dakar', 'Diourbel', 'Fatick', 'Kaffrine', 'Kaolack', 'Kédougou', 'Kolda', 'Louga', 'Matam', 'Saint-Louis', 'Sédhiou', 'Tambacounda', 'Thiès', 'Ziguinchor']
 const telPropre = (t) => t.replace(/\D/g, '').replace(/^221/, '')
@@ -27,7 +27,7 @@ const Bloc = ({ n, titre, children }) => (
 )
 
 export function FormCompte({ initial = {}, onValider, libelle, avecPin = true, large = false }) {
-  const [f, setF] = useState({ prenom: '', nom: '', tel: '', email: '', region: 'Dakar', zone: 'dk1', quartier: '', repere: '', pin: '', pin2: '', ...initial })
+  const [f, setF] = useState({ prenom: '', nom: '', tel: '', email: '', region: 'Dakar', zone: 'dk1', quartier: '', repere: '', pin: '', pin2: '', ...initial, zone: zoneValide(initial?.zone || 'dk1') })
   const [err, setErr] = useState({})
   const valider = (e) => {
     e.preventDefault()
@@ -208,7 +208,7 @@ export function ModaleCompte() {
 const PAIEMENTS = [['wave', 'Wave'], ['om', 'Orange Money'], ['carte', 'Carte bancaire'], ['especes', 'Espèces à la livraison']]
 
 function Livraison({ u, enregistrer }) {
-  const [f, setF] = useState({ zone: u.zone || (u.region === 'Dakar' ? 'dk1' : 'reg'), quartier: u.quartier || '', repere: u.repere || '', paiement: u.paiement || 'wave' })
+  const [f, setF] = useState({ zone: zoneValide(u.zone || (u.region === 'Dakar' ? 'dk1' : 'reg')), quartier: u.quartier || '', repere: u.repere || '', paiement: u.paiement || 'wave' })
   return (
     <form onSubmit={(e) => { e.preventDefault(); enregistrer(f) }} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
