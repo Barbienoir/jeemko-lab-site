@@ -127,10 +127,12 @@ export function CarteProduit({ p }) {
       </button>
       {/* Personnaliser et commander directement : toujours visibles */}
       <div className="flex items-center gap-2 px-3.5 pb-3.5">
-        <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
-        <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-label={`Ajouter ${p.nom} au panier, sans personnalisation`} title="Ajouter au panier" className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre bg-white text-encre shadow-lueur transition duration-300 hover:-translate-y-1 hover:bg-ambre hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)]">
+        {p.forme
+          ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
+          : <a href={`#/produit/${p.id}`} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Commander</a>}
+        {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-label={`Ajouter ${p.nom} au panier, sans personnalisation`} title="Ajouter au panier" className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre bg-white text-encre shadow-lueur transition duration-300 hover:-translate-y-1 hover:bg-ambre hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)]">
           <Icone nom="panier" taille={20} />
-        </button>
+        </button>}
       </div>
     </article>
   )

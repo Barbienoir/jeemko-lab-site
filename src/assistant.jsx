@@ -197,7 +197,9 @@ export function PageAssistant() {
                               <div className="flex flex-1 flex-col p-3">
                                 <p className="font-extrabold leading-tight">{p.nom}</p>
                                 <p className="text-sm text-gris">dès <span className="whitespace-nowrap font-bold text-encre">{fcfa(prixDepart(p))}</span> · {p.delai}</p>
-                                <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire mt-3 !min-h-[40px] text-sm">Personnaliser</button>
+                                {p.forme
+                                  ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire mt-3 !min-h-[40px] text-sm">Personnaliser</button>
+                                  : <a href={`#/produit/${p.id}`} className="btn-primaire mt-3 !min-h-[40px] text-sm">Commander</a>}
                               </div>
                             </li>
                           )

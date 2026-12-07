@@ -316,6 +316,7 @@ export default {
   'Cerfs ajourés': 'Openwork deer',
   'Serpent squelette articulé': 'Articulated skeleton snake',
   'Voir l’objet': 'View the item',
+  'Demander une variante': 'Ask for a variant',
   'Recevoir les nouveautés': 'Get our latest news',
   'Non. Vous parcourez le catalogue, enregistrez vos favoris, personnalisez et commandez sans compte. Après la commande, vous pouvez créer un compte en un clic pour retrouver vos commandes et vos favoris. Le suivi marche aussi avec votre code et votre téléphone.': 'No. You browse the catalog, save favorites, customize and order without an account. After ordering, you can create an account in one click to find your orders and favorites again. Tracking also works with your code and phone number.',
   'Créer un compte ? C’est facultatif.': 'Create an account? It’s optional.',

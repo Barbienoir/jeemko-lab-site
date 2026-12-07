@@ -33,10 +33,7 @@ function Garde({ children }) {
 }
 
 function Coquille() {
-  const { route, aller } = useApp()
-  useEffect(() => { // première visite : écran de bienvenue
-    try { if (!localStorage.getItem('jeemko.bienvenue')) { localStorage.setItem('jeemko.bienvenue', '1'); if (route.page === 'accueil') aller('bienvenue') } } catch { /* rien */ }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const { route } = useApp()
   const Page = PAGES[route.page] || Accueil
   const cle = route.page + (route.id || '')
   useApparitions(cle)

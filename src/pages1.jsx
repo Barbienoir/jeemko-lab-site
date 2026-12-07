@@ -331,8 +331,13 @@ export function Fiche() {
             </div>
           </div>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap xl:flex-nowrap">
-            <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
-            <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
+            {p.forme ? <>
+              <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
+              <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
+            </> : <>
+              <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Commander</button>
+              <a href={lienWhatsApp(`Bonjour Jeemko Lab, je voudrais une variante de « ${p.nom} » (taille, couleur ou détail).`)} target="_blank" rel="noreferrer" className="btn-contour flex-1 whitespace-nowrap text-base"><IconeWhatsApp /> Demander une variante</a>
+            </>}
             <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour btn-fav !px-3"><Icone nom="coeur" plein={fav} /></button>
           </div>
           <a href="#/pro" className="mt-4 inline-flex items-center gap-1.5 font-bold text-olive underline underline-offset-4"><Icone nom="ecole" taille={18} /> Commander en lot (entreprises, écoles)</a>

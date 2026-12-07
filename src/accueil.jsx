@@ -188,7 +188,7 @@ export function CarrouselDeco() {
                     <p className="mt-0.5 text-sm text-[#C3CEDA]">dès <span className="whitespace-nowrap font-bold text-ambre">{fcfa(prixDepart(it.p))}</span></p>
                     {it.p.forme
                       ? <button type="button" onClick={() => aller(`studio/${it.p.id}`)} className="btn-primaire mt-auto !min-h-[40px] text-sm">Personnaliser</button>
-                      : <a href={`#/produit/${it.p.id}`} className="btn-primaire mt-auto !min-h-[40px] text-sm">Voir l’objet</a>}
+                      : <a href={`#/produit/${it.p.id}`} className="btn-primaire mt-auto !min-h-[40px] text-sm">Commander</a>}
                   </div>
                 </article>
               ) : (
