@@ -98,6 +98,10 @@ export function Pastille({ children, ton = 'clair' }) {
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${t}`}>{children}</span>
 }
 
+// Micro-animations partagées : fondu d'une photo chargée, rebond d'un bouton
+export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.currentTarget.parentElement?.classList.add('fini') }
+const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
+
 export function CarteProduit({ p }) {
   const { aller, favoris, basculerFavori, ajouterAuPanier } = useApp()
   const fav = favoris.includes(p.id)
@@ -106,9 +110,9 @@ export function CarteProduit({ p }) {
   return (
     <article className="carte group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
       <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col focus:outline-none">
-        <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70">
+        <div className={`relative m-2 aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70 ${p.images?.[0] || p.photo ? 'cadre-photo' : ''}`}>
           {p.images?.[0] || p.photo
-            ? <img src={p.images?.[0] || p.photo} alt={p.nom} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            ? <img src={p.images?.[0] || p.photo} alt={p.nom} loading="lazy" onLoad={imageChargee} onError={imageChargee} className="img-fondu absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
             : <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%] transition-transform duration-300 group-hover:scale-105" />}
           {p.badge && <span className="absolute left-3 top-3"><Pastille ton="ambre">{p.badge}</Pastille></span>}
         </div>
@@ -118,13 +122,13 @@ export function CarteProduit({ p }) {
           <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} /> Fabriqué en {p.delai}</p>
         </div>
       </a>
-      <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className="absolute right-2.5 top-2.5 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-encre shadow-sm hover:bg-white">
+      <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className="btn-fav absolute right-2.5 top-2.5 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-encre shadow-sm hover:bg-white">
         <Icone nom="coeur" plein={fav} />
       </button>
       {/* Personnaliser et commander directement : toujours visibles */}
       <div className="flex items-center gap-2 px-3.5 pb-3.5">
         <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
-        <button type="button" onClick={commander} aria-label={`Ajouter ${p.nom} au panier, sans personnalisation`} title="Ajouter au panier" className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre bg-white text-encre shadow-lueur transition duration-300 hover:-translate-y-1 hover:bg-ambre hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)]">
+        <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-label={`Ajouter ${p.nom} au panier, sans personnalisation`} title="Ajouter au panier" className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre bg-white text-encre shadow-lueur transition duration-300 hover:-translate-y-1 hover:bg-ambre hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)]">
           <Icone nom="panier" taille={20} />
         </button>
       </div>

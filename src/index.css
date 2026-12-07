@@ -19,11 +19,11 @@
   :focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
 }
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl font-bold text-[15px] transition duration-300 ease-out disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl font-bold text-[15px] transition duration-300 ease-out active:scale-[.97] active:duration-100 disabled:opacity-50 disabled:cursor-not-allowed; }
   .btn-primaire { @apply btn bg-ambre text-encre shadow-lueur hover:bg-[#f0ae1f] hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)] active:translate-y-0; background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%); }
   .btn-noir { @apply btn bg-encre text-creme shadow-[0_10px_24px_-12px_rgba(14,22,33,.7)] hover:bg-nuit; background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%); }
   .btn-contour { @apply btn border border-white/90 bg-white/55 text-encre shadow-verre backdrop-blur-md hover:-translate-y-1 hover:bg-white/90 hover:shadow-[0_20px_36px_-18px_rgba(30,60,90,.45)] active:translate-y-0; }
-  .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-white/90 bg-white/65 text-sm font-semibold text-encre shadow-[0_2px_8px_-4px_rgba(30,60,90,.25)] backdrop-blur-md hover:bg-white; }
+  .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-white/90 bg-white/65 text-sm font-semibold text-encre shadow-[0_2px_8px_-4px_rgba(30,60,90,.25)] backdrop-blur-md hover:bg-white active:scale-[.97] active:duration-100;}
   .puce-on { @apply border-encre bg-encre text-creme; }
   .carte { @apply rounded-3xl border border-white/80 bg-white/65 shadow-verre backdrop-blur-xl; }
   .champ { @apply w-full min-h-[46px] rounded-xl border border-[#C3CFDA] bg-white/85 px-3.5 text-[15px] placeholder:text-gris focus:border-encre focus:outline-none focus:ring-2 focus:ring-ambre; }
@@ -76,3 +76,45 @@
 /* Lisibilité : titres équilibrés sur plusieurs lignes, chiffres alignés dans les prix et totaux */
 h1, h2, h3 { text-wrap: balance; }
 .font-titre, dd, td, th, time { font-variant-numeric: tabular-nums; }
+
+/* ======================================================================
+   Motion design : durées courtes, courbes douces, rien de bloquant.
+   Tout est coupé quand l'appareil demande moins d'animations.
+   ====================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrée de page (le bloc est remonté à chaque changement d'écran) */
+  .page-entree { animation: pageEntree .34s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes pageEntree { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+
+  /* Apparition au défilement, en cascade dans les grilles */
+  .rv { opacity: 0; transform: translate3d(0, 18px, 0); }
+  .rv.rv-on { opacity: 1; transform: none; transition: opacity .42s cubic-bezier(.22,.61,.36,1), transform .42s cubic-bezier(.22,.61,.36,1); transition-delay: calc(var(--rv-i, 0) * 50ms); }
+
+  /* Pastilles de compteur (panier, favoris, notifications) : petit saut à chaque changement */
+  .badge-saut { animation: badgeSaut .45s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes badgeSaut { 0% { transform: scale(.4); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+  /* Cloche : balancement quand une notification arrive */
+  .cloche-agite { animation: clocheAgite .8s ease-in-out both; transform-origin: 50% 8%; }
+  @keyframes clocheAgite { 0%,100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(8deg); } 75% { transform: rotate(-4deg); } }
+
+  /* Favori : le cœur bat une fois quand on l'ajoute */
+  .btn-fav[aria-pressed="true"] svg { animation: coeurBat .45s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes coeurBat { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+  /* Images : fondu à l'arrivée, reflet de chargement tant que la photo n'est pas là */
+  .cadre-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); background-size: 220% 100%; animation: reflet 1.3s linear infinite; pointer-events: none; }
+  .cadre-photo.fini::after { content: none; }
+  .img-fondu { opacity: 0; transition: opacity .45s ease-out, transform .5s ease-out; }
+  .img-fondu.charge { opacity: 1; }
+  @keyframes reflet { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+  /* Prix du Studio : bref éclat quand il change (couleur, taille, texte, quantité) */
+  .valeur-maj { animation: valeurMaj .5s ease-out both; transform-origin: left center; }
+  @keyframes valeurMaj { 0% { transform: scale(.94); opacity: .4; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: none; } }
+
+  /* Panier de la carte : rebond quand un objet est ajouté */
+  .ajout-ok { animation: ajoutOk .5s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes ajoutOk { 0% { transform: scale(1); } 35% { transform: scale(.85); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+}
+html.sombre .cadre-photo::after { background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.08) 50%, transparent 70%); }

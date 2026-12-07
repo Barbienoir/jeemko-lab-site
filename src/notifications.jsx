@@ -137,8 +137,8 @@ export function ClocheClient() {
       <button ref={ancre} type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} aria-haspopup="dialog"
         aria-label={nonLues ? `Notifications (${nonLues} non lues)` : 'Notifications'}
         className="relative grid h-11 w-10 place-items-center rounded-full hover:bg-pierre sm:w-11">
-        <IconeNotif nom="cloche" taille={23} />
-        {nonLues > 0 && <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-alerte px-1 text-[11px] font-extrabold text-white">{nonLues > 9 ? '9+' : nonLues}</span>}
+        <span key={nonLues} className={`block ${nonLues ? 'cloche-agite' : ''}`}><IconeNotif nom="cloche" taille={23} /></span>
+        {nonLues > 0 && <span key={'b' + nonLues} className="badge-saut absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-alerte px-1 text-[11px] font-extrabold text-white">{nonLues > 9 ? '9+' : nonLues}</span>}
       </button>
       <Panneau ouvert={ouvert} fermer={fermer} ancre={ancre} etiquette="Notifications"
         position="inset-x-2 top-[110px] sm:inset-x-auto sm:right-4 sm:w-[400px] lg:right-[max(1rem,calc((100vw-80rem)/2+1rem))]">
@@ -175,8 +175,8 @@ export function ClocheAtelier({ apercu, sombre = true }) {
       <button ref={ancre} type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} aria-haspopup="dialog"
         aria-label={nonLues ? `Notifications (${nonLues} non lues)` : 'Notifications'}
         className={`relative grid h-10 w-10 flex-none place-items-center rounded-full ${sombre ? 'bg-white/10 hover:bg-white/20' : 'hover:bg-pierre'}`}>
-        <IconeNotif nom="cloche" taille={21} />
-        {nonLues > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-alerte px-1 text-[11px] font-extrabold text-white ring-2 ring-[#0E1621]">{nonLues > 9 ? '9+' : nonLues}</span>}
+        <span key={nonLues} className={`block ${nonLues ? 'cloche-agite' : ''}`}><IconeNotif nom="cloche" taille={21} /></span>
+        {nonLues > 0 && <span key={'b' + nonLues} className="badge-saut absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-alerte px-1 text-[11px] font-extrabold text-white ring-2 ring-[#0E1621]">{nonLues > 9 ? '9+' : nonLues}</span>}
       </button>
       <Panneau ouvert={ouvert} fermer={fermer} ancre={ancre} etiquette="Notifications de l’atelier"
         position="inset-x-2 top-16 sm:inset-x-auto sm:right-4 sm:w-[420px] lg:left-[276px] lg:right-auto lg:top-5">

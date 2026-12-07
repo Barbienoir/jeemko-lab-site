@@ -86,10 +86,10 @@ export function EnTete() {
           <a href="#/recherche" className="grid h-11 w-10 sm:w-11 place-items-center rounded-full hover:bg-pierre md:hidden" aria-label="Rechercher"><Icone nom="recherche" /></a>
           <ClocheClient />
           <a href="#/favoris" className="relative hidden h-11 w-10 place-items-center rounded-full hover:bg-pierre sm:grid sm:w-11" aria-label={`Favoris (${favoris.length})`}>
-            <Icone nom="coeur" />{favoris.length > 0 && <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-bold text-creme">{favoris.length}</span>}
+            <Icone nom="coeur" />{favoris.length > 0 && <span key={favoris.length} className="badge-saut absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-bold text-creme">{favoris.length}</span>}
           </a>
           <a href="#/panier" className="relative grid h-11 w-10 sm:w-11 place-items-center rounded-full hover:bg-pierre" aria-label={`Panier (${panier.length} article${panier.length > 1 ? 's' : ''})`}>
-            <Icone nom="panier" />{panier.length > 0 && <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-ambre px-1 text-[11px] font-extrabold text-encre">{panier.length}</span>}
+            <Icone nom="panier" />{panier.length > 0 && <span key={panier.length} className="badge-saut absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-ambre px-1 text-[11px] font-extrabold text-encre">{panier.length}</span>}
           </a>
           <a href={utilisateur ? '#/profil' : '#/connexion'} className="hidden h-11 items-center gap-2 rounded-full px-2 hover:bg-pierre sm:flex" aria-label={utilisateur ? `Mon profil, ${utilisateur.prenom}` : 'Se connecter'}>
             {utilisateur ? <span className="grid h-8 w-8 place-items-center rounded-full bg-ambre text-sm font-extrabold">{utilisateur.prenom[0]}{utilisateur.nom[0]}</span> : <Icone nom="profil" />}
@@ -127,7 +127,7 @@ export function BarreOnglets() {
               <a href={`#/${href}`} aria-current={actif ? 'page' : undefined} className={`relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${actif ? 'text-encre' : 'text-gris'}`}>
                 {actif && <span className="absolute top-0 h-[3px] w-10 rounded-b bg-ambre" aria-hidden="true" />}
                 <Icone nom={i} plein={false} />{t}
-                {p === 'panier' && panier.length > 0 && <span className="absolute right-[22%] top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ambre px-1 text-[11px] font-extrabold text-encre">{panier.length}</span>}
+                {p === 'panier' && panier.length > 0 && <span key={panier.length} className="badge-saut absolute right-[22%] top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ambre px-1 text-[11px] font-extrabold text-encre">{panier.length}</span>}
               </a>
             </li>
           )

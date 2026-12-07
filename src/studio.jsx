@@ -279,7 +279,7 @@ export function Studio() {
           <div className="mt-4 flex items-center justify-between"><span className="text-sm font-bold">Quantité</span><Compteur v={qte} set={setQte} /></div>
           <div className="mt-4">
             <p className="text-xs font-semibold text-gris">{estimatif ? 'Prix estimatif · confirmé par l’atelier' : 'Prix'}</p>
-            <p className="text-3xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
+            <p key={total} className="valeur-maj text-3xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
             <p className="text-sm text-gris">Acompte {fcfa(total / 2)} · fabriqué en {p.delai}</p>
           </div>
           <button type="button" onClick={valider} disabled={bloque} className="btn-primaire mt-4 w-full flex-col !gap-0 py-2 text-[15px] uppercase leading-tight">Valider et commander<span className="text-sm normal-case">{fcfa(total)}</span></button>
@@ -290,7 +290,7 @@ export function Studio() {
 
       {/* Barre mobile */}
       <div className="fixed inset-x-0 bottom-16 z-30 flex items-center gap-3 border-t border-white/80 bg-white/80 px-4 py-3 backdrop-blur-xl md:hidden">
-        <div className="flex-1"><p className="text-xs font-semibold text-gris">{estimatif ? 'Prix estimatif' : 'Prix'}{qte > 1 ? ` · ${qte} pièces` : ''}</p><p className="text-2xl font-extrabold leading-none" aria-live="polite">{fcfa(total)}</p></div>
+        <div className="flex-1"><p className="text-xs font-semibold text-gris">{estimatif ? 'Prix estimatif' : 'Prix'}{qte > 1 ? ` · ${qte} pièces` : ''}</p><p key={total} className="valeur-maj text-2xl font-extrabold leading-none" aria-live="polite">{fcfa(total)}</p></div>
         <button type="button" onClick={valider} disabled={bloque} className="btn-primaire flex-col !gap-0 px-4 py-1.5 text-sm uppercase leading-tight">Valider et commander<span className="text-xs normal-case">{fcfa(total)}</span></button>
       </div>
     </Conteneur>

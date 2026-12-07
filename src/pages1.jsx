@@ -333,7 +333,7 @@ export function Fiche() {
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap xl:flex-nowrap">
             <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
             <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
-            <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour !px-3"><Icone nom="coeur" plein={fav} /></button>
+            <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour btn-fav !px-3"><Icone nom="coeur" plein={fav} /></button>
           </div>
           <a href="#/pro" className="mt-4 inline-flex items-center gap-1.5 font-bold text-olive underline underline-offset-4"><Icone nom="ecole" taille={18} /> Commander en lot (entreprises, écoles)</a>
           <ul className="carte mt-6 grid grid-cols-2 gap-4 p-4 text-sm">

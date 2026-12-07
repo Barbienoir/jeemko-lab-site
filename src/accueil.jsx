@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PRODUITS, REALISATIONS, fcfa, prixDepart } from './data.js'
-import { Icone, Visuel } from './ui.jsx'
+import { Icone, Visuel, imageChargee } from './ui.jsx'
 import { useApp } from './store.jsx'
 import { ScenePrinter, COUCHES } from './imprimante3d.js'
 
@@ -178,9 +178,9 @@ export function CarrouselDeco() {
             <li key={i} className="w-[230px] flex-none snap-start sm:w-[260px]">
               {it.type === 'p' ? (
                 <article className="givre flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[.07] text-creme backdrop-blur-xl">
-                  <a href={`#/produit/${it.p.id}`} className="relative block aspect-[4/3] overflow-hidden bg-gradient-to-b from-white/[.14] to-transparent">
+                  <a href={`#/produit/${it.p.id}`} className={`relative block aspect-[4/3] overflow-hidden bg-gradient-to-b from-white/[.14] to-transparent ${it.p.images?.[0] || it.p.photo ? 'cadre-photo' : ''}`}>
                     {it.p.images?.[0] || it.p.photo
-                      ? <img src={it.p.images?.[0] || it.p.photo} alt={it.p.nom} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      ? <img src={it.p.images?.[0] || it.p.photo} alt={it.p.nom} loading="lazy" onLoad={imageChargee} onError={imageChargee} className="img-fondu absolute inset-0 h-full w-full object-cover" />
                       : <Visuel produit={it.p} texte={it.p.texteMax ? (it.p.texteMax <= 2 ? '7' : 'Awa') : ''} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />}
                   </a>
                   <div className="flex flex-1 flex-col p-4">
