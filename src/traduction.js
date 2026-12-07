@@ -1,0 +1,143 @@
+/* Traduction anglaise du site, appliquée au rendu.
+   Les composants restent écrits en français ; en anglais, chaque texte affiché
+   (et les attributs placeholder, aria-label, title, alt) est remplacé à la volée
+   grâce au dictionnaire et à des modèles pour les textes qui contiennent des valeurs. */
+import EN1 from './en1.js'
+import EN2 from './en2.js'
+import EN3 from './en3.js'
+
+const DICO = { ...EN1, ...EN2, ...EN3 }
+const norm = (s) => s.replace(/\s+/g, ' ').trim()
+
+const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }
+const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+
+// Modèles : [expression, fonction(correspondance, traduire)]
+const MODELES = [
+  [/^Ajouter (.+) au panier, sans personnalisation$/, (m, t) => `Add ${t(m[1])} to cart, no customization`],
+  [/^Ajouter (.+) aux favoris$/, (m, t) => `Add ${t(m[1])} to favorites`],
+  [/^Retirer (.+) des favoris$/, (m, t) => `Remove ${t(m[1])} from favorites`],
+  [/^Aperçu 3D de (.+?)(?: avec le texte (.+))?\. Glissez pour faire tourner\.$/, (m, t) => `3D preview of ${t(m[1])}${m[2] ? ` with the text ${m[2]}` : ''}. Drag to rotate.`],
+  [/^(.+), Photo$/, (m, t) => `${t(m[1])}, photo`],
+  [/^(.+) « (.+) »$/, (m, t) => `${t(m[1])} “${m[2]}”`],
+  [/^« (.+) »$/, (m) => `“${m[1]}”`],
+  [/^Payer (.+?) avec (.+)$/, (m, t) => `Pay ${m[1]} with ${t(m[2])}`],
+  [/^Payer avec (.+)$/, (m, t) => `Pay with ${t(m[1])}`],
+  [/^Panier \((\d+) articles?\)$/, (m) => `Cart (${m[1]} item${m[1] > 1 ? 's' : ''})`],
+  [/^Favoris \((\d+)\)$/, (m) => `Favorites (${m[1]})`],
+  [/^Mes favoris \((\d+)\)$/, (m) => `My favorites (${m[1]})`],
+  [/^Mes commandes \((\d+)\)$/, (m) => `My orders (${m[1]})`],
+  [/^Votre panier \((\d+)\)$/, (m) => `Your cart (${m[1]})`],
+  [/^Mon panier \((\d+)\)$/, (m) => `My cart (${m[1]})`],
+  [/^Une demande de (.+) de « Jeemko Lab » vous attend\.$/, (m) => `A ${m[1]} request from “Jeemko Lab” is waiting for you.`],
+  [/^Choisissez « Paiement marchand » puis confirmez (.+)\.$/, (m) => `Choose “Merchant payment”, then confirm ${m[1]}.`],
+  [/^Saisissez votre carte pour (.+) : Jeemko Lab ne voit jamais vos numéros\.$/, (m) => `Enter your card for ${m[1]}: Jeemko Lab never sees your numbers.`],
+  [/^Couche (\d+) \/ (\d+)$/, (m) => `Layer ${m[1]} / ${m[2]}`],
+  [/^Étape (\d+) sur (\d+) · (.+)$/, (m, t) => `Step ${m[1]} of ${m[2]} · ${t(m[3])}`],
+  [/^Étape (\d+) sur (\d+)$/, (m) => `Step ${m[1]} of ${m[2]}`],
+  [/^Étape (\d+)$/, (m) => `Step ${m[1]}`],
+  [/^Aller à l’étape (\d+) : (.+)$/, (m, t) => `Go to step ${m[1]}: ${t(m[2])}`],
+  [/^Imprimante 3D en train de fabriquer un vase spiralé\. Étape (\d) sur 4 : (.+)\.$/, (m, t) => `3D printer making a spiral vase. Step ${m[1]} of 4: ${t(m[2])}.`],
+  [/^Imprimante 3D en train de fabriquer un vase\. Étape (\d) sur 4 : ([^.]+)\. (.+)$/, (m, t) => `3D printer making a vase. Step ${m[1]} of 4: ${t(m[2])}. ${t(m[3])}`],
+  [/^(.+) · ([\d\s  ]+FCFA|gratuit)$/, (m, t) => `${t(m[1])} · ${t(m[2])}`],
+  [/^Dakar zone (\d) \((.+)\)$/, (m) => `Dakar zone ${m[1]} (${m[2]})`],
+  [/^Bon retour, (.+) ! Vous êtes connecté\.$/, (m) => `Welcome back, ${m[1]}! You are signed in.`],
+  [/^Bon retour, (.+) !$/, (m) => `Welcome back, ${m[1]}!`],
+  [/^Bienvenue (.+) !$/, (m) => `Welcome ${m[1]}!`],
+  [/^(.+) a été retiré du panier$/, (m, t) => `${t(m[1])} was removed from the cart`],
+  [/^Mon profil \((.+)\)$/, (m) => `My profile (${m[1]})`],
+  [/^Mon profil, (.+)$/, (m) => `My profile, ${m[1]}`],
+  [/^Photo (\d+) : (.+)$/, (m, t) => `Photo ${m[1]}: ${t(m[2])}`],
+  [/^Vue (\d+) : (.+)$/, (m, t) => `View ${m[1]}: ${t(m[2])}`],
+  [/^Personnalisez : (.+)$/, (m, t) => `Customize: ${t(maj(m[1])).toLowerCase()}`],
+  [/^reste (.+) à la livraison$/, (m) => `${m[1]} due on delivery`],
+  [/^· taille (.+)$/, (m) => `· size ${m[1]}`],
+  [/^· (\d+) pièces$/, (m) => `· ${m[1]} pieces`],
+  [/^Fichier (.+\.stl)$/i, (m) => `File ${m[1]}`],
+  [/^(\d{1,2}) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, (m) => `${MOIS[m[2]]} ${m[1]}, ${m[3]}`],
+  [/^(\d+) objets?$/, (m) => `${m[1]} item${m[1] > 1 ? 's' : ''}`],
+  [/^(\d+) résultats? pour « (.+) »$/, (m) => `${m[1]} result${m[1] > 1 ? 's' : ''} for “${m[2]}”`],
+  [/^(\d+) × (.+)$/, (m, t) => `${m[1]} × ${t(m[2])}`],
+  [/^au \+221 (.+)$/, (m) => `to +221 ${m[1]}`],
+  [/^à (.+@.+)$/, (m) => `to ${m[1]}`],
+  [/^(.+) : indisponible$/, (m, t) => `${t(m[1])}: unavailable`],
+  [/^(.+), (indisponible|épuisé)$/, (m, t) => `${t(m[1])}, ${m[2] === 'épuisé' ? 'sold out' : 'unavailable'}`],
+  [/^(.+) · texte (.+)$/, (m, t) => `${t(m[1])} · ${t(maj(m[2])).toLowerCase()} text`],
+  [/^Fabriqué en (.+)$/, (m) => `Made in ${m[1]}`],
+  [/^dès (.+)$/, (m) => `from ${m[1]}`],
+  [/^Le modèle n’a pas pu être construit : (.+)$/, (m) => `The model could not be built: ${m[1]}`],
+  [/^Voici mes propositions(?: (pour [^,]+))?(?:, (en cadeau|occasion : (.+)))?\.$/, (m, t) => `Here are my suggestions${m[1] ? ` ${t(m[1])}` : ''}${m[2] ? `, ${m[3] ? `occasion: ${t(m[3])}` : 'as a gift'}` : ''}.`],
+  [/^([\d\s  ]+) à ([\d\s  ]+) F$/, (m) => `${m[1]} to ${m[2]} F`],
+  [/^([\d\s  ]+FCFA) max\.$/, (m) => `${m[1]} max.`],
+  [/^Statut de (.+)$/, (m) => `Status of ${m[1]}`],
+  [/^Total (.+)$/, (m) => `Total ${m[1]}`],
+]
+
+const cache = new Map()
+export function traduire(brut) {
+  const s = norm(brut)
+  if (!s) return brut
+  if (cache.has(s)) return cache.get(s)
+  let r = DICO[s]
+  if (r === undefined) {
+    for (const [re, f] of MODELES) {
+      const m = s.match(re)
+      if (m) { r = f(m, (x) => { const y = traduire(x); return y }); break }
+    }
+  }
+  if (r === undefined) r = s
+  cache.set(s, r)
+  return r
+}
+// Garde les espaces autour du texte d'origine (React découpe souvent les phrases en plusieurs nœuds)
+const habiller = (orig, t) => { const a = orig.match(/^\s*/)[0], b = orig.match(/\s*$/)[0]; return a + t + b }
+
+const ATTRS = ['placeholder', 'aria-label', 'title', 'alt']
+const posees = new WeakMap() // nœud texte → valeur que nous avons posée
+
+function traduireTexte(n) {
+  const v = n.nodeValue
+  if (!v || !/[A-Za-zÀ-ÿ«»]/.test(v) || posees.get(n) === v) return
+  const p = n.parentElement
+  if (!p || p.closest('script,style,[data-sans-traduction]') || p.isContentEditable) return
+  const t = habiller(v, traduire(v))
+  posees.set(n, t)
+  if (t !== v) n.nodeValue = t
+}
+function traduireAttributs(el) {
+  for (const a of ATTRS) {
+    const v = el.getAttribute?.(a)
+    if (!v || !/[A-Za-zÀ-ÿ]/.test(v) || el.dataset['en' + a.replace('-', '')] === v) continue
+    const t = traduire(v)
+    el.dataset['en' + a.replace('-', '')] = t
+    if (t !== v) el.setAttribute(a, t)
+  }
+}
+function parcourir(racine) {
+  if (racine.nodeType === 3) return traduireTexte(racine)
+  if (racine.nodeType !== 1) return
+  if (racine.closest?.('[data-sans-traduction]')) return
+  traduireAttributs(racine)
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
+  let n
+  while ((n = w.nextNode())) { if (n.nodeType === 3) traduireTexte(n); else traduireAttributs(n) }
+}
+
+export function activerAnglais() {
+  document.documentElement.lang = 'en'
+  document.title = 'Jeemko Lab · Personalized 3D-printed items in Dakar'
+  const obs = new MutationObserver((liste) => {
+    for (const m of liste) {
+      if (m.type === 'characterData') traduireTexte(m.target)
+      else if (m.type === 'attributes') traduireAttributs(m.target)
+      else m.addedNodes.forEach(parcourir)
+    }
+  })
+  const lancer = () => { parcourir(document.body); obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS }) }
+  if (document.body) lancer(); else document.addEventListener('DOMContentLoaded', lancer)
+}
+
+// Textes produits hors du DOM (messages WhatsApp pré-remplis, fenêtres du navigateur)
+export const t = (s) => (document.documentElement.lang === 'en' ? traduire(s) : s)
+
+try { if (localStorage.getItem('jeemko.langue') === 'en') activerAnglais() } catch { /* rien */ }

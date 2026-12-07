@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { --encre: 14 22 33; --creme: 241 245 249; --citron: 255 241 194; --pierre: 219 227 234; --gris: 83 96 108; --olive: 138 90 0; --brun: 138 92 19; --glace: 207 227 242; color-scheme: light; }
+  /* Mode sombre : on inverse l'encre et le fond ; les zones « nuit » gardent leurs couleurs d'origine */
+  html.sombre { --encre: 236 241 246; --creme: 11 18 27; --citron: 58 46 14; --pierre: 44 56 70; --gris: 160 174 188; --olive: 245 196 82; --brun: 240 190 90; --glace: 30 52 72; color-scheme: dark; }
+  html.sombre .nuit, html.sombre .reste-clair { --encre: 14 22 33; --creme: 241 245 249; --gris: 160 174 188; }
+  body { @apply font-sans text-encre antialiased; background-color: #EEF3F7;
+    background-image:
+      radial-gradient(900px 520px at 100% -10%, rgba(248,190,61,.20), transparent 60%),
+      radial-gradient(800px 600px at -10% 10%, rgba(160,205,235,.45), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, rgba(190,220,240,.45), transparent 60%),
+      linear-gradient(180deg, #F6F9FB 0%, #EAF1F6 100%);
+    background-attachment: fixed; }
+  h1, h2 { letter-spacing: -0.02em; }
+  h1, h2, h3 { @apply font-titre; }
+  :focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl font-bold text-[15px] transition duration-300 ease-out disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primaire { @apply btn bg-ambre text-encre shadow-lueur hover:bg-[#f0ae1f] hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)] active:translate-y-0; background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%); }
+  .btn-noir { @apply btn bg-encre text-creme shadow-[0_10px_24px_-12px_rgba(14,22,33,.7)] hover:bg-nuit; background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%); }
+  .btn-contour { @apply btn border border-white/90 bg-white/55 text-encre shadow-verre backdrop-blur-md hover:-translate-y-1 hover:bg-white/90 hover:shadow-[0_20px_36px_-18px_rgba(30,60,90,.45)] active:translate-y-0; }
+  .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-white/90 bg-white/65 text-sm font-semibold text-encre shadow-[0_2px_8px_-4px_rgba(30,60,90,.25)] backdrop-blur-md hover:bg-white; }
+  .puce-on { @apply border-encre bg-encre text-creme; }
+  .carte { @apply rounded-3xl border border-white/80 bg-white/65 shadow-verre backdrop-blur-xl; }
+  .champ { @apply w-full min-h-[46px] rounded-xl border border-[#C3CFDA] bg-white/85 px-3.5 text-[15px] placeholder:text-gris focus:border-encre focus:outline-none focus:ring-2 focus:ring-ambre; }
+  .etiquette { @apply block text-sm font-bold mb-1.5; }
+  .surtitre { @apply text-xs font-extrabold tracking-[0.18em] uppercase text-olive; }
+  .points { background-image: radial-gradient(rgba(83,96,108,.22) 1px, transparent 1px); background-size: 18px 18px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); }
+  .verre { @apply border border-white/80 bg-white/60 shadow-verre backdrop-blur-xl; }
+  .nuit { background-color: #0B121B; background-image:
+      radial-gradient(600px 320px at 90% 0%, rgba(248,190,61,.22), transparent 65%),
+      radial-gradient(640px 360px at 0% 100%, rgba(110,170,220,.22), transparent 65%); }
+  .givre { position: relative; }
+  .givre::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.04) 40%, rgba(248,190,61,.35)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+}
+
+/* Animation de l'imprimante 3D de l'accueil */
+.couche-g, .couche-d { transform-box: view-box; animation: depot .6s linear both; }
+@keyframes depot { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.buse-g { animation: buseG .6s linear both; }
+.buse-d { animation: buseD .6s linear both; }
+@keyframes buseG { from { transform: translateX(0); } to { transform: translateX(var(--w)); } }
+@keyframes buseD { from { transform: translateX(var(--w)); } to { transform: translateX(0); } }
+.lueur { animation: lueur .5s ease-in-out infinite alternate; }
+@keyframes lueur { from { opacity: .4; } to { opacity: 1; } }
+.apparait { animation: apparait .35s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes apparait { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .couche-g, .couche-d, .buse-g, .buse-d, .lueur, .apparait { animation: none; } }
+.kenburns { animation: kenburns 18s ease-in-out infinite alternate; transform-origin: 60% 40%; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.14) translate(-2%, 1%); } }
+.barre-demo { animation: barre 3.6s linear both; }
+@keyframes barre { from { width: 0; } to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .kenburns, .barre-demo { animation: none; } .barre-demo { width: 100%; } }
+.apparait-doux { animation: apparaitDoux .6s ease-out both; }
+@keyframes apparaitDoux { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.barre-demarrage { animation: barre 1.7s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) { .apparait-doux, .barre-demarrage { animation: none; } .barre-demarrage { width: 100%; } }
+.defile { animation: defile 40s linear infinite; }
+@keyframes defile { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .defile { animation: none; } }
+
+/* Coche animée de la timeline de commande */
+.coche-pop { animation: cochePop .45s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes cochePop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.coche-trait { stroke-dasharray: 24; stroke-dashoffset: 24; animation: cocheTrait .45s ease-out forwards; }
+@keyframes cocheTrait { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .coche-pop { animation: none; } .coche-trait { animation: none; stroke-dashoffset: 0; } }
+

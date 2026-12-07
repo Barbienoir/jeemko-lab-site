@@ -1,0 +1,132 @@
+// Données du catalogue Jeemko Lab et règles de prix.
+// Prix = 2 × (18 FCFA/g × grammes + 1 660 FCFA/h × heures), arrondi à 100 FCFA.
+// Méthode issue du calcul de coût du kit Braille ; taux réglables dans l'espace atelier.
+
+export const TAUX = { parGramme: 18, parHeure: 1660, marge: 2 }
+export const WHATSAPP = '221777000000' // numéro WhatsApp de l'atelier
+export const TELEPHONE = '77 700 00 00'
+export const EMAIL = 'jeemkolab@gmail.com'
+
+export const COULEURS = [
+  { id: 'ambre', nom: 'Jaune', hex: '#F8BE3D' },
+  { id: 'noir', nom: 'Noir', hex: '#1d1d1b' },
+  { id: 'blanc', nom: 'Blanc', hex: '#F4F3EE' },
+  { id: 'gris', nom: 'Gris', hex: '#9A9A95' },
+  { id: 'bleu', nom: 'Bleu', hex: '#2F5DA8' },
+  { id: 'orange', nom: 'Orange', hex: '#F26B1D' },
+  { id: 'rose', nom: 'Rose', hex: '#E5348A' },
+  { id: 'vert', nom: 'Vert', hex: '#1F7A4D' },
+  { id: 'rouge', nom: 'Rouge', hex: '#B3261E', rupture: true },
+]
+
+export const POLICES = [
+  { id: 'grotesque', nom: 'Grotesque', css: '"Bricolage Grotesque", sans-serif' },
+  { id: 'ronde', nom: 'Ronde', css: 'Manrope, sans-serif' },
+  { id: 'manuscrite', nom: 'Manuscrite', css: '"Brush Script MT", "Segoe Script", cursive' },
+]
+
+export const TAILLES = [
+  { id: 'S', nom: 'S', facteur: 0.7 },
+  { id: 'M', nom: 'M', facteur: 1 },
+  { id: 'L', nom: 'L', facteur: 1.6 },
+]
+
+export const CATEGORIES = [
+  { id: 'accessoires', nom: 'Accessoires' },
+  { id: 'supports', nom: 'Supports téléphone et ordinateur' },
+  { id: 'deco', nom: 'Décoration' },
+  { id: 'bureau', nom: 'Bureau' },
+  { id: 'evenements', nom: 'Événements' },
+  { id: 'education', nom: 'Éducation et jeux' },
+]
+
+export const ZONES = [
+  { id: 'dk1', nom: 'Dakar zone 1 (Plateau, Médina, Fann, Point E)', frais: 1000 },
+  { id: 'dk2', nom: 'Dakar zone 2 (Parcelles, Grand Yoff, Ouakam, Almadies)', frais: 1500 },
+  { id: 'dk3', nom: 'Dakar zone 3 (Pikine, Guédiawaye, Rufisque)', frais: 2000 },
+  { id: 'reg', nom: 'Régions du Sénégal (transporteur, forfait)', frais: 3500 },
+  { id: 'atelier', nom: "Retrait à l'atelier (Dakar)", frais: 0 },
+]
+
+export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Contrôle qualité', 'Livrée']
+export const STATUTS_DETAIL = [
+  'Acompte reçu, votre commande est enregistrée.',
+  "L'atelier a vérifié votre personnalisation ou votre fichier.",
+  'Votre objet est en cours d’impression, couche par couche.',
+  'Nous vérifions finitions, solidité et lisibilité.',
+  'Livrée. Merci de votre confiance !',
+]
+
+// forme : sert au dessin de l'objet (visuel vectoriel)
+export const PRODUITS = [
+  { id: 'porte-cles', nom: 'Porte-clés prénom', cat: 'accessoires', forme: 'etiquette', images: ['photos/pc-frederic.jpg', 'photos/pc-prenoms-3d.jpg', 'photos/pc-ronds-prenom.jpg', 'photos/pc-prenoms-couleurs.jpg'], prixFixe: 2000, g: 8, h: 0.5, delai: '24 h', texteMax: 10, dims: '5,5 × 3,5 × 0,4 cm', badge: 'Le plus offert', desc: "L'étiquette Jeemko à votre prénom, en relief ou gravé. Solide, légère, prête à offrir.", tailles: false, populaire: 98 },
+  { id: 'porte-cles-coeur', nom: 'Porte-clés cœur message', cat: 'accessoires', forme: 'etiquette', images: ['photos/pc-coeur-merci.jpg', 'photos/pc-coeur-geo.jpg'], prixFixe: 2000, g: 8, h: 0.5, delai: '24 h', texteMax: 16, dims: '6 × 5 cm', desc: 'Un cœur ajouré avec un mot doux : « Merci maîtresse », un prénom, une date.', tailles: false, badge: 'Fête des maîtres', populaire: 85 },
+  { id: 'porte-cles-articule', nom: 'Porte-clés articulé (dino ou poisson)', cat: 'accessoires', forme: 'serpent', images: ['photos/pc-dino.jpg', 'photos/pc-poissons.jpg'], prixFixe: 2000, g: 9, h: 0.6, delai: '24 h', texteMax: 0, dims: '8 cm', desc: 'Il bouge, il se plie : le porte-clés que les enfants ne lâchent plus. Toutes les couleurs.', tailles: false, populaire: 82 },
+  { id: 'aimant', nom: 'Aimant de frigo prénom', cat: 'accessoires', forme: 'aimant', g: 6, h: 0.35, delai: '24 h', texteMax: 10, dims: '6 × 2,5 × 0,5 cm', desc: 'Un prénom ou un mot doux pour le frigo, avec aimant collé au dos.', populaire: 70 },
+  { id: 'marque-page', nom: 'Marque-page prénom', cat: 'accessoires', forme: 'marque', g: 6, h: 0.35, delai: '24 h', texteMax: 12, dims: '15 × 4 × 0,2 cm', desc: 'Fin et souple, pour les lecteurs et les étudiants.', populaire: 55 },
+  { id: 'range-cables', nom: 'Range-câbles (lot de 4)', cat: 'accessoires', forme: 'clip', g: 8, h: 0.5, delai: '24 h', texteMax: 0, dims: '3 × 2 cm chacun', desc: 'Quatre clips pour ranger chargeurs et écouteurs.', populaire: 60 },
+  { id: 'etiquette-bagage', nom: 'Étiquette de bagage', cat: 'accessoires', forme: 'bagage', g: 12, h: 0.66, delai: '24 h', texteMax: 14, dims: '9 × 5,5 cm', desc: 'Votre nom et votre numéro, lisibles de loin.', populaire: 40 },
+  { id: 'support-tel', nom: 'Support de téléphone', cat: 'supports', forme: 'support', g: 40, h: 2, delai: '48 h', texteMax: 10, dims: '8 × 7 × 6 cm', badge: 'Coup de cœur', desc: 'Stable, pour le bureau ou la table de chevet. Compatible avec tous les téléphones.', images: ['photos/support-rond.jpg', 'photos/support-vague.jpg'], populaire: 95 },
+  { id: 'support-pc', nom: "Support d'ordinateur", cat: 'supports', forme: 'laptop', g: 150, h: 7, delai: '72 h', texteMax: 14, dims: '26 × 22 × 8 cm', desc: "Surélève l'écran pour une meilleure posture. Logo d'entreprise possible.", populaire: 50 },
+  { id: 'flexi', nom: 'Flexi articulé (serpent ou dragon)', cat: 'deco', forme: 'serpent', g: 15, h: 1, delai: '24 h', texteMax: 0, dims: '20 cm', desc: 'Serpent ou dragon articulé, imprimé en une seule pièce, sans montage. Les enfants l’adorent.', images: ['photos/dragons.jpg'], populaire: 80 },
+  { id: 'chiffre', nom: 'Chiffre ou lettre décorative', cat: 'deco', forme: 'chiffre', g: 50, h: 2.5, delai: '48 h', texteMax: 2, dims: '10 cm de haut', desc: "Pour un anniversaire, une chambre d'enfant ou une vitrine.", populaire: 75 },
+  { id: 'arche', nom: 'Arche décorative', cat: 'deco', forme: 'arche', g: 80, h: 4, delai: '72 h', texteMax: 12, dims: '15 × 12 cm', desc: "L'arche épurée, avec ou sans prénom, pour une étagère.", populaire: 65 },
+  { id: 'topper', nom: 'Topper de gâteau', cat: 'evenements', forme: 'topper', g: 15, h: 1, delai: '48 h', texteMax: 12, dims: '15 cm', desc: 'Baptême, anniversaire, mariage : le prénom en haut du gâteau.', badge: 'Nouveau', populaire: 58 },
+  { id: 'chiffres-aimantes', nom: 'Chiffres tactiles aimantés 0–9', cat: 'education', photo: 'real/chiffres.jpg', g: 60, h: 4, delai: '72 h', texteMax: 0, dims: '10 pièces, 6 cm', desc: 'Chiffres en relief, aimantés pour le tableau blanc. Déjà utilisés en classe.', populaire: 52, tailles: false },
+  { id: 'lettres', nom: 'Lettres aimantées A–Z', cat: 'education', photo: 'real/lettres.jpg', g: 120, h: 8, delai: '72 h', texteMax: 0, dims: '26 pièces', desc: "L'alphabet à manipuler, en couleur, pour apprendre en jouant.", populaire: 48, tailles: false },
+  { id: 'vase-spirale', nom: 'Vase spirale', cat: 'deco', photo: 'photos/vase-spirale.jpg', images: ['photos/vase-spirale.jpg', 'photos/vases.jpg'], g: 110, h: 5, delai: '72 h', texteMax: 0, dims: '20 cm de haut', desc: 'Vase torsadé aux lignes fines, pour fleurs séchées ou en décoration seule.', badge: 'Nouveau', populaire: 72 },
+  { id: 'cache-pot', nom: 'Cache-pot maison', cat: 'deco', photo: 'photos/cache-pot-maison.jpg', g: 90, h: 5, delai: '72 h', texteMax: 0, dims: '14 × 10 cm', desc: 'Une petite maison à escalier pour vos succulentes et plantes grasses.', populaire: 50 },
+  { id: 'panneau', nom: 'Panneau décoratif ajouré', cat: 'deco', photo: 'photos/panneau-ajoure.jpg', g: 120, h: 7, delai: '72 h', texteMax: 0, dims: '30 × 20 cm', desc: 'Motif organique ajouré, à poser ou accrocher. Superbe en or ou en blanc.', populaire: 38 },
+  { id: 'dessous-verre', nom: 'Dessous de verre ajourés (lot de 4)', cat: 'deco', photo: 'photos/dessous-verre.jpg', g: 40, h: 2.5, delai: '48 h', texteMax: 0, dims: '10 cm de diamètre', desc: 'Quatre dessous de verre en rosace, légers et lavables.', populaire: 46 },
+  { id: 'organiseur', nom: 'Organiseur de bureau modulable', cat: 'bureau', photo: 'photos/organiseur.jpg', images: ['photos/organiseur.jpg', 'photos/plateau-bureau.jpg'], g: 160, h: 8, delai: '72 h', texteMax: 0, dims: '32 × 12 cm', desc: 'Pots et bacs qui s’emboîtent pour ranger stylos, trombones et téléphone.', populaire: 56 },
+  { id: 'horloge', nom: 'Horloge de bureau', cat: 'bureau', photo: 'photos/horloge.jpg', g: 80, h: 4.5, delai: '72 h', texteMax: 0, dims: '12 × 12 cm', desc: 'Horloge à poser, mécanisme silencieux inclus.', populaire: 34 },
+  { id: 'puzzle-papillon', nom: 'Puzzle papillon et chenille', cat: 'education', photo: 'photos/puzzle-papillon.jpg', g: 90, h: 5, delai: '72 h', texteMax: 0, dims: '25 cm', desc: 'Grandes pièces colorées aux bords arrondis, pour les tout-petits.', populaire: 42, tailles: false },
+  { id: 'kit-maths', nom: 'Kit maths tactile (chiffres, signes, Braille)', cat: 'education', photo: 'real/braille.jpg', images: ['real/braille.jpg', 'real/chiffres.jpg', 'photos/formes-jaunes.jpg'], g: 200, h: 12, delai: '72 h', texteMax: 0, dims: 'Plus de 60 pièces', desc: 'Chiffres, signes, formes et alphabet Braille pour une classe inclusive. Déjà imprimé pour des écoles.', badge: 'Pour les écoles', populaire: 54, tailles: false },
+]
+
+export const arrondi = (x) => Math.round(x / 100) * 100
+
+export function prixUnitaire(p, opts = {}) {
+  if (p.prixFixe) return p.prixFixe
+  const f = (TAILLES.find((t) => t.id === opts.taille) || TAILLES[1]).facteur
+  let h = p.h * f
+  if (opts.texte) h += 0.1
+  if (opts.logo) h += 0.2
+  return arrondi(TAUX.marge * (TAUX.parGramme * p.g * f + TAUX.parHeure * h))
+}
+
+export const prixDepart = (p) => (p.prixFixe ? p.prixFixe : prixUnitaire(p, { taille: p.tailles === false ? 'M' : 'S' }))
+
+export const fcfa = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[\s\u202f]/g, '\u00a0')}\u00a0FCFA` // espaces insécables : un prix ne se coupe jamais
+
+export const REALISATIONS = [
+  { src: 'real/braille.jpg', titre: 'Alphabet Braille tactile', legende: 'Projet éducatif inclusif, 26 pièces, PLA.' },
+  { src: 'real/chiffres.jpg', titre: 'Chiffres en relief', legende: 'Pour apprendre à compter au toucher.' },
+  { src: 'real/lettres.jpg', titre: 'Lettres minimalistes', legende: 'Couleurs vives, bords arrondis.' },
+  { src: 'real/polygones.jpg', titre: 'Formes géométriques', legende: 'Polygones et solides à manipuler.' },
+  { src: 'real/jumelles.jpg', titre: 'Jumelles pédagogiques', legende: 'Objet fonctionnel en plusieurs pièces.' },
+]
+
+// Idées d'objets que l'atelier sait imprimer (photos d'illustration)
+export const INSPIRATIONS = [
+  { src: 'photos/pc-prenoms-3d.jpg', titre: 'Porte-clés prénoms en relief', cat: 'accessoires' },
+  { src: 'photos/pc-poissons.jpg', titre: 'Porte-clés articulés', cat: 'accessoires' },
+  { src: 'photos/pc-ronds-prenom.jpg', titre: 'Médailles prénom', cat: 'accessoires' },
+  { src: 'photos/dragons.jpg', titre: 'Dragons articulés', cat: 'deco' },
+  { src: 'photos/vases.jpg', titre: 'Vases torsadés', cat: 'deco' },
+  { src: 'photos/vase-spirale.jpg', titre: 'Vase spirale', cat: 'deco' },
+  { src: 'photos/organiseur.jpg', titre: 'Organiseur de bureau', cat: 'bureau' },
+  { src: 'photos/support-vague.jpg', titre: 'Support vague', cat: 'supports' },
+  { src: 'photos/echiquier.jpg', titre: 'Échiquier complet', cat: 'education' },
+  { src: 'photos/puzzle-papillon.jpg', titre: 'Puzzle papillon', cat: 'education' },
+  { src: 'photos/panneau-ajoure.jpg', titre: 'Panneau ajouré', cat: 'deco' },
+]
+
+export const FAQ = [
+  { q: 'Combien de temps pour fabriquer mon objet ?', r: 'Entre 24 et 72 h selon l’objet, à partir du paiement de l’acompte. Le délai est affiché sur chaque produit.' },
+  { q: 'Comment marche l’acompte ?', r: 'Toute commande est une précommande : vous payez 50 % par Wave ou Orange Money, nous fabriquons, puis vous payez le solde à la livraison (espèces, Wave ou Orange Money). Sans acompte sous 24 h, la commande est annulée.' },
+  { q: 'Dois-je créer un compte ?', r: 'Vous découvrez le catalogue librement. Un compte rapide (prénom, nom, téléphone, e-mail, région) est demandé pour enregistrer vos favoris et personnaliser un objet. Sur votre appareil, vous restez ensuite connecté automatiquement. Le suivi de commande marche aussi avec votre code et votre téléphone.' },
+  { q: 'Quelle matière utilisez-vous ?', r: 'Du PLA+, un plastique d’origine végétale, solide et agréable au toucher. Couches de 0,2 mm.' },
+  { q: 'Livrez-vous en régions ?', r: 'Oui, partout au Sénégal par transporteur, avec un forfait unique. À Dakar, trois zones de prix ou retrait gratuit à l’atelier.' },
+  { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le prix est alors une estimation que l’atelier confirme avant l’acompte.' },
+]
