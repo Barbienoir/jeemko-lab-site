@@ -59,7 +59,8 @@
 .apparait-doux { animation: apparaitDoux .6s ease-out both; }
 @keyframes apparaitDoux { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 .barre-demarrage { animation: barre 1.7s ease-in-out both; }
-@media (prefers-reduced-motion: reduce) { .apparait-doux, .barre-demarrage { animation: none; } .barre-demarrage { width: 100%; } }
+.panneau-ouvre { animation: apparaitDoux .2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .apparait-doux, .barre-demarrage, .panneau-ouvre { animation: none; } .barre-demarrage { width: 100%; } }
 .defile { animation: defile 40s linear infinite; }
 @keyframes defile { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .defile { animation: none; } }

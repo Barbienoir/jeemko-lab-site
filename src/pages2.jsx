@@ -275,7 +275,7 @@ export function Panier() {
 
 /* ---------- Commande : livraison puis acompte ---------- */
 export function Commande() {
-  const { panier, setPanier, commandes, setCommandes, aller, utilisateur, majCompte } = useApp()
+  const { panier, setPanier, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel } = useApp()
   const [etape, setEtape] = useState(1)
   const [zone, setZone] = useState(() => utilisateur?.zone || localStorage.getItem('jeemko.zone') || (utilisateur && utilisateur.region !== 'Dakar' ? 'reg' : 'dk1'))
   const [f, setF] = useState({ nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', adresse: [utilisateur?.quartier, utilisateur?.repere].filter(Boolean).join(', ') })
@@ -321,6 +321,13 @@ export function Commande() {
     const code = `JKL-${max + 1}`
     const lignes = panier.map((l) => { const p = PRODUITS.find((x) => x.id === l.id); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, details: `${l.police || ''} ${l.relief || ''} ${l.taille || ''}`.trim(), g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h } })
     setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, statut: 0, date: new Date().toISOString() }, ...c])
+    const nom = f.nom.trim(), moyen = MOYENS[mode].nom
+    signaler(
+      { pour: 'client', tel: f.tel, type: 'paiement', titre: 'Acompte reçu', texte: `Commande ${code} confirmée : ${fcfa(acompte)} payés via ${moyen}.`, code },
+      { pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: `${fcfa(acompte)} via ${moyen} · ${code}`, lien: `admin/commandes?code=${code}` },
+      { pour: 'atelier', type: 'commande', titre: lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${code} · ${nom} · ${fcfa(total)}`, lien: `admin/commandes?code=${code}` },
+    )
+    retenirTel(f.tel)
     setPanier([])
     aller(`confirmation/${code}`)
   }
@@ -521,7 +528,7 @@ export function Suivi() {
 
 /* ---------- Entreprises et écoles : lot et sur mesure ---------- */
 export function Pro() {
-  const { devis, setDevis } = useApp()
+  const { devis, setDevis, signaler, retenirTel } = useApp()
   const [type, setType] = useState('lot')
   const [f, setF] = useState({ orga: '', contact: '', tel: '', quantite: '20', objet: 'Support de téléphone', usage: '', dimensions: '', delai: '2 semaines' })
   const [envoye, setEnvoye] = useState(null)
@@ -531,6 +538,9 @@ export function Pro() {
     if (!f.orga || !f.contact || f.tel.replace(/\D/g, '').length < 9) { setErr('Renseignez l’organisation, le contact et un téléphone valide.'); return }
     const code = `DEV-${String(devis.length + 1).padStart(3, '0')}`
     setDevis((d) => [{ code, type, ...f, date: new Date().toISOString(), statut: 'Reçue' }, ...d]); setEnvoye(code); setErr('')
+    signaler({ pour: 'atelier', type: 'devis', titre: type === 'lot' ? 'Nouvelle demande de devis' : 'Nouvelle demande sur mesure', texte: `${code} · ${f.orga} · ${type === 'lot' ? `${f.quantite} × ${f.objet}` : f.usage || f.contact}`, lien: 'admin/devis' },
+      { pour: 'client', tel: f.tel, type: 'devis', titre: 'Demande de devis reçue', texte: `${code} : réponse sous 24 h.` })
+    retenirTel(f.tel)
   }
   if (envoye) return (
     <Conteneur className="max-w-xl py-12 text-center">

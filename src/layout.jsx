@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Icone, IconeWhatsApp, lienWhatsApp, Conteneur } from './ui.jsx'
 import { FAQ, PRODUITS, fcfa, prixDepart, TELEPHONE, EMAIL } from './data.js'
+import { ClocheClient } from './notifications.jsx'
 import { themeInitial, langueInitiale, changerTheme, changerLangue } from './preferences.js'
 
 /* Thème clair / sombre, suivi dans React pour l'icône et le logo */
@@ -67,23 +68,24 @@ export function EnTete() {
           </span>
         </Conteneur>
       </div>
-      <Conteneur className="flex h-16 items-center gap-2 sm:gap-4">
+      <Conteneur className="flex h-16 items-center gap-2 sm:gap-4 lg:gap-2 xl:gap-3">
         <a href="#/" aria-label="Jeemko Lab, accueil" className="flex-none"><img src={theme === 'sombre' ? 'logo-dark.svg' : 'logo-light.svg'} alt="Jeemko Lab, fabriquer autrement" className="h-9 w-auto sm:h-11 md:h-12" /></a>
-        <nav aria-label="Navigation principale" className="ml-4 hidden gap-1 lg:flex">
+        <nav aria-label="Navigation principale" className="ml-2 hidden gap-0.5 lg:flex xl:ml-3">
           {NAV.map(([id, t]) => (
-            <a key={id} href={`#/${id}`} aria-current={route.page === id ? 'page' : undefined} className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-[15px] font-bold hover:bg-pierre ${route.page === id ? 'underline decoration-ambre decoration-[3px] underline-offset-8' : ''}`}>{t}</a>
+            <a key={id} href={`#/${id}`} aria-current={route.page === id ? 'page' : undefined} className={`whitespace-nowrap rounded-lg px-2 py-2 text-[15px] font-bold hover:bg-pierre xl:px-2.5 ${route.page === id ? 'underline decoration-ambre decoration-[3px] underline-offset-8' : ''}`}>{t}</a>
           ))}
         </nav>
         <form onSubmit={chercher} role="search" className="ml-auto hidden md:block lg:hidden xl:block">
           <label htmlFor="q" className="sr-only">Rechercher un objet</label>
           <div className="flex h-11 items-center gap-2 rounded-full border border-white/90 bg-white/70 px-4 shadow-verre focus-within:border-encre">
             <Icone nom="recherche" taille={18} className="text-gris" />
-            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un objet" className="w-40 bg-transparent text-sm outline-none lg:w-48" />
+            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher" className="w-40 bg-transparent text-sm outline-none xl:w-28 2xl:w-48" />
           </div>
         </form>
         <div className="ml-auto flex items-center gap-0 sm:gap-1 md:ml-0 lg:ml-auto xl:ml-0">
           <a href="#/recherche" className="grid h-11 w-10 sm:w-11 place-items-center rounded-full hover:bg-pierre md:hidden" aria-label="Rechercher"><Icone nom="recherche" /></a>
-          <a href="#/favoris" className="relative grid h-11 w-10 sm:w-11 place-items-center rounded-full hover:bg-pierre" aria-label={`Favoris (${favoris.length})`}>
+          <ClocheClient />
+          <a href="#/favoris" className="relative hidden h-11 w-10 place-items-center rounded-full hover:bg-pierre sm:grid sm:w-11" aria-label={`Favoris (${favoris.length})`}>
             <Icone nom="coeur" />{favoris.length > 0 && <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-bold text-creme">{favoris.length}</span>}
           </a>
           <a href="#/panier" className="relative grid h-11 w-10 sm:w-11 place-items-center rounded-full hover:bg-pierre" aria-label={`Panier (${panier.length} article${panier.length > 1 ? 's' : ''})`}>

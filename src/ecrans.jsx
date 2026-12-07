@@ -125,7 +125,7 @@ export function Contact() {
 
 /* ---------- Demande sur mesure (particuliers) ---------- */
 export function SurMesure() {
-  const { utilisateur, devis, setDevis } = useApp()
+  const { utilisateur, devis, setDevis, signaler, retenirTel } = useApp()
   const [f, setF] = useState({ titre: '', description: '', budget: '', nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '' })
   const [fichier, setFichier] = useState(null)
   const [err, setErr] = useState('')
@@ -141,6 +141,9 @@ export function SurMesure() {
     if (!f.titre.trim() || f.description.trim().length < 10 || !f.nom.trim() || f.tel.replace(/\D/g, '').length < 9) { setErr('Donnez un titre, une description d’au moins 10 caractères, votre nom et un téléphone à 9 chiffres.'); return }
     const code = `JKL-SM-${String(devis.length + 101).padStart(3, '0')}`
     setDevis((d) => [{ code, type: 'mesure', orga: 'Particulier', contact: f.nom, tel: f.tel, usage: `${f.titre} : ${f.description}`, dimensions: '', budget: f.budget, fichier: fichier?.nom || '', date: new Date().toISOString(), statut: 'Reçue' }, ...d])
+    signaler({ pour: 'atelier', type: 'devis', titre: 'Nouvelle demande sur mesure', texte: `${code} · ${f.nom.trim()} · ${f.titre.trim()}`, lien: 'admin/devis' },
+      { pour: 'client', tel: f.tel, type: 'devis', titre: 'Demande de devis reçue', texte: `${code} : réponse sous 24 h.` })
+    retenirTel(f.tel)
     setRef(code)
   }
   if (ref) return (

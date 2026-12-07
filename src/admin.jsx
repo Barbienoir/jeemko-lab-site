@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Preferences } from './layout.jsx'
 import { Icone, Visuel } from './ui.jsx'
+import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.jsx'
 import {
   TOUS_PRODUITS, CATEGORIES, COULEURS, ZONES, TAUX, LIMITES, ADMIN, STATUTS, STATUTS_DETAIL,
   fcfa, prixDepart, stockDe, origine,
@@ -33,6 +34,7 @@ const IA = ({ nom, taille = 20, className = '' }) => (
 
 const SECTIONS = [
   ['tableau', 'Tableau de bord', 'tableau'],
+  ['notifications', 'Notifications', 'cloche'],
   ['commandes', 'Commandes', 'commandes'],
   ['production', 'Production', 'production'],
   ['filaments', 'Filaments PLA+', 'bobine'],
@@ -73,11 +75,23 @@ function Vide({ children }) {
 }
 
 /* Changement de statut commun : déduit le filament au lancement de l'impression */
+const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Contrôle qualité en cours', 'Commande livrée']
 function useActions() {
-  const { setCommandes, majConfig, notifier } = useApp()
+  const { setCommandes, majConfig, notifier, signaler, config } = useApp()
   const changerStatut = (c, s, extra = {}) => {
     const lancer = s >= 2 && !c.stockDeduit
+    const avis = []
+    if (s !== c.statut) avis.push({ pour: 'client', tel: c.tel, type: s === 4 ? 'livraison' : 'statut', titre: TITRE_STATUT[s], texte: `${c.code} : ${STATUTS_DETAIL[s]}`, code: c.code })
     if (lancer) {
+      // Alerte atelier quand une couleur passe sous le seuil ou s'épuise
+      const conso = {}
+      c.lignes.forEach((l) => { const id = couleurId(l.couleur); if (id) conso[id] = (conso[id] || 0) + (l.g || 0) * l.qte })
+      Object.entries(conso).forEach(([id, g]) => {
+        const st = stockDe(config, id), apres = Math.max(0, Math.round(st.g - g))
+        const nom = COULEURS.find((x) => x.id === id)?.nom || id
+        if (apres <= 0 && st.g > 0) avis.push({ pour: 'atelier', type: 'stock', titre: 'Couleur épuisée', texte: `${nom} : 0 g restants`, lien: 'admin/filaments' })
+        else if (apres <= st.seuil && st.g > st.seuil) avis.push({ pour: 'atelier', type: 'stock', titre: 'Stock bas', texte: `${nom} : ${apres} g restants`, lien: 'admin/filaments' })
+      })
       majConfig((conf) => {
         const stock = { ...(conf.stock || {}) }
         c.lignes.forEach((l) => {
@@ -90,6 +104,7 @@ function useActions() {
       })
     }
     setCommandes((l) => l.map((x) => (x.code === c.code ? { ...x, statut: s, ...(lancer ? { stockDeduit: true } : {}), ...(s === 2 && !x.debut ? { debut: new Date().toISOString() } : {}), ...extra } : x)))
+    if (avis.length) signaler(...avis)
     notifier(`${c.code} : ${STATUTS[s]}`)
   }
   return { changerStatut }
@@ -156,7 +171,7 @@ function Navigation({ section, compteurs, fermer }) {
           <li key={id}>
             <a href={`#/admin/${id}`} onClick={fermer} aria-current={actif ? 'page' : undefined}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition ${actif ? 'bg-ambre text-[#0E1621] shadow-lueur' : 'text-[#C3CEDA] hover:bg-white/10 hover:text-creme'}`}>
-              {ic === 'cube' ? <Icone nom="cube" taille={20} /> : <IA nom={ic} />}
+              {ic === 'cube' ? <Icone nom="cube" taille={20} /> : ic === 'cloche' ? <IconeNotif nom="cloche" /> : <IA nom={ic} />}
               <span className="flex-1">{t}</span>
               {compteurs[id] > 0 && <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-extrabold ${actif ? 'bg-[#0E1621] text-ambre' : 'bg-white/15 text-creme'}`}>{compteurs[id]}</span>}
             </a>
@@ -167,11 +182,25 @@ function Navigation({ section, compteurs, fermer }) {
   )
 }
 
+/* Aperçu global de l'atelier, partagé par la cloche et la page Notifications */
+function useApercu() {
+  const { commandes, devis, config } = useApp()
+  const alertes = COULEURS.filter((c) => { const s = stockDe(config, c.id); return s.epuise || s.g <= s.seuil }).length
+  return [
+    [commandes.filter((c) => c.statut === 0).length, 'Commandes à vérifier', 'admin/commandes', 'text-encre'],
+    [commandes.filter((c) => c.statut >= 1 && c.statut <= 3).length, 'En production', 'admin/production', 'text-olive'],
+    [devis.filter((d) => d.statut === 'Reçue').length, 'Devis à traiter', 'admin/devis', 'text-encre'],
+    [alertes, 'Alertes stock', 'admin/filaments', 'text-alerte'],
+  ]
+}
+
 function Coquille({ section, children }) {
-  const { commandes, devis, setAtelier, config } = useApp()
+  const { commandes, devis, setAtelier, config, alertesAtelier } = useApp()
   const [menu, setMenu] = useState(false)
+  const apercu = useApercu()
   const alertes = COULEURS.filter((c) => { const s = stockDe(config, c.id); return s.epuise || s.g <= s.seuil }).length
   const compteurs = {
+    notifications: alertesAtelier.filter((a) => !a.lu).length,
     commandes: commandes.filter((c) => c.statut === 0).length,
     production: commandes.filter((c) => c.statut === 1 || c.statut === 2).length,
     filaments: alertes,
@@ -183,7 +212,7 @@ function Coquille({ section, children }) {
     <div className="min-h-screen lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       {/* Menu latéral (ordinateur) */}
       <aside className="nuit sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto p-5 text-creme lg:flex">
-        <a href="#/admin" className="block"><img src="logo-dark.svg" alt="Jeemko Lab" className="h-11 w-auto" /></a>
+        <div className="flex items-center justify-between gap-3"><a href="#/admin" className="block"><img src="logo-dark.svg" alt="Jeemko Lab" className="h-11 w-auto" /></a><ClocheAtelier apercu={apercu} /></div>
         <p className="-mt-3 text-xs font-extrabold uppercase tracking-[0.18em] text-ambre">Espace atelier</p>
         <nav aria-label="Espace atelier"><Navigation section={section} compteurs={compteurs} /></nav>
         <div className="mt-auto space-y-3 border-t border-white/10 pt-5">
@@ -198,7 +227,8 @@ function Coquille({ section, children }) {
         <div className="flex h-14 items-center gap-3 px-4">
           <a href="#/admin" className="flex-none"><img src="logo-dark.svg" alt="Jeemko Lab" className="h-8 w-auto" /></a>
           <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#C3CEDA]">{titre}</span>
-          <Preferences />
+          <span className="hidden sm:block"><Preferences /></span>
+          <ClocheAtelier apercu={apercu} />
           <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Menu" className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"><Icone nom={menu ? 'croix' : 'menu'} /></button>
         </div>
         <nav aria-label="Sections" className="flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
@@ -211,7 +241,8 @@ function Coquille({ section, children }) {
         {menu && (
           <div className="border-t border-white/10 px-4 py-4">
             <Navigation section={section} compteurs={compteurs} fermer={() => setMenu(false)} />
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+              <span className="px-3 py-2 sm:hidden"><Preferences /></span>
               <a href="#/" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#C3CEDA] hover:bg-white/10"><IA nom="externe" taille={18} /> Voir le site public</a>
               <button type="button" onClick={sortir} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#C3CEDA] hover:bg-white/10"><IA nom="sortie" taille={18} /> Se déconnecter</button>
             </div>
@@ -727,7 +758,7 @@ function EditionProduit({ p, setP, enregistrer, fermer, reinitialiser }) {
 
 /* ---------------------------------------------------------------- Devis */
 function Devis() {
-  const { devis, setDevis, commandes, setCommandes, notifier } = useApp()
+  const { devis, setDevis, commandes, setCommandes, notifier, signaler } = useApp()
   const [onglet, setOnglet] = useState('tous')
   const [chiffrage, setChiffrage] = useState({})
   const liste = devis.filter((d) => onglet === 'tous' || d.type === onglet || (onglet === 'ouverts' && !['Acceptée', 'Refusée'].includes(d.statut)))
@@ -740,6 +771,8 @@ function Devis() {
     const q = d.type === 'lot' ? +d.quantite || 1 : 1
     setCommandes((c) => [{ code, nom: d.contact, tel: String(d.tel).replace(/\D/g, '').replace(/^221/, ''), adresse: d.orga !== 'Particulier' ? d.orga : '', lignes: [{ nom: d.type === 'lot' ? `${d.objet} (devis ${d.code})` : `Sur mesure : ${d.usage}`.slice(0, 80), couleur: 'Noir', qte: q, prix: Math.round(total / q), details: d.dimensions || d.usage || '', fichier: d.fichier || '' }], total, acompte: Math.round(total / 2), zone: 'Dakar zone 1', paiement: 'Wave', statut: 0, date: new Date().toISOString() }, ...c])
     maj(d.code, { statut: 'Acceptée', commande: code })
+    signaler({ pour: 'client', tel: d.tel, type: 'commande', titre: 'Devis accepté', texte: `Commande ${code} créée à partir du devis ${d.code}.`, code },
+      { pour: 'atelier', type: 'commande', titre: 'Nouvelle commande', texte: `${code} · ${d.contact} · ${fcfa(total)}`, lien: `admin/commandes?code=${code}` })
     notifier(`Commande ${code} créée`, { libelle: 'Ouvrir', fn: () => { window.location.hash = `/admin/commandes?code=${code}` } })
   }
   return (
@@ -779,7 +812,7 @@ function Devis() {
                     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
                       <div><label htmlFor={`p-${d.code}`} className="etiquette !text-xs">Prix total (FCFA)</label><input id={`p-${d.code}`} type="number" min="0" step="500" value={prix} onChange={(e) => setChiffrage({ ...chiffrage, [d.code]: e.target.value })} className="champ !min-h-[42px]" placeholder="Ex. 75000" /></div>
                       <div><label htmlFor={`d-${d.code}`} className="etiquette !text-xs">Délai de fabrication</label><select id={`d-${d.code}`} value={d.delaiProd || '72 h'} onChange={(e) => maj(d.code, { delaiProd: e.target.value })} className="champ !min-h-[42px]">{['48 h', '72 h', '1 semaine', '2 semaines'].map((x) => <option key={x}>{x}</option>)}</select></div>
-                      <button type="button" disabled={!+prix} onClick={() => { maj(d.code, { prix: +prix, statut: 'Devis envoyé' }); notifier(`Devis ${d.code} chiffré : ${fcfa(+prix)}`) }} className="btn-primaire !min-h-[42px] text-sm">Chiffrer</button>
+                      <button type="button" disabled={!+prix} onClick={() => { maj(d.code, { prix: +prix, statut: 'Devis envoyé' }); signaler({ pour: 'client', tel: d.tel, type: 'devis', titre: 'Votre devis est prêt', texte: `${d.code} : ${fcfa(+prix)} · délai ${d.delaiProd || '72 h'}` }); notifier(`Devis ${d.code} chiffré : ${fcfa(+prix)}`) }} className="btn-primaire !min-h-[42px] text-sm">Chiffrer</button>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a href={waClient(d.tel, msg)} target="_blank" rel="noreferrer" className="btn !min-h-[38px] bg-[#25D366] !px-3 text-sm text-white hover:bg-[#1ebe5a]"><Icone nom="bulle" taille={16} /> {d.statut === 'Reçue' ? 'Demander des précisions' : 'Envoyer le devis par WhatsApp'}</a>
@@ -888,7 +921,56 @@ function Reglages() {
 }
 
 /* ---------------------------------------------------------------- Entrée */
-const VUES = { tableau: Tableau, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, devis: Devis, reglages: Reglages }
+/* ---------------------------------------------------------------- Notifications */
+const FILTRES_NOTIF = [['toutes', 'Toutes'], ['non-lues', 'Non lues'], ['commande', 'Commandes'], ['paiement', 'Paiements'], ['devis', 'Devis'], ['stock', 'Stock']]
+function Notifications() {
+  const { alertesAtelier, marquerLues, alertes, signaler } = useApp()
+  const apercu = useApercu()
+  const [filtre, setFiltre] = useState('toutes')
+  const nonLues = alertesAtelier.filter((a) => !a.lu)
+  const liste = alertesAtelier.filter((a) => filtre === 'toutes' || (filtre === 'non-lues' ? !a.lu : a.type === filtre))
+  const groupes = ['Aujourd’hui', 'Hier', 'Plus tôt'].map((j) => [j, liste.filter((a) => jourDe(a.date) === j)]).filter(([, l]) => l.length)
+  const ouvrir = (a) => { marquerLues([a.id]); if (a.lien) window.location.hash = '/' + a.lien }
+  const encaisse = alertes.filter((a) => a.pour === 'atelier' && a.type === 'paiement' && jourDe(a.date) === 'Aujourd’hui')
+    .reduce((s, a) => s + (+String(a.texte).split('FCFA')[0].replace(/\D/g, '') || 0), 0)
+  return (
+    <>
+      <EnTeteSection surtitre="Notifications" titre="Activité de l’atelier" texte="Nouvelles commandes, paiements, demandes de devis et alertes de stock, en temps réel.">
+        {nonLues.length > 0 && <button type="button" onClick={() => marquerLues(nonLues.map((a) => a.id))} className="btn-contour !min-h-[42px] text-sm"><IconeNotif nom="coche" taille={18} /> Tout marquer comme lu</button>}
+      </EnTeteSection>
+      <section aria-label="Aperçu global" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+        {apercu.map(([n, t, lien, ton]) => (
+          <a key={t} href={`#/${lien}`} className="carte p-4 transition hover:-translate-y-0.5">
+            <span className={`block font-titre text-3xl font-extrabold leading-none ${n > 0 ? ton : 'text-gris'}`}>{n}</span>
+            <span className="mt-1.5 block text-sm font-bold text-gris">{t}</span>
+          </a>
+        ))}
+        <div className="carte col-span-2 p-4 md:col-span-1">
+          <span className="block whitespace-nowrap font-titre text-2xl font-extrabold leading-none text-valide sm:text-3xl md:text-2xl xl:text-3xl">{fcfa(encaisse)}</span>
+          <span className="mt-1.5 block text-sm font-bold text-gris">Encaissé aujourd’hui</span>
+        </div>
+      </section>
+      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+        {FILTRES_NOTIF.map(([id, t]) => {
+          const n = id === 'non-lues' ? nonLues.length : 0
+          return <button key={id} type="button" onClick={() => setFiltre(id)} aria-pressed={filtre === id} className={`puce whitespace-nowrap ${filtre === id ? 'puce-on' : ''}`}>{t}{n > 0 && <span className="opacity-70">({n})</span>}</button>
+        })}
+      </div>
+      {groupes.length ? groupes.map(([j, l]) => (
+        <section key={j} className="mb-5">
+          <h2 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-[0.14em] text-gris">{j}</h2>
+          <ul className="carte space-y-1 p-2">{l.map((a) => <LigneAlerte key={a.id} a={a} ouvrir={ouvrir} grand />)}</ul>
+        </section>
+      )) : <Vide>Aucune notification dans cette catégorie.</Vide>}
+      <p className="mt-2 text-sm text-gris">
+        <span>Les clients reçoivent aussi une notification à chaque changement de statut, devis chiffré ou livraison.</span>{' '}
+        <button type="button" onClick={() => signaler({ pour: 'atelier', type: 'commande', titre: 'Notification de test', texte: 'Tout fonctionne : les nouvelles alertes s’affichent ici et sur la cloche.', lien: 'admin/notifications' })} className="font-bold text-encre underline">Envoyer une notification de test</button>
+      </p>
+    </>
+  )
+}
+
+const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, devis: Devis, reglages: Reglages }
 
 export default function Admin() {
   const { atelier, route } = useApp()

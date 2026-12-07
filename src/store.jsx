@@ -3,7 +3,7 @@ import { lireConfig, appliquerConfig } from './data.js'
 
 const Ctx = createContext(null)
 
-function useLocal(cle, initial) {
+function useLocal(cle, initial, synchro = false) {
   const [v, setV] = useState(() => {
     try {
       const s = localStorage.getItem('jeemko.' + cle)
@@ -15,6 +15,13 @@ function useLocal(cle, initial) {
   useEffect(() => {
     try { localStorage.setItem('jeemko.' + cle, JSON.stringify(v)) } catch { /* stockage indisponible */ }
   }, [cle, v])
+  // Synchronisation entre onglets : l'atelier et le site public restent à jour en même temps
+  useEffect(() => {
+    if (!synchro) return
+    const f = (e) => { if (e.key === 'jeemko.' + cle && e.newValue) { try { setV(JSON.parse(e.newValue)) } catch { /* rien */ } } }
+    window.addEventListener('storage', f)
+    return () => window.removeEventListener('storage', f)
+  }, [cle, synchro])
   return [v, setV]
 }
 
@@ -33,6 +40,21 @@ const DEMO_DEVIS = [
   { code: 'DEV-002', type: 'lot', orga: 'Dakar Tech Hub', contact: 'Khady Mbaye', tel: '778123000', quantite: '50', objet: 'Porte-clés prénom', usage: 'Porte-clés au logo pour un événement', fichier: 'logo-hub.svg', delai: '2 semaines', date: '2026-12-06T22:00:00Z', statut: 'Reçue' },
   { code: 'DEV-001', type: 'mesure', orga: 'Particulier', contact: 'Abdoulaye Sarr', tel: '785091122', usage: 'Pièce de remplacement : charnière de placard (croquis)', dimensions: '42 × 18 × 6 mm', budget: '5 000 FCFA', fichier: 'croquis-charniere.jpg', date: '2026-12-05T19:30:00Z', statut: 'Reçue' },
 ]
+// Notifications de démonstration : « atelier » pour l'espace admin, « client » pour le site public
+// (tel '*' = visible par tout visiteur de l'appareil)
+const DEMO_ALERTES = [
+  { id: 'n-bienvenue', pour: 'client', tel: '*', type: 'info', titre: 'Bienvenue chez Jeemko Lab', texte: 'Le suivi de vos commandes et de vos devis s’affichera ici.', date: '2026-12-06T08:00:00Z', lu: false },
+  { id: 'n-dev2', pour: 'atelier', type: 'devis', titre: 'Nouvelle demande de devis', texte: 'DEV-002 · Dakar Tech Hub · 50 × Porte-clés prénom', lien: 'admin/devis', date: '2026-12-06T22:00:00Z', lu: false },
+  { id: 'n-1047p', pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: '4 500 FCFA via Wave · JKL-1047', lien: 'admin/commandes?code=JKL-1047', date: '2026-12-06T18:21:00Z', lu: false },
+  { id: 'n-1047', pour: 'atelier', type: 'commande', titre: 'Nouvelle commande', texte: 'JKL-1047 · Moussa Diop · 9 000 FCFA', lien: 'admin/commandes?code=JKL-1047', date: '2026-12-06T18:20:00Z', lu: false },
+  { id: 'n-vert', pour: 'atelier', type: 'stock', titre: 'Stock bas', texte: 'Vert : 180 g restants', lien: 'admin/filaments', date: '2026-12-06T17:10:00Z', lu: false },
+  { id: 'n-1046p', pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: '6 500 FCFA via Orange Money · JKL-1046', lien: 'admin/commandes?code=JKL-1046', date: '2026-12-06T16:06:00Z', lu: true },
+  { id: 'n-1046', pour: 'atelier', type: 'commande', titre: 'Fichier client à vérifier', texte: 'JKL-1046 · Fatou Ndiaye · boitier-capteur.stl', lien: 'admin/commandes?code=JKL-1046', date: '2026-12-06T16:05:00Z', lu: true },
+  { id: 'n-rouge', pour: 'atelier', type: 'stock', titre: 'Couleur épuisée', texte: 'Rouge est masqué du Studio 3D.', lien: 'admin/filaments', date: '2026-12-06T09:30:00Z', lu: true },
+  { id: 'n-dev1', pour: 'atelier', type: 'devis', titre: 'Nouvelle demande sur mesure', texte: 'DEV-001 · Abdoulaye Sarr · Pièce de remplacement : charnière de placard (croquis)', lien: 'admin/devis', date: '2026-12-05T19:30:00Z', lu: true },
+]
+export const telPropre = (t) => String(t || '').replace(/\D/g, '').replace(/^221/, '')
+
 // Ajoute une seule fois les exemples manquants aux données déjà enregistrées sur l'appareil
 function completer(cle, liste) {
   try {
@@ -58,8 +80,10 @@ export function Fournisseur({ children }) {
   const [route, setRoute] = useState(routeDepuisHash)
   const [panier, setPanier] = useLocal('panier', [])
   const [favoris, setFavoris] = useLocal('favoris', [])
-  const [commandes, setCommandes] = useLocal('commandes', DEMO)
-  const [devis, setDevis] = useLocal('devis', DEMO_DEVIS)
+  const [commandes, setCommandes] = useLocal('commandes', DEMO, true)
+  const [devis, setDevis] = useLocal('devis', DEMO_DEVIS, true)
+  const [alertes, setAlertes] = useLocal('alertes', DEMO_ALERTES, true)
+  const [mesTels, setMesTels] = useLocal('mesTels', [])
   const [aideOuverte, setAideOuverte] = useState(false)
   const [comptes, setComptes] = useLocal('comptes', [])
   const [session, setSession] = useLocal('session', null)
@@ -137,6 +161,18 @@ export function Fournisseur({ children }) {
     else notifier('Ajouté à vos favoris', { libelle: 'Voir', fn: () => aller('favoris') })
   })
 
+  // Notifications : signaler({ pour, type, titre, texte, lien, tel }) ; marquerLues(liste d'ids)
+  const signaler = useCallback((...items) => setAlertes((l) => [
+    ...items.map((a, i) => ({ id: 'n' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), date: new Date().toISOString(), lu: false, ...a, ...(a.tel ? { tel: telPropre(a.tel) } : {}) })),
+    ...l,
+  ].slice(0, 200)), [setAlertes])
+  const marquerLues = useCallback((ids) => setAlertes((l) => l.map((a) => (ids.includes(a.id) ? { ...a, lu: true } : a))), [setAlertes])
+  // Téléphones utilisés sur cet appareil (commande ou devis sans compte) : leurs notifications s'affichent ici
+  const retenirTel = useCallback((t) => { const n = telPropre(t); if (n) setMesTels((l) => (l.includes(n) ? l : [n, ...l].slice(0, 5))) }, [setMesTels])
+  const telsClient = ['*', ...(utilisateur ? [utilisateur.tel] : []), ...mesTels]
+  const alertesClient = alertes.filter((a) => a.pour === 'client' && telsClient.includes(a.tel))
+  const alertesAtelier = alertes.filter((a) => a.pour === 'atelier')
+
   const ajouterAuPanier = (ligne) => {
     setPanier((p) => [...p, { ...ligne, cle: Date.now() + Math.random() }])
     notifier('Objet ajouté au panier', { libelle: 'Voir le panier', fn: () => aller('panier?ajout=1') })
@@ -146,6 +182,7 @@ export function Fournisseur({ children }) {
     route, aller, panier, setPanier, ajouterAuPanier, favoris, basculerFavori,
     commandes, setCommandes, devis, setDevis, aideOuverte, setAideOuverte, toast, setToast, notifier,
     config, majConfig, atelier, setAtelier,
+    alertes, signaler, marquerLues, retenirTel, alertesClient, alertesAtelier,
     comptes, utilisateur, demanderCompte, inscrire, connecter, deconnecter, majCompte, modaleCompte, setModaleCompte,
   }
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>
