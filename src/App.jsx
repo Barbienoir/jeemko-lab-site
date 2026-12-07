@@ -12,7 +12,7 @@ import { Conteneur } from './ui.jsx'
 import { Recherche, Categories, Connexion, DetailCommande } from './ecrans2.jsx'
 
 const PAGES = { accueil: Accueil, catalogue: Catalogue, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': SurMesure, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande }
-const PROTEGEES = ['studio', 'favoris']
+const PROTEGEES = [] // favoris et Studio 3D sont libres : le compte n'est proposé qu'après la commande
 
 // Favoris et Studio : compte demandé (popup), reconnexion automatique si un compte existe sur l'appareil
 function Garde({ children }) {

@@ -140,7 +140,7 @@ function ImprimanteSvg() {
 
 /* Carrousel d'objets décoratifs : défilement natif, boutons et flèches du clavier, pause au survol */
 export function CarrouselDeco() {
-  const { demanderCompte, aller } = useApp()
+  const { aller } = useApp()
   const piste = useRef(null)
   const [pause, setPause] = useState(false)
   const deco = PRODUITS.filter((p) => ['deco', 'evenements', 'bureau', 'education'].includes(p.cat))
@@ -178,15 +178,21 @@ export function CarrouselDeco() {
             <li key={i} className="w-[230px] flex-none snap-start sm:w-[260px]">
               {it.type === 'p' ? (
                 <article className="givre flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[.07] text-creme backdrop-blur-xl">
-                  <a href={`#/produit/${it.p.id}`} className="grid aspect-square place-items-center bg-gradient-to-b from-white/[.14] to-transparent p-4"><Visuel produit={it.p} texte={it.p.texteMax ? (it.p.texteMax <= 2 ? '7' : 'Awa') : ''} className="h-full w-full" /></a>
+                  <a href={`#/produit/${it.p.id}`} className="relative block aspect-[4/3] overflow-hidden bg-gradient-to-b from-white/[.14] to-transparent">
+                    {it.p.images?.[0] || it.p.photo
+                      ? <img src={it.p.images?.[0] || it.p.photo} alt={it.p.nom} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      : <Visuel produit={it.p} texte={it.p.texteMax ? (it.p.texteMax <= 2 ? '7' : 'Awa') : ''} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />}
+                  </a>
                   <div className="flex flex-1 flex-col p-4">
-                    <h3 className="font-sans text-[16px] font-extrabold">{it.p.nom}</h3>
+                    <h3 className="line-clamp-2 min-h-[2.6em] font-sans text-[17px] font-extrabold leading-[1.3]">{it.p.nom}</h3>
                     <p className="mt-0.5 text-sm text-[#C3CEDA]">dès <span className="whitespace-nowrap font-bold text-ambre">{fcfa(prixDepart(it.p))}</span></p>
-                    <button type="button" onClick={() => demanderCompte(() => aller(`studio/${it.p.id}`))} className="btn-primaire mt-3 !min-h-[40px] text-sm">Personnaliser</button>
+                    {it.p.forme
+                      ? <button type="button" onClick={() => aller(`studio/${it.p.id}`)} className="btn-primaire mt-auto !min-h-[40px] text-sm">Personnaliser</button>
+                      : <a href={`#/produit/${it.p.id}`} className="btn-primaire mt-auto !min-h-[40px] text-sm">Voir l’objet</a>}
                   </div>
                 </article>
               ) : (
-                <figure className="givre relative h-full min-h-[300px] overflow-hidden rounded-3xl">
+                <figure className="givre relative h-full min-h-[320px] overflow-hidden rounded-3xl">
                   <img src={it.r.src} alt={it.r.titre} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10"><p className="text-xs font-bold text-ambre">Imprimé à Dakar</p><p className="font-bold">{it.r.titre}</p></figcaption>
                 </figure>

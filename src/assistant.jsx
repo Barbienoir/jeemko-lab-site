@@ -82,7 +82,7 @@ const valeur = (k, v) => k === 'budget' ? (v === Infinity ? 'Pas de limite' : `$
 const ACCUEIL = { de: 'bot', texte: 'Bonjour ! Racontez-moi votre idée comme elle vous vient, à l’écrit ou en vocal. Je vous pose quelques questions, puis je vous propose des objets.', exemples: ['Un cadeau pour l’anniversaire de ma fille Awa, pas trop cher', '50 porte-clés avec le logo de ma boutique', 'Une déco pour la chambre de mon fils', 'Je ne sais pas du tout quoi offrir'] }
 
 export function PageAssistant() {
-  const { demanderCompte, aller } = useApp()
+  const { aller } = useApp()
   const [msgs, setMsgs] = useState([ACCUEIL])
   const [besoin, setBesoin] = useState({})
   const [passes, setPasses] = useState([])
@@ -197,7 +197,7 @@ export function PageAssistant() {
                               <div className="flex flex-1 flex-col p-3">
                                 <p className="font-extrabold leading-tight">{p.nom}</p>
                                 <p className="text-sm text-gris">dès <span className="whitespace-nowrap font-bold text-encre">{fcfa(prixDepart(p))}</span> · {p.delai}</p>
-                                <button type="button" onClick={() => demanderCompte(() => aller(`studio/${p.id}`))} className="btn-primaire mt-3 !min-h-[40px] text-sm">Personnaliser</button>
+                                <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire mt-3 !min-h-[40px] text-sm">Personnaliser</button>
                               </div>
                             </li>
                           )

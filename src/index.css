@@ -72,3 +72,7 @@
 @keyframes cocheTrait { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .coche-pop { animation: none; } .coche-trait { animation: none; stroke-dashoffset: 0; } }
 
+
+/* Lisibilité : titres équilibrés sur plusieurs lignes, chiffres alignés dans les prix et totaux */
+h1, h2, h3 { text-wrap: balance; }
+.font-titre, dd, td, th, time { font-variant-numeric: tabular-nums; }

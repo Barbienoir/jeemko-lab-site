@@ -154,12 +154,12 @@ export function Fournisseur({ children }) {
   const deconnecter = () => { localStorage.setItem('jeemko.deconnecte', '1'); setSession(null); notifier('Vous êtes déconnecté. Votre code PIN vous reconnecte.') }
   const majCompte = (maj) => setComptes((l) => l.map((x) => (x.tel === session ? { ...x, ...maj } : x)))
 
-  const basculerFavori = (id) => demanderCompte(() => {
+  const basculerFavori = (id) => {
     const dedans = favoris.includes(id)
     setFavoris((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]))
     if (dedans) notifier('Favori supprimé', { libelle: 'Annuler', fn: () => setFavoris((f) => (f.includes(id) ? f : [...f, id])) })
     else notifier('Ajouté à vos favoris', { libelle: 'Voir', fn: () => aller('favoris') })
-  })
+  }
 
   // Notifications : signaler({ pour, type, titre, texte, lien, tel }) ; marquerLues(liste d'ids)
   const signaler = useCallback((...items) => setAlertes((l) => [

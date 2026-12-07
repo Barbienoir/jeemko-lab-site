@@ -275,11 +275,17 @@ export function Panier() {
 
 /* ---------- Commande : livraison puis acompte ---------- */
 export function Commande() {
-  const { panier, setPanier, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel } = useApp()
+  const { panier, setPanier, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
   const [etape, setEtape] = useState(1)
   const [zone, setZone] = useState(() => utilisateur?.zone || localStorage.getItem('jeemko.zone') || (utilisateur && utilisateur.region !== 'Dakar' ? 'reg' : 'dk1'))
   const [f, setF] = useState({ nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', adresse: [utilisateur?.quartier, utilisateur?.repere].filter(Boolean).join(', ') })
   const [err, setErr] = useState({})
+  // Connexion facultative pendant la commande : les coordonnées du compte remplissent les champs vides
+  useEffect(() => {
+    if (!utilisateur) return
+    setF((x) => ({ nom: x.nom || `${utilisateur.prenom} ${utilisateur.nom}`, tel: x.tel || utilisateur.tel, adresse: x.adresse || [utilisateur.quartier, utilisateur.repere].filter(Boolean).join(', ') }))
+    if (utilisateur.zone) setZone(utilisateur.zone)
+  }, [utilisateur])
   const adresseConnue = !!(utilisateur && (utilisateur.quartier || utilisateur.zone === 'atelier'))
   const [edition, setEdition] = useState(false)
   const [garder, setGarder] = useState(true)
@@ -376,7 +382,7 @@ export function Commande() {
                 ))}
                 </div>
                 {utilisateur && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={garder} onChange={(e) => setGarder(e.target.checked)} className="h-5 w-5 accent-encre" /> Enregistrer cette adresse dans mon profil</label>}
-                {!utilisateur && <p className="text-sm text-gris">Votre téléphone sert au suivi et aux rappels. <a href="#/connexion/inscription" className="font-bold text-olive underline">Créer un compte</a> remplit ces champs pour la prochaine fois.</p>}
+                {!utilisateur && <p className="text-sm text-gris"><span>Aucun compte n’est nécessaire : votre téléphone sert au suivi.</span> <span>Déjà client ?</span> <button type="button" onClick={() => setModaleCompte({})} className="font-bold text-olive underline">Se connecter</button> <span>remplit ces champs.</span></p>}
               </fieldset>
             </>
           )}
@@ -459,7 +465,7 @@ function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, chang
 }
 
 export function Confirmation() {
-  const { route, commandes, notifier } = useApp()
+  const { route, commandes, notifier, utilisateur, setModaleCompte } = useApp()
   const c = commandes.find((x) => x.code === route.id)
   if (!c) return <Conteneur className="py-10"><p>Commande introuvable. <a href="#/suivi" className="font-bold underline">Suivre une commande</a></p></Conteneur>
   const copier = () => { navigator.clipboard?.writeText(c.code); notifier('Code copié') }
@@ -482,7 +488,18 @@ export function Confirmation() {
         <a href={`#/suivi/${c.code}`} className="btn-primaire">Suivre ma commande</a>
         <a href={lienWhatsApp(`Ma commande Jeemko Lab : ${c.code}`)} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Garder sur WhatsApp</a>
       </div>
-      <p className="mt-6 text-sm text-gris">Retrouvez toutes vos commandes dans <a href="#/profil" className="font-bold text-olive underline">votre profil</a>.</p>
+      {utilisateur ? (
+        <p className="mt-6 text-sm text-gris">Retrouvez toutes vos commandes dans <a href="#/profil" className="font-bold text-olive underline">votre profil</a>.</p>
+      ) : (
+        <section className="carte mt-6 flex flex-col items-center gap-3 p-5 text-left sm:flex-row sm:gap-4" aria-labelledby="compte-apres">
+          <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-ambre text-[#0E1621]"><Icone nom="profil" /></span>
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <h2 id="compte-apres" className="font-extrabold">Créer un compte ? C’est facultatif.</h2>
+            <p className="text-sm text-gris">Retrouvez cette commande, vos favoris et vos adresses à la prochaine visite.</p>
+          </div>
+          <button type="button" onClick={() => { const [prenom, ...nom] = c.nom.split(' '); setModaleCompte({ initial: { prenom, nom: nom.join(' '), tel: c.tel, quartier: c.adresse || '', zone: ZONES.find((z) => z.nom.startsWith(c.zone))?.id || 'dk1' } }) }} className="btn-contour flex-none !min-h-[44px] text-sm">Créer mon compte</button>
+        </section>
+      )}
     </Conteneur>
   )
 }

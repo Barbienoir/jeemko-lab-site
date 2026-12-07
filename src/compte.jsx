@@ -26,7 +26,7 @@ const Bloc = ({ n, titre, children }) => (
   </fieldset>
 )
 
-export function FormCompte({ initial = {}, onValider, libelle, avecPin = true }) {
+export function FormCompte({ initial = {}, onValider, libelle, avecPin = true, large = false }) {
   const [f, setF] = useState({ prenom: '', nom: '', tel: '', email: '', region: 'Dakar', zone: 'dk1', quartier: '', repere: '', pin: '', pin2: '', ...initial })
   const [err, setErr] = useState({})
   const valider = (e) => {
@@ -54,7 +54,7 @@ export function FormCompte({ initial = {}, onValider, libelle, avecPin = true })
     </div>
   )
   return (
-    <form onSubmit={valider} noValidate className="space-y-4">
+    <form onSubmit={valider} noValidate className={`space-y-4 ${large ? 'sm:grid sm:grid-cols-2 sm:items-start sm:gap-4 sm:space-y-0' : ''}`}>
       <Bloc n="1" titre="Vous">
         <div className="grid grid-cols-2 gap-3">{champ('prenom', 'Prénom', { autoComplete: 'given-name' })}{champ('nom', 'Nom', { autoComplete: 'family-name' })}</div>
         {champ('tel', 'Numéro de téléphone', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel-national', placeholder: '77 123 45 67' })}
@@ -74,7 +74,7 @@ export function FormCompte({ initial = {}, onValider, libelle, avecPin = true })
           <p className="text-xs text-gris">4 chiffres. Ils vous reconnectent après une déconnexion. Oublié ? Un code par SMS ou e-mail suffit.</p>
         </Bloc>
       )}
-      <button type="submit" className="btn-primaire w-full text-base">{libelle}</button>
+      <button type="submit" className={`btn-primaire w-full text-base ${large ? 'sm:self-end' : ''}`}>{libelle}</button>
     </form>
   )
 }
@@ -184,20 +184,21 @@ export function ModaleCompte() {
   const { modaleCompte, setModaleCompte, inscrire, comptes } = useApp()
   const [onglet, setOnglet] = useState(null)
   if (!modaleCompte) return null
-  const actif = onglet || (comptes.length ? 'connexion' : 'inscription')
+  const apresCommande = !!modaleCompte.initial
+  const actif = onglet || (apresCommande || !comptes.length ? 'inscription' : 'connexion')
   const fermer = () => { setModaleCompte(null); setOnglet(null) }
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={fermer}>
-      <section role="dialog" aria-modal="true" aria-labelledby="titre-compte" onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-creme p-6 sm:max-w-md sm:rounded-3xl">
+      <section role="dialog" aria-modal="true" aria-labelledby="titre-compte" onClick={(e) => e.stopPropagation()} className={`max-h-[94vh] w-full overflow-y-auto rounded-t-3xl bg-creme p-6 sm:rounded-3xl ${actif === 'inscription' ? 'sm:max-w-3xl' : 'sm:max-w-md'}`}>
         <div className="mb-4 flex items-start gap-3">
           <img src="logo-mark.svg" alt="" className="h-12 w-12 flex-none" />
-          <div className="flex-1"><h2 id="titre-compte" className="text-2xl font-extrabold leading-tight">{actif === 'connexion' ? 'Bon retour !' : 'Gardez vos créations'}</h2><p className="text-sm text-gris">{actif === 'connexion' ? 'Votre numéro et votre code PIN suffisent.' : 'Un compte pour vos favoris, vos personnalisations et le suivi de vos commandes.'}</p></div>
+          <div className="flex-1"><h2 id="titre-compte" className="text-2xl font-extrabold leading-tight">{actif === 'connexion' ? 'Bon retour !' : apresCommande ? 'Gardez votre commande' : 'Gardez vos créations'}</h2><p className="text-sm text-gris">{actif === 'connexion' ? 'Votre numéro et votre code PIN suffisent.' : apresCommande ? 'Facultatif : vos coordonnées sont déjà remplies. Choisissez juste un code PIN.' : 'Un compte pour vos favoris, vos personnalisations et le suivi de vos commandes.'}</p></div>
           <button type="button" onClick={fermer} className="grid h-11 w-11 flex-none place-items-center rounded-full hover:bg-pierre" aria-label="Fermer"><Icone nom="croix" /></button>
         </div>
         <div role="tablist" className="mb-5 grid grid-cols-2 rounded-xl bg-pierre p-1">
           {[['inscription', 'Créer un compte'], ['connexion', "J'ai un compte"]].map(([id, t]) => (<button key={id} role="tab" type="button" aria-selected={actif === id} onClick={() => setOnglet(id)} className={`min-h-[42px] rounded-lg text-sm font-bold ${actif === id ? 'bg-white shadow-sm' : 'text-gris'}`}>{t}</button>))}
         </div>
-        {actif === 'inscription' ? <FormCompte onValider={inscrire} libelle="Créer mon compte et continuer" /> : <FormConnexion versInscription={() => setOnglet('inscription')} />}
+        {actif === 'inscription' ? <FormCompte large initial={modaleCompte.initial} onValider={inscrire} libelle={apresCommande ? 'Créer mon compte' : 'Créer mon compte et continuer'} /> : <FormConnexion versInscription={() => setOnglet('inscription')} />}
         <p className="mt-4 text-center text-xs text-gris">Vos données servent uniquement à vos commandes. Jamais revendues.</p>
       </section>
     </div>

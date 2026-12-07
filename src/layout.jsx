@@ -106,7 +106,6 @@ export function EnTete() {
             <a href="#/sur-mesure" onClick={() => setMenu(false)} className="rounded-lg px-2 py-3 text-base font-bold hover:bg-pierre">Sur mesure</a>
             <a href="#/contact" onClick={() => setMenu(false)} className="rounded-lg px-2 py-3 text-base font-bold hover:bg-pierre">Contact</a>
             <a href={utilisateur ? '#/profil' : '#/connexion'} onClick={() => setMenu(false)} className="rounded-lg px-2 py-3 text-base font-bold hover:bg-pierre">{utilisateur ? `Mon profil (${utilisateur.prenom})` : 'Se connecter / créer un compte'}</a>
-            <a href="#/admin" onClick={() => setMenu(false)} className="rounded-lg px-2 py-3 text-base font-semibold text-gris hover:bg-pierre">Espace atelier</a>
             <div className="mt-2 border-t border-pierre px-2 pb-2 pt-4"><p className="mb-2 text-xs font-bold uppercase tracking-wider text-gris">Affichage</p><Preferences grand /></div>
           </Conteneur>
         </nav>
@@ -152,11 +151,11 @@ export function PiedDePage() {
         </div>
         <div>
           <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Vous aider</h2>
-          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/suivi">Suivre ma commande</a></li><li><a className="hover:text-ambre" href="#/connexion">Mon compte</a></li><li><a className="hover:text-ambre" href="#/aide">Questions fréquentes</a></li><li><a className="hover:text-ambre" href="#/contact">Contact</a></li><li><a className="hover:text-ambre" href={lienWhatsApp()} target="_blank" rel="noreferrer">WhatsApp</a></li><li><a className="hover:text-ambre" href="#/realisations">Nos réalisations</a></li></ul>
+          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/suivi">Suivre ma commande</a></li><li><a className="hover:text-ambre" href="#/connexion">Mon compte</a></li><li><a className="hover:text-ambre" href="#/aide">Questions fréquentes</a></li><li><a className="hover:text-ambre" href="#/contact">Contact</a></li><li><a className="hover:text-ambre" href={lienWhatsApp()} target="_blank" rel="noreferrer">WhatsApp</a></li><li><a className="font-bold text-ambre underline underline-offset-4" href={lienWhatsApp('Bonjour Jeemko Lab, je souhaite recevoir vos nouveautés.')} target="_blank" rel="noreferrer">Recevoir les nouveautés</a></li><li><a className="hover:text-ambre" href="#/realisations">Nos réalisations</a></li></ul>
         </div>
         <div>
           <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Jeemko Lab</h2>
-          <ul className="space-y-2 text-sm"><li>Atelier à Dakar, Sénégal</li><li><a className="hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}>+221 {TELEPHONE}</a></li><li><a className="hover:text-ambre break-all" href={`mailto:${EMAIL}`}>{EMAIL}</a></li><li>Paiement Wave, Orange Money, espèces</li><li><a className="hover:text-ambre" href="#/admin">Espace atelier</a></li></ul>
+          <ul className="space-y-2 text-sm"><li>Atelier à Dakar, Sénégal</li><li><a className="hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}>+221 {TELEPHONE}</a></li><li><a className="hover:text-ambre break-all" href={`mailto:${EMAIL}`}>{EMAIL}</a></li><li>Paiement Wave, Orange Money, espèces</li></ul>
         </div>
       </Conteneur>
       <div className="border-t border-white/10"><Conteneur className="py-5 text-xs text-[#9FAEBD]">© 2026 Jeemko Lab · Fabriquer autrement.</Conteneur></div>

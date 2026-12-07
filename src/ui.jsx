@@ -99,21 +99,21 @@ export function Pastille({ children, ton = 'clair' }) {
 }
 
 export function CarteProduit({ p }) {
-  const { aller, favoris, basculerFavori, demanderCompte, ajouterAuPanier } = useApp()
+  const { aller, favoris, basculerFavori, ajouterAuPanier } = useApp()
   const fav = favoris.includes(p.id)
   // Commande directe : modèle standard, couleur jaune, taille la plus petite, sans texte
   const commander = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
   return (
     <article className="carte group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
       <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col focus:outline-none">
-        <div className="relative m-2 aspect-square overflow-hidden rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70">
+        <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70">
           {p.images?.[0] || p.photo
             ? <img src={p.images?.[0] || p.photo} alt={p.nom} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
             : <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%] transition-transform duration-300 group-hover:scale-105" />}
           {p.badge && <span className="absolute left-3 top-3"><Pastille ton="ambre">{p.badge}</Pastille></span>}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3.5">
-          <h3 className="font-sans text-[15px] font-bold leading-snug">{p.nom}</h3>
+          <h3 className="line-clamp-2 font-sans text-[16px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
           <p className="text-[15px] font-extrabold">{p.prixFixe ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
           <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} /> Fabriqué en {p.delai}</p>
         </div>
@@ -121,9 +121,9 @@ export function CarteProduit({ p }) {
       <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className="absolute right-2.5 top-2.5 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-encre shadow-sm hover:bg-white">
         <Icone nom="coeur" plein={fav} />
       </button>
-      {/* Personnaliser et commander directement : toujours visibles au toucher, au survol sur ordinateur */}
-      <div className="flex items-center gap-2 px-3.5 pb-3.5 transition duration-300 [@media(hover:hover)]:translate-y-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100">
-        <button type="button" onClick={() => demanderCompte(() => aller(`studio/${p.id}`))} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
+      {/* Personnaliser et commander directement : toujours visibles */}
+      <div className="flex items-center gap-2 px-3.5 pb-3.5">
+        <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
         <button type="button" onClick={commander} aria-label={`Ajouter ${p.nom} au panier, sans personnalisation`} title="Ajouter au panier" className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre bg-white text-encre shadow-lueur transition duration-300 hover:-translate-y-1 hover:bg-ambre hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)]">
           <Icone nom="panier" taille={20} />
         </button>

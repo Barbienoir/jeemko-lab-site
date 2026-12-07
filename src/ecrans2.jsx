@@ -133,7 +133,7 @@ const TITRES_COMPTE = {
 export function Connexion() {
   const { route, utilisateur, inscrire, aller } = useApp()
   const [mode, setMode] = useState(route.id === 'inscription' ? 'inscription' : 'connexion')
-  useEffect(() => { if (utilisateur) aller('profil') }, [utilisateur]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (utilisateur) aller('') }, [utilisateur]) // eslint-disable-line react-hooks/exhaustive-deps
   const changer = (m) => { setMode(m); window.scrollTo(0, 0) }
   const [surtitre, titre, intro] = TITRES_COMPTE[mode]
   return (

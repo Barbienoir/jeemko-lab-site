@@ -290,7 +290,7 @@ export function Catalogue() {
 }
 
 export function Fiche() {
-  const { route, aller, favoris, basculerFavori, ajouterAuPanier, demanderCompte } = useApp()
+  const { route, aller, favoris, basculerFavori, ajouterAuPanier } = useApp()
   const p = PRODUITS.find((x) => x.id === route.id) || PRODUITS[0]
   const [couleur, setCouleur] = useState('ambre')
   const [vue, setVue] = useState(0)
@@ -331,7 +331,7 @@ export function Fiche() {
             </div>
           </div>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap xl:flex-nowrap">
-            <button type="button" onClick={() => demanderCompte(() => aller(`studio/${p.id}`))} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
+            <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
             <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
             <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour !px-3"><Icone nom="coeur" plein={fav} /></button>
           </div>
