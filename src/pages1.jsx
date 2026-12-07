@@ -419,7 +419,7 @@ export function Aide() {
         <a href="#/assistant" className="btn-primaire"><Icone nom="etincelle" /> Décrire mon idée à l'assistant</a>
         <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="btn-noir"><IconeWhatsApp /> Écrire à l'atelier</a>
       </div>
-      <p className="mt-6 text-gris">Atelier Jeemko Lab, Dakar · WhatsApp et téléphone : <a className="font-bold text-encre underline" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}>+221 {TELEPHONE}</a> · E-mail : <a className="font-bold text-encre underline" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+      <p className="mt-6 text-gris">Atelier Jeemko Lab, Yeumbeul (Dakar) · WhatsApp et téléphone : <a className="font-bold text-encre underline" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}>+221 {TELEPHONE}</a> · E-mail : <a className="font-bold text-encre underline" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
     </Conteneur>
   )
 }

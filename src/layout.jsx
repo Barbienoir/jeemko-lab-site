@@ -155,7 +155,7 @@ export function PiedDePage() {
         </div>
         <div>
           <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Jeemko Lab</h2>
-          <ul className="space-y-2 text-sm"><li>Atelier à Dakar, Sénégal</li><li><a className="hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}>+221 {TELEPHONE}</a></li><li><a className="hover:text-ambre break-all" href={`mailto:${EMAIL}`}>{EMAIL}</a></li><li>Paiement Wave, Orange Money, espèces</li></ul>
+          <ul className="space-y-2 text-sm"><li>Atelier à Yeumbeul, Dakar, Sénégal</li><li><a className="hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}>+221 {TELEPHONE}</a></li><li><a className="hover:text-ambre break-all" href={`mailto:${EMAIL}`}>{EMAIL}</a></li><li>Paiement Wave, Orange Money, espèces</li></ul>
         </div>
       </Conteneur>
       <div className="border-t border-white/10"><Conteneur className="py-5 text-xs text-[#9FAEBD]">© 2026 Jeemko Lab · Fabriquer autrement.</Conteneur></div>

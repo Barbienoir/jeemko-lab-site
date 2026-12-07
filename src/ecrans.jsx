@@ -59,7 +59,7 @@ export function Contact() {
           </a>
           <div className="carte space-y-3 p-5 text-[15px]">
             <h2 className="font-sans text-base font-extrabold">Atelier Jeemko Lab</h2>
-            <p className="flex items-center gap-2"><Icone nom="carte" taille={18} /> Dakar, Sénégal</p>
+            <p className="flex items-center gap-2"><Icone nom="carte" taille={18} /> Yeumbeul, Dakar, Sénégal</p>
             <p className="flex items-center gap-2"><Icone nom="horloge" taille={18} /> Fabrication en 24 à 72 h</p>
             <p className="flex items-center gap-2 break-all"><Icone nom="envoi" taille={18} /> <a href={`mailto:${EMAIL}`} className="font-bold underline">{EMAIL}</a></p>
             <p className="flex items-center gap-2"><Icone nom="bulle" taille={18} /> <a href={`tel:+221${TELEPHONE.replace(/ /g, '')}`} className="font-bold underline">{tel}</a></p>

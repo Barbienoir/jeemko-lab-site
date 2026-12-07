@@ -1,5 +1,10 @@
 /* Dictionnaire français → anglais (4/4) : espace atelier (admin) */
 export default {
+  'Atelier à Yeumbeul, Dakar, Sénégal': 'Workshop in Yeumbeul, Dakar, Senegal',
+  'Yeumbeul, Dakar, Sénégal': 'Yeumbeul, Dakar, Senegal',
+  'Atelier Jeemko Lab, Yeumbeul (Dakar) · WhatsApp et téléphone :': 'Jeemko Lab workshop, Yeumbeul (Dakar) · WhatsApp and phone:',
+  "Retrait à l'atelier (Yeumbeul, Dakar)": 'Pickup at the workshop (Yeumbeul, Dakar)',
+  'À l’atelier, Yeumbeul (Dakar)': 'At the workshop, Yeumbeul (Dakar)',
   // Connexion
   'Atelier 3D · Dakar': '3D workshop · Dakar',
   'Espace d’administration et de production 3D': 'Administration and 3D production space',

@@ -3,9 +3,9 @@
 // Méthode issue du calcul de coût du kit Braille ; taux réglables dans l'espace atelier.
 
 export const TAUX = { parGramme: 18, parHeure: 1660, marge: 2 }
-export const WHATSAPP = '221777000000' // numéro WhatsApp de l'atelier
-export const TELEPHONE = '77 700 00 00'
-export const EMAIL = 'jeemkolab@gmail.com'
+export const WHATSAPP = '221762677352' // numéro WhatsApp de l'atelier
+export const TELEPHONE = '76 267 73 52'
+export const EMAIL = 'jeemkolab3d@gmail.com'
 
 export const COULEURS = [
   { id: 'ambre', nom: 'Jaune', hex: '#F8BE3D' },
@@ -45,7 +45,7 @@ export const ZONES = [
   { id: 'dk2', nom: 'Dakar zone 2 (Parcelles, Grand Yoff, Ouakam, Almadies)', frais: 1500 },
   { id: 'dk3', nom: 'Dakar zone 3 (Pikine, Guédiawaye, Rufisque)', frais: 2000 },
   { id: 'reg', nom: 'Régions du Sénégal (transporteur, forfait)', frais: 3500 },
-  { id: 'atelier', nom: "Retrait à l'atelier (Dakar)", frais: 0 },
+  { id: 'atelier', nom: "Retrait à l'atelier (Yeumbeul, Dakar)", frais: 0 },
 ]
 
 export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Contrôle qualité', 'Livrée']

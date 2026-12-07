@@ -353,7 +353,7 @@ export function Commande() {
                 <div><dt className="text-xs font-bold uppercase tracking-wider text-gris">Destinataire</dt><dd className="font-bold">{f.nom}</dd></div>
                 <div><dt className="text-xs font-bold uppercase tracking-wider text-gris">Téléphone</dt><dd className="font-bold">+221 {f.tel}</dd></div>
                 <div><dt className="text-xs font-bold uppercase tracking-wider text-gris">Zone</dt><dd className="font-bold">{zoneChoisie.nom.split(' (')[0]} · {zoneChoisie.frais ? fcfa(zoneChoisie.frais) : 'Gratuit'}</dd></div>
-                <div><dt className="text-xs font-bold uppercase tracking-wider text-gris">{zone === 'atelier' ? 'Retrait' : 'Adresse et repère'}</dt><dd className="font-bold">{zone === 'atelier' ? 'À l’atelier, Dakar' : f.adresse}</dd></div>
+                <div><dt className="text-xs font-bold uppercase tracking-wider text-gris">{zone === 'atelier' ? 'Retrait' : 'Adresse et repère'}</dt><dd className="font-bold">{zone === 'atelier' ? 'À l’atelier, Yeumbeul (Dakar)' : f.adresse}</dd></div>
               </dl>
               <p className="flex items-center gap-2 border-t border-pierre/70 px-5 py-3 text-sm text-gris"><Icone nom="ok" taille={16} className="text-valide" /> Adresse reprise de votre inscription.</p>
             </section>
