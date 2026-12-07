@@ -1,31 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useApp } from './store.jsx'
 import { TELEPHONE, EMAIL } from './data.js'
 import { Icone, IconeWhatsApp, lienWhatsApp, Conteneur, TitrePage } from './ui.jsx'
-
-/* ---------- Écran de démarrage (une fois par visite) ---------- */
-export function Demarrage() {
-  const [visible, setVisible] = useState(() => { try { return !sessionStorage.getItem('jeemko.demarre') } catch { return false } })
-  useEffect(() => {
-    if (!visible) return
-    try { sessionStorage.setItem('jeemko.demarre', '1') } catch { /* rien */ }
-    const id = setTimeout(() => setVisible(false), 1900)
-    return () => clearTimeout(id)
-  }, [visible])
-  if (!visible) return null
-  return (
-    <div role="status" aria-label="Chargement de Jeemko Lab" className="nuit fixed inset-0 z-[80] grid place-items-center px-6 text-center text-creme">
-      <div className="apparait-doux">
-        <img src="logo-mark.svg" alt="" className="mx-auto h-24 w-24 drop-shadow-[0_12px_30px_rgba(248,190,61,.45)] md:h-28 md:w-28" />
-        <p className="mt-5 font-titre text-4xl font-extrabold md:text-5xl">Jeemko Lab</p>
-        <p className="mt-2 text-[#C3CEDA]">Objets personnalisés imprimés en 3D à Dakar</p>
-        <div className="mx-auto mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-ambre barre-demarrage" /></div>
-        <p className="mt-3 text-sm text-[#9FAEBD]">Préparation du Studio 3D et du catalogue…</p>
-      </div>
-      <button type="button" onClick={() => setVisible(false)} className="absolute right-4 top-4 min-h-[44px] rounded-full px-4 text-sm font-bold text-[#C3CEDA] hover:bg-white/10">Passer</button>
-    </div>
-  )
-}
 
 /* ---------- Bienvenue ---------- */
 export function Bienvenue() {

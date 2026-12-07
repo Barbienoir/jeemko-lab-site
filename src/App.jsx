@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Fournisseur, useApp } from './store.jsx'
 import { EnTete, BarreOnglets, PiedDePage, Toast } from './layout.jsx'
 import { Studio } from './studio.jsx'
-import { Demarrage, Bienvenue, Contact, SurMesure } from './ecrans.jsx'
+import { Bienvenue, Contact, SurMesure } from './ecrans.jsx'
 import { PageAssistant, BoutonWhatsApp } from './assistant.jsx'
 import { Accueil, Catalogue, Fiche, Favoris, Realisations, Aide } from './pages1.jsx'
 import { Panier, Commande, Confirmation, Suivi, Pro } from './pages2.jsx'
@@ -48,7 +48,6 @@ function Coquille() {
       <BoutonWhatsApp />
       <ModaleCompte />
       <Toast />
-      <Demarrage />
     </div>
   )
 }

@@ -10,9 +10,81 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      /* Écran de démarrage : affiché dès le chargement, avant le code de l'application */
+      #splash { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; text-align: center;
+        background: radial-gradient(120% 80% at 50% 0%, #FFF6DF 0%, #EEF3F7 55%, #E3ECF3 100%); color: #0E1621;
+        font-family: Manrope, system-ui, sans-serif; transition: opacity .35s ease, transform .35s ease; }
+      html.sombre #splash { background: radial-gradient(120% 80% at 50% 0%, #2A2416 0%, #0E1621 55%, #0A1119 100%); color: #EEF3F7; }
+      #splash.sortie { opacity: 0; transform: scale(1.03); pointer-events: none; }
+      #splash .sp-logo { position: relative; width: min(80vw, 480px); margin: 0 auto; }
+      #splash .sp-logo img { display: block; width: 100%; height: auto; }
+      #splash .sp-sombre, html.sombre #splash .sp-clair { display: none !important; }
+      html.sombre #splash .sp-sombre { display: block !important; }
+      /* Impression couche par couche, du bas vers le haut */
+      #splash .sp-imprime { clip-path: inset(100% 0 0 0); animation: spCouches 1.15s steps(16, end) .15s forwards; }
+      #splash .sp-buse { position: absolute; left: -4%; right: -4%; height: 2px; bottom: 0; border-radius: 2px; background: #F8BE3D;
+        box-shadow: 0 0 14px 2px rgba(248,190,61,.75); animation: spBuse 1.15s steps(16, end) .15s forwards; }
+      #splash .sp-texte { margin-top: 22px; font-size: 15px; font-weight: 600; opacity: 0; color: #5B6B7B; animation: spMonte .5s ease-out 1.15s forwards; }
+      html.sombre #splash .sp-texte { color: #9FAEBD; }
+      #splash .sp-barre { width: 180px; height: 5px; margin: 18px auto 0; border-radius: 9px; overflow: hidden; background: rgba(14,22,33,.1); }
+      html.sombre #splash .sp-barre { background: rgba(255,255,255,.12); }
+      #splash .sp-barre span { display: block; height: 100%; width: 0; border-radius: 9px; background: #F8BE3D; animation: spBarre 1.9s ease-in-out forwards; }
+      #splash .sp-passer { position: absolute; top: 14px; right: 14px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+        color: inherit; opacity: .65; font: 700 14px Manrope, system-ui, sans-serif; cursor: pointer; }
+      #splash .sp-passer:hover { opacity: 1; background: rgba(127,127,127,.12); }
+      @keyframes spCouches { to { clip-path: inset(0 0 0 0); } }
+      @keyframes spBuse { to { bottom: 100%; opacity: 0; } }
+      @keyframes spMonte { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes spBarre { to { width: 100%; } }
+      @media (prefers-reduced-motion: reduce) {
+        #splash, #splash * { animation: none !important; transition: none !important; }
+        #splash .sp-imprime { clip-path: none; } #splash .sp-buse { display: none; }
+        #splash .sp-texte { opacity: 1; } #splash .sp-barre span { width: 100%; }
+      }
+    </style>
     <title>Jeemko Lab · Objets personnalisés imprimés en 3D à Dakar</title>
   </head>
   <body class="bg-creme">
+    <div id="splash" role="status" aria-label="Jeemko Lab">
+      <div>
+        <div class="sp-logo">
+          <div class="sp-imprime">
+            <img class="sp-clair" src="./logo-light.svg" alt="Jeemko Lab, fabriquer autrement" width="805" height="193" />
+            <img class="sp-sombre" src="./logo-dark.svg" alt="Jeemko Lab, fabriquer autrement" width="805" height="193" />
+          </div>
+          <span class="sp-buse" aria-hidden="true"></span>
+        </div>
+        <p class="sp-texte" id="sp-texte">Objets personnalisés imprimés en 3D à Dakar</p>
+        <div class="sp-barre" aria-hidden="true"><span></span></div>
+      </div>
+      <button type="button" class="sp-passer" id="sp-passer">Passer</button>
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById('splash'), st = window.localStorage, ss = window.sessionStorage
+        try {
+          var t = st.getItem('jeemko.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair')
+          if (t === 'sombre') document.documentElement.classList.add('sombre')
+          if (st.getItem('jeemko.langue') === 'en') {
+            document.getElementById('sp-texte').textContent = 'Custom objects 3D-printed in Dakar'
+            document.getElementById('sp-passer').textContent = 'Skip'
+          }
+          // Une fois par visite
+          if (ss.getItem('jeemko.demarre')) { el.remove(); return }
+          ss.setItem('jeemko.demarre', '1')
+        } catch (e) { /* stockage indisponible : on affiche quand même */ }
+        var reduit = matchMedia('(prefers-reduced-motion: reduce)').matches
+        var fini = false
+        function fermer() {
+          if (fini) return; fini = true
+          el.classList.add('sortie')
+          setTimeout(function () { el.remove() }, reduit ? 0 : 380)
+        }
+        document.getElementById('sp-passer').addEventListener('click', fermer)
+        setTimeout(fermer, reduit ? 900 : 2200)
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
