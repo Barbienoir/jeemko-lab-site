@@ -16,7 +16,7 @@ export const COULEURS = [
   { id: 'orange', nom: 'Orange', hex: '#F26B1D' },
   { id: 'rose', nom: 'Rose', hex: '#E5348A' },
   { id: 'vert', nom: 'Vert', hex: '#1F7A4D' },
-  { id: 'rouge', nom: 'Rouge', hex: '#B3261E', rupture: true },
+  { id: 'rouge', nom: 'Rouge', hex: '#B3261E' },
 ]
 
 export const POLICES = [
@@ -130,3 +130,38 @@ export const FAQ = [
   { q: 'Livrez-vous en régions ?', r: 'Oui, partout au Sénégal par transporteur, avec un forfait unique. À Dakar, trois zones de prix ou retrait gratuit à l’atelier.' },
   { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le prix est alors une estimation que l’atelier confirme avant l’acompte.' },
 ]
+
+/* ---------- Réglages de l'espace atelier ----------
+   L'atelier peut modifier les prix, les zones, le catalogue, le stock de filaments et les limites.
+   Les réglages sont enregistrés sur l'appareil (prototype) et appliqués à tout le site. */
+export const LIMITES = { logoMo: 5, stlMo: 20, plateau: '220 × 220 × 250 mm', objectifPilote: 10, seuilBas: 250, bobine: 1000, imprimantes: 2 }
+export const ADMIN = { identifiant: 'atelier', motDePasse: 'jeemko2026' }
+export const STOCK_INITIAL = { ambre: 1850, noir: 2400, blanc: 1120, gris: 900, bleu: 650, orange: 420, rose: 300, vert: 180, rouge: 0 }
+export const TOUS_PRODUITS = PRODUITS.slice()
+const ORIGINE = {
+  taux: { ...TAUX }, limites: { ...LIMITES }, admin: { ...ADMIN },
+  zones: ZONES.map((z) => ({ ...z })), couleurs: COULEURS.map((c) => ({ ...c })), produits: PRODUITS.map((p) => ({ ...p })),
+}
+export const origine = ORIGINE
+
+export function lireConfig() {
+  try { return JSON.parse(localStorage.getItem('jeemko.config')) || {} } catch { return {} }
+}
+// Stock d'une couleur : grammes restants, seuil d'alerte, épuisée ou non
+export function stockDe(conf, id) {
+  const s = conf.stock?.[id] || {}
+  const g = s.g ?? STOCK_INITIAL[id] ?? LIMITES.bobine
+  return { g, seuil: s.seuil ?? LIMITES.seuilBas, epuise: !!s.epuise || g <= 0 }
+}
+// Applique les réglages en place : toutes les pages lisent les mêmes tableaux
+export function appliquerConfig(conf = {}) {
+  Object.assign(TAUX, ORIGINE.taux, conf.taux || {})
+  Object.assign(LIMITES, ORIGINE.limites, conf.limites || {})
+  Object.assign(ADMIN, ORIGINE.admin, conf.admin || {})
+  ZONES.splice(0, ZONES.length, ...(conf.zones || ORIGINE.zones).map((z) => ({ ...z })))
+  const couleurs = [...ORIGINE.couleurs, ...(conf.couleursAjout || [])]
+  COULEURS.splice(0, COULEURS.length, ...couleurs.map((c) => ({ ...c, rupture: stockDe(conf, c.id).epuise })))
+  TOUS_PRODUITS.splice(0, TOUS_PRODUITS.length, ...ORIGINE.produits.map((p) => ({ ...p, ...(conf.produits?.[p.id] || {}) })), ...(conf.ajouts || []))
+  PRODUITS.splice(0, PRODUITS.length, ...TOUS_PRODUITS.filter((p) => p.actif !== false))
+}
+appliquerConfig(lireConfig())

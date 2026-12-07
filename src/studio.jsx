@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, TAILLES, TAUX, arrondi, fcfa, prixUnitaire } from './data.js'
+import { PRODUITS, COULEURS, TAILLES, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
 import { Icone, Visuel, Conteneur } from './ui.jsx'
 import { Visionneuse, analyserStl, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
@@ -29,7 +29,7 @@ const ETATS_IMPORT = {
   chargement: { titre: 'Analyse du fichier…', texte: 'Lecture des triangles, des dimensions et du volume.', ton: 'border-ambre bg-citron/60' },
   ok: { titre: 'Import réussi', texte: 'Votre modèle s’affiche dans l’aperçu. Le prix est estimé, puis confirmé par l’atelier.', ton: 'border-valide bg-[#E3F5EA]' },
   format: { titre: 'Format non accepté', texte: 'Seuls les fichiers .STL sont acceptés. Exportez votre modèle en STL depuis votre logiciel (Tinkercad, Fusion, Blender…).', ton: 'border-alerte bg-[#FBEBEB]' },
-  lourd: { titre: 'Fichier trop lourd', texte: 'Au-delà de 20 Mo, nous traitons le fichier en demande sur mesure.', ton: 'border-alerte bg-[#FBEBEB]', lien: ['#/sur-mesure', 'Envoyer en demande sur mesure'] },
+  lourd: { titre: 'Fichier trop lourd', get texte() { return `Au-delà de ${LIMITES.stlMo} Mo, nous traitons le fichier en demande sur mesure.` }, ton: 'border-alerte bg-[#FBEBEB]', lien: ['#/sur-mesure', 'Envoyer en demande sur mesure'] },
   illisible: { titre: 'Fichier illisible', texte: 'Le fichier semble abîmé ou incomplet. Réexportez-le en STL binaire ou ASCII, puis réessayez.', ton: 'border-alerte bg-[#FBEBEB]' },
 }
 function EtatImport({ imp, fermer }) {
@@ -123,7 +123,7 @@ export function Studio() {
   const chargerLogo = async (fichier) => {
     setMsg(''); if (!fichier) return
     if (!/\.(png|jpe?g|svg)$/i.test(fichier.name)) return setMsg('Logo refusé : formats acceptés PNG, JPG ou SVG.')
-    if (fichier.size > 5 * 1024 * 1024) return setMsg('Logo trop lourd : 5 Mo au maximum.')
+    if (fichier.size > LIMITES.logoMo * 1024 * 1024) return setMsg(`Logo trop lourd : ${LIMITES.logoMo} Mo au maximum.`)
     try {
       if (/\.svg$/i.test(fichier.name)) setLogo({ nom: fichier.name, contours: svgVersContours(await fichier.text()) })
       else { const r = new FileReader(); r.onload = () => setLogo({ nom: fichier.name, image: r.result }); r.readAsDataURL(fichier) }
@@ -133,7 +133,7 @@ export function Studio() {
     setMsg(''); if (!fichier) return
     const nom = fichier.name, taille = fichier.size
     if (!/\.stl$/i.test(nom)) return setImp({ etat: 'format', nom, taille })
-    if (taille > 20 * 1024 * 1024) return setImp({ etat: 'lourd', nom, taille })
+    if (taille > LIMITES.stlMo * 1024 * 1024) return setImp({ etat: 'lourd', nom, taille })
     setImp({ etat: 'chargement', nom, taille })
     try {
       const buf = await fichier.arrayBuffer()
@@ -201,7 +201,7 @@ export function Studio() {
       <div key="l" className="space-y-3">
         <label className="btn-contour w-full cursor-pointer"><Icone nom="envoi" taille={18} /> {logo ? 'Changer le logo' : 'Importer un logo'}<input type="file" accept=".svg,.png,.jpg,.jpeg" className="sr-only" onChange={(e) => { chargerLogo(e.target.files[0]); e.target.value = '' }} /></label>
         {logo && <div className="flex items-center justify-between rounded-xl bg-white/70 p-3 text-sm"><span className="truncate font-bold">{logo.nom}</span><button type="button" onClick={() => setLogo(null)} className="font-bold text-olive underline">Retirer</button></div>}
-        <p className="text-xs text-gris">SVG en une couleur : converti en relief de 1,8 mm. PNG ou JPG jusqu’à 5 Mo : aperçu à plat, l’atelier le vectorise avant impression.</p>
+        <p className="text-xs text-gris">{`SVG en une couleur : converti en relief de 1,8 mm. PNG ou JPG jusqu’à ${LIMITES.logoMo} Mo : aperçu à plat, l’atelier le vectorise avant impression.`}</p>
       </div>
     ) : <p key="l" className="text-[15px] text-gris">Le logo ne s’ajoute pas sur un fichier importé.</p>,
     // 5 · STL
@@ -216,7 +216,7 @@ export function Studio() {
           <button type="button" onClick={() => { setStl(null); setImp(null) }} className="font-bold text-olive underline">Revenir au modèle {p.nom.toLowerCase()}</button>
         </div>
       )}
-      <p className="text-xs text-gris">Plateau maximal 220 × 220 × 250 mm, fichier jusqu’à 20 Mo. Le prix est estimé, puis confirmé par l’atelier avant l’acompte.</p>
+      <p className="text-xs text-gris">{`Plateau maximal ${LIMITES.plateau}, fichier jusqu’à ${LIMITES.stlMo} Mo. Le prix est estimé, puis confirmé par l’atelier avant l’acompte.`}</p>
     </div>,
   ]
 
@@ -240,7 +240,7 @@ export function Studio() {
           <div role="tabpanel" className="mt-4 px-1 pb-1">{panneau[etape]}</div>
           {msg && (
             <p role="alert" className="mx-1 mt-3 rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm font-semibold text-alerte">
-              {msg === 'trop-lourd' ? <>Fichier de plus de 20 Mo : nous le traitons en <a href="#/pro" className="underline">demande sur mesure</a>.</> : msg}
+              {msg === 'trop-lourd' ? <>{`Fichier de plus de ${LIMITES.stlMo} Mo : nous le traitons en `}<a href="#/pro" className="underline">demande sur mesure</a>.</> : msg}
             </p>
           )}
         </section>

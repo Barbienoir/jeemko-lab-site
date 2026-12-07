@@ -5,7 +5,8 @@ import { Studio } from './studio.jsx'
 import { Demarrage, Bienvenue, Contact, SurMesure } from './ecrans.jsx'
 import { PageAssistant, BoutonWhatsApp } from './assistant.jsx'
 import { Accueil, Catalogue, Fiche, Favoris, Realisations, Aide } from './pages1.jsx'
-import { Panier, Commande, Confirmation, Suivi, Pro, Admin } from './pages2.jsx'
+import { Panier, Commande, Confirmation, Suivi, Pro } from './pages2.jsx'
+import Admin from './admin.jsx'
 import { ModaleCompte, Profil } from './compte.jsx'
 import { Conteneur } from './ui.jsx'
 import { Recherche, Categories, Connexion, DetailCommande } from './ecrans2.jsx'
@@ -36,6 +37,7 @@ function Coquille() {
     try { if (!localStorage.getItem('jeemko.bienvenue')) { localStorage.setItem('jeemko.bienvenue', '1'); if (route.page === 'accueil') aller('bienvenue') } } catch { /* rien */ }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const Page = PAGES[route.page] || Accueil
+  if (route.page === 'admin') return <><Admin key={route.id || ''} /><Toast /></>
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded-lg focus:bg-ambre focus:px-3 focus:py-2 focus:font-bold">Aller au contenu</a>

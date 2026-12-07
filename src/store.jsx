@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
+import { lireConfig, appliquerConfig } from './data.js'
 
 const Ctx = createContext(null)
 
@@ -19,10 +20,32 @@ function useLocal(cle, initial) {
 
 // Commandes de démonstration visibles dans l'espace atelier
 const DEMO = [
-  { code: 'JKL-1041', nom: 'Fatou S.', tel: '771112233', lignes: [{ nom: 'Support de téléphone', couleur: 'Noir', qte: 1, prix: 8100 }], total: 9600, acompte: 4800, zone: 'Dakar zone 2', statut: 3, date: '2026-12-05T10:20:00Z' },
-  { code: 'JKL-1040', nom: 'Ousmane F.', tel: '781234567', lignes: [{ nom: 'Lot 30 supports logo (devis)', couleur: 'Blanc', qte: 30, prix: 6000 }], total: 180000, acompte: 90000, zone: 'Dakar zone 1', statut: 1, date: '2026-12-04T15:00:00Z' },
-  { code: 'JKL-1038', nom: 'Ibrahima K.', tel: '761234567', lignes: [{ nom: 'Fichier .STL client', couleur: 'Gris', qte: 1, prix: 12500 }], total: 16000, acompte: 8000, zone: 'Régions du Sénégal', statut: 4, date: '2026-12-02T09:00:00Z' },
+  { code: 'JKL-1047', nom: 'Moussa Diop', tel: '774581290', adresse: 'Mermoz, près de la pharmacie', lignes: [{ nom: 'Support de téléphone « MOUSSA »', couleur: 'Jaune', qte: 1, prix: 5500, details: 'grotesque relief M', g: 40, h: 2 }, { nom: 'Porte-clés prénom', couleur: 'Noir', qte: 1, prix: 2000, details: 'logo-dakar-tech.svg · relief +2 mm', g: 8, h: 0.5, fichier: 'logo-dakar-tech.svg' }], total: 9000, acompte: 4500, zone: 'Dakar zone 2', paiement: 'Wave', statut: 2, imprimante: 1, debut: new Date(Date.now() - 1.3 * 3600e3).toISOString(), date: '2026-12-06T18:20:00Z' },
+  { code: 'JKL-1046', nom: 'Fatou Ndiaye', tel: '782194410', adresse: 'Plateau, rue Carnot', lignes: [{ nom: 'Fichier boitier-capteur.stl', couleur: 'Noir', qte: 1, prix: 12000, details: 'fichier client à vérifier', g: 68, h: 3.25, fichier: 'boitier-capteur.stl' }], total: 13000, acompte: 6500, zone: 'Dakar zone 1', paiement: 'Orange Money', statut: 0, date: '2026-12-06T16:05:00Z' },
+  { code: 'JKL-1045', nom: 'Awa Sow', tel: '701234588', adresse: 'Parcelles U17', lignes: [{ nom: 'Porte-clés cœur message « Merci maîtresse »', couleur: 'Rose', qte: 12, prix: 2000, details: 'ronde relief', g: 8, h: 0.5 }], total: 25500, acompte: 12750, zone: 'Dakar zone 2', paiement: 'Wave', statut: 1, date: '2026-12-06T11:40:00Z' },
+  { code: 'JKL-1044', nom: 'Ibrahima Fall', tel: '763018815', adresse: 'Almadies, villa 12', lignes: [{ nom: 'Organiseur de bureau modulable', couleur: 'Blanc', qte: 1, prix: 9000, details: 'M', g: 160, h: 8 }], total: 10500, acompte: 5250, zone: 'Dakar zone 2', paiement: 'Carte bancaire', statut: 3, imprimante: 2, date: '2026-12-05T14:10:00Z' },
+  { code: 'JKL-1043', nom: 'Aminata Ba', tel: '775553311', adresse: 'Thiès, Grand Standing', lignes: [{ nom: 'Kit maths tactile (chiffres, signes, Braille)', couleur: 'Jaune', qte: 1, prix: 15600, details: 'pour une classe', g: 200, h: 12 }], total: 19100, acompte: 9550, zone: 'Régions du Sénégal', paiement: 'Wave', statut: 4, date: '2026-12-03T09:00:00Z' },
+  { code: 'JKL-1041', nom: 'Fatou S.', tel: '771112233', adresse: 'Sacré-Cœur 3', lignes: [{ nom: 'Support de téléphone', couleur: 'Noir', qte: 1, prix: 8100, details: 'L', g: 40, h: 2 }], total: 9600, acompte: 4800, zone: 'Dakar zone 2', paiement: 'Orange Money', statut: 4, date: '2026-12-02T10:20:00Z' },
+  { code: 'JKL-1040', nom: 'Ousmane F.', tel: '781234567', adresse: 'Point E', lignes: [{ nom: 'Lot 30 supports logo (devis)', couleur: 'Blanc', qte: 30, prix: 6000, details: 'logo entreprise', g: 40, h: 2, fichier: 'logo-entreprise.svg' }], total: 181000, acompte: 90500, zone: 'Dakar zone 1', paiement: 'Wave', statut: 4, date: '2026-11-28T15:00:00Z' },
+  { code: 'JKL-1038', nom: 'Ibrahima K.', tel: '761234567', adresse: 'Saint-Louis, Sor', lignes: [{ nom: 'Fichier support-velo.stl', couleur: 'Gris', qte: 1, prix: 12500, details: 'fichier client validé', g: 90, h: 4, fichier: 'support-velo.stl' }], total: 16000, acompte: 8000, zone: 'Régions du Sénégal', paiement: 'Paiement à la livraison', statut: 4, date: '2026-11-25T09:00:00Z' },
 ]
+const DEMO_DEVIS = [
+  { code: 'DEV-002', type: 'lot', orga: 'Dakar Tech Hub', contact: 'Khady Mbaye', tel: '778123000', quantite: '50', objet: 'Porte-clés prénom', usage: 'Porte-clés au logo pour un événement', fichier: 'logo-hub.svg', delai: '2 semaines', date: '2026-12-06T22:00:00Z', statut: 'Reçue' },
+  { code: 'DEV-001', type: 'mesure', orga: 'Particulier', contact: 'Abdoulaye Sarr', tel: '785091122', usage: 'Pièce de remplacement : charnière de placard (croquis)', dimensions: '42 × 18 × 6 mm', budget: '5 000 FCFA', fichier: 'croquis-charniere.jpg', date: '2026-12-05T19:30:00Z', statut: 'Reçue' },
+]
+// Ajoute une seule fois les exemples manquants aux données déjà enregistrées sur l'appareil
+function completer(cle, liste) {
+  try {
+    if (localStorage.getItem('jeemko.demo2') === '1') return
+    const brut = localStorage.getItem('jeemko.' + cle)
+    if (!brut) return
+    const l = JSON.parse(brut)
+    const codes = new Set(l.map((x) => x.code))
+    localStorage.setItem('jeemko.' + cle, JSON.stringify([...l, ...liste.filter((x) => !codes.has(x.code))].sort((a, b) => (a.date < b.date ? 1 : -1))))
+  } catch { /* rien */ }
+}
+completer('commandes', DEMO); completer('devis', DEMO_DEVIS)
+try { localStorage.setItem('jeemko.demo2', '1') } catch { /* rien */ }
 
 export function routeDepuisHash() {
   const h = window.location.hash.replace(/^#\/?/, '')
@@ -36,13 +59,22 @@ export function Fournisseur({ children }) {
   const [panier, setPanier] = useLocal('panier', [])
   const [favoris, setFavoris] = useLocal('favoris', [])
   const [commandes, setCommandes] = useLocal('commandes', DEMO)
-  const [devis, setDevis] = useLocal('devis', [])
+  const [devis, setDevis] = useLocal('devis', DEMO_DEVIS)
   const [aideOuverte, setAideOuverte] = useState(false)
   const [comptes, setComptes] = useLocal('comptes', [])
   const [session, setSession] = useLocal('session', null)
   const [modaleCompte, setModaleCompte] = useState(null) // { apres: fonction } quand ouverte
   const utilisateur = comptes.find((c) => c.tel === session) || null
   const [toast, setToast] = useState(null)
+  // Réglages de l'atelier (prix, zones, catalogue, stock, limites), appliqués à tout le site
+  const [config, setConfig] = useState(lireConfig)
+  const majConfig = useCallback((fn) => setConfig((c) => {
+    const n = typeof fn === 'function' ? fn(c) : fn
+    try { localStorage.setItem('jeemko.config', JSON.stringify(n)) } catch { /* rien */ }
+    appliquerConfig(n)
+    return n
+  }), [])
+  const [atelier, setAtelier] = useLocal('atelier', false) // session de l'espace atelier
 
   useEffect(() => {
     const f = () => { const r = routeDepuisHash(); setRoute(r); window.scrollTo(0, 0); if (!['studio', 'favoris'].includes(r.page)) setModaleCompte(null) }
@@ -113,6 +145,7 @@ export function Fournisseur({ children }) {
   const valeur = {
     route, aller, panier, setPanier, ajouterAuPanier, favoris, basculerFavori,
     commandes, setCommandes, devis, setDevis, aideOuverte, setAideOuverte, toast, setToast, notifier,
+    config, majConfig, atelier, setAtelier,
     comptes, utilisateur, demanderCompte, inscrire, connecter, deconnecter, majCompte, modaleCompte, setModaleCompte,
   }
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>

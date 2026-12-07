@@ -5,8 +5,9 @@
 import EN1 from './en1.js'
 import EN2 from './en2.js'
 import EN3 from './en3.js'
+import EN4 from './en4.js'
 
-const DICO = { ...EN1, ...EN2, ...EN3 }
+const DICO = { ...EN4, ...EN1, ...EN2, ...EN3 }
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }
@@ -71,6 +72,27 @@ const MODELES = [
   [/^([\d\s  ]+FCFA) max\.$/, (m) => `${m[1]} max.`],
   [/^Statut de (.+)$/, (m) => `Status of ${m[1]}`],
   [/^Total (.+)$/, (m) => `Total ${m[1]}`],
+  [/^Au-delà de (\d+) Mo, nous traitons le fichier en demande sur mesure\.$/, (m) => `Above ${m[1]} MB, we handle the file as a custom request.`],
+  [/^Logo trop lourd : (\d+) Mo au maximum\.$/, (m) => `Logo too large: ${m[1]} MB maximum.`],
+  [/^SVG en une couleur : converti en relief de 1,8 mm\. PNG ou JPG jusqu’à (\d+) Mo : aperçu à plat, l’atelier le vectorise avant impression\.$/, (m) => `Single-color SVG: converted to a 1.8 mm relief. PNG or JPG up to ${m[1]} MB: flat preview, the workshop vectorizes it before printing.`],
+  [/^Plateau maximal (.+), fichier jusqu’à (\d+) Mo\. Le prix est estimé, puis confirmé par l’atelier avant l’acompte\.$/, (m) => `Maximum build plate ${m[1]}, file up to ${m[2]} MB. The price is estimated, then confirmed by the workshop before the deposit.`],
+  [/^Fichier de plus de (\d+) Mo : nous le traitons en$/, (m) => `File over ${m[1]} MB: we handle it as a`],
+  [/^Commande (JKL-\d+)$/, (m) => `Order ${m[1]}`],
+  [/^Commande (JKL-\d+) créée$/, (m) => `Order ${m[1]} created`],
+  [/^Imprimante #(\d+)( \(occupée\))?$/, (m) => `Printer #${m[1]}${m[2] ? ' (busy)' : ''}`],
+  [/^(JKL-\d+) : (.+)$/, (m, t) => `${m[1]}: ${t(m[2])}`],
+  [/^Devis (DEV-\d+) chiffré : (.+)$/, (m) => `Quote ${m[1]} priced: ${m[2]}`],
+  [/^Grammes de (.+)$/, (m, t) => `Grams of ${t(m[1])}`],
+  [/^Supprimer (.+)$/, (m, t) => `Delete ${t(m[1])}`],
+  [/^(.+) : \+(\d+) g$/, (m, t) => `${t(m[1])}: +${m[2]} g`],
+  [/^([\d\s  ]+FCFA) à la livraison$/, (m) => `${m[1]} on delivery`],
+  [/^Les (\d+) premières commandes$/, (m) => `The first ${m[1]} orders`],
+  [/^Sur mesure : (.+)$/, (m) => `Custom: ${m[1]}`],
+  [/^(.+) \(devis (DEV-\d+)\)$/, (m, t) => `${t(m[1])} (quote ${m[2]})`],
+  [/^Logo PNG, JPG ou SVG jusqu'à (\d+) Mo · fichier \.STL jusqu'à (\d+) Mo\.$/, (m) => `PNG, JPG or SVG logo up to ${m[1]} MB · .STL file up to ${m[2]} MB.`],
+  [/^(.+) \+ (.+)$/, (m, t) => `${t(m[1])} + ${t(m[2])}`],
+  [/^(.+) · (.+)$/, (m, t) => `${t(m[1])} · ${t(m[2])}`],
+  [/^· (.+)$/, (m, t) => `· ${t(m[1])}`],
 ]
 
 const cache = new Map()

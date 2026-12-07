@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, STATUTS, STATUTS_DETAIL, TAUX, arrondi, fcfa, prixUnitaire } from './data.js'
+import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, STATUTS, STATUTS_DETAIL, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
 import { Icone, Visuel, TitrePage, Conteneur, Pastille, Fil, lienWhatsApp, IconeWhatsApp, TimelineCommande } from './ui.jsx'
 
 /* ---------- Visionneuse 3D légère (CSS 3D, glisser pour tourner) ---------- */
@@ -90,14 +90,14 @@ export function Studio() {
     setErreur('')
     if (!f) return
     if (!/\.(png|jpe?g|svg)$/i.test(f.name)) return setErreur('Logo refusé : formats acceptés PNG, JPG ou SVG.')
-    if (f.size > 5 * 1024 * 1024) return setErreur('Logo trop lourd : 5 Mo au maximum.')
+    if (f.size > LIMITES.logoMo * 1024 * 1024) return setErreur(`Logo trop lourd : ${LIMITES.logoMo} Mo au maximum.`)
     const r = new FileReader(); r.onload = () => setLogo(r.result); r.readAsDataURL(f)
   }
   const lireStl = (f) => {
     setErreur('')
     if (!f) return
     if (!/\.stl$/i.test(f.name)) return setErreur('Fichier refusé : seul le format .STL est accepté.')
-    if (f.size > 20 * 1024 * 1024) return setErreur('trop-lourd')
+    if (f.size > LIMITES.stlMo * 1024 * 1024) return setErreur('trop-lourd')
     const r = new FileReader(); r.onload = () => { try { setStl({ nom: f.name, ...analyserStl(r.result) }) } catch { setErreur('Fichier illisible. Vérifiez l’export .STL.') } }; r.readAsArrayBuffer(f)
   }
   const ajouter = () => {
@@ -145,12 +145,12 @@ export function Studio() {
             <label className="btn-contour cursor-pointer !text-sm"><Icone nom="envoi" taille={18} /> Logo<input type="file" accept=".png,.jpg,.jpeg,.svg" className="sr-only" onChange={(e) => lireLogo(e.target.files[0])} /></label>
             <label className="btn-contour cursor-pointer !text-sm"><Icone nom="fichier" taille={18} /> Fichier .STL<input type="file" accept=".stl" className="sr-only" onChange={(e) => lireStl(e.target.files[0])} /></label>
           </div>
-          <p className="text-xs text-gris">Logo PNG, JPG ou SVG jusqu'à 5 Mo · fichier .STL jusqu'à 20 Mo.</p>
+          <p className="text-xs text-gris">{`Logo PNG, JPG ou SVG jusqu'à ${LIMITES.logoMo} Mo · fichier .STL jusqu'à ${LIMITES.stlMo} Mo.`}</p>
           {logo && <button type="button" onClick={() => setLogo(null)} className="text-sm font-bold text-olive underline">Retirer le logo</button>}
           {stl && <button type="button" onClick={() => setStl(null)} className="text-sm font-bold text-olive underline">Revenir au modèle {p.nom}</button>}
           {erreur && (
             <p role="alert" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm font-semibold text-alerte">
-              {erreur === 'trop-lourd' ? <>Fichier de plus de 20 Mo : nous le traitons en <a href="#/pro" className="underline">demande sur mesure</a>, sans rien perdre.</> : erreur}
+              {erreur === 'trop-lourd' ? <>{`Fichier de plus de ${LIMITES.stlMo} Mo : nous le traitons en `}<a href="#/pro" className="underline">demande sur mesure</a>, sans rien perdre.</> : erreur}
             </p>
           )}
           <div className="carte hidden p-4 md:block">
@@ -565,57 +565,3 @@ export function Pro() {
   )
 }
 
-/* ---------- Espace atelier (administrateur) ---------- */
-export function Admin() {
-  const { commandes, setCommandes, devis } = useApp()
-  const [sel, setSel] = useState(commandes[0]?.code)
-  const [filtre, setFiltre] = useState('toutes')
-  const c = commandes.find((x) => x.code === sel)
-  const actives = commandes.filter((x) => x.statut < 4).length
-  const livrees = commandes.filter((x) => x.statut === 4).length
-  const ca = commandes.reduce((s, x) => s + x.acompte + (x.statut === 4 ? x.total - x.acompte : 0), 0)
-  const liste = useMemo(() => commandes.filter((x) => filtre === 'toutes' || STATUTS[x.statut] === filtre), [commandes, filtre])
-  const changer = (code, s) => setCommandes((l) => l.map((x) => (x.code === code ? { ...x, statut: s } : x)))
-  return (
-    <div className="bg-[#E6EDF3]">
-      <Conteneur className="max-w-7xl py-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="surtitre">Espace atelier</p><h1 className="text-4xl font-extrabold">Tableau de bord</h1></div><p className="text-sm text-gris">Taux de prix : {TAUX.parGramme} F/g · {TAUX.parHeure} F/h · marge × {TAUX.marge}</p></div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[['Commandes actives', actives], ['Demandes de devis', devis.length], ['Chiffre encaissé', fcfa(ca)]].map(([t, v]) => (<div key={t} className="carte p-4"><p className="text-sm font-semibold text-gris">{t}</p><p className="mt-1 text-2xl font-extrabold">{v}</p></div>))}
-          <div className="carte p-4"><p className="text-sm font-semibold text-gris">Commandes pilotes livrées</p><p className="mt-1 text-2xl font-extrabold">{livrees} / 10</p><div className="mt-2 h-2.5 rounded-full bg-pierre" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={livrees}><div className="h-2.5 rounded-full bg-encre" style={{ width: `${Math.min(100, livrees * 10)}%` }} /></div></div>
-        </div>
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
-          <section className="carte overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pierre p-4"><h2 className="text-xl font-extrabold">Commandes</h2>
-              <div className="flex flex-wrap gap-1.5">{['toutes', ...STATUTS].map((s) => (<button key={s} type="button" onClick={() => setFiltre(s)} aria-pressed={filtre === s} className={`puce !min-h-[32px] text-xs ${filtre === s ? 'puce-on' : ''}`}>{s === 'toutes' ? 'Toutes' : s}</button>))}</div></div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-left text-sm">
-                <thead className="bg-creme text-xs uppercase tracking-wider text-gris"><tr><th className="p-3">Code</th><th className="p-3">Client</th><th className="p-3">Objets</th><th className="p-3">Total</th><th className="p-3">Statut</th></tr></thead>
-                <tbody>{liste.map((x) => (
-                  <tr key={x.code} onClick={() => setSel(x.code)} className={`cursor-pointer border-t border-pierre hover:bg-creme ${sel === x.code ? 'bg-citron/50' : ''}`}>
-                    <td className="p-3 font-extrabold"><button type="button" onClick={() => setSel(x.code)} className="underline-offset-2 hover:underline">{x.code}</button></td><td className="p-3">{x.nom}</td><td className="p-3">{x.lignes.map((l) => l.nom).join(', ')}</td><td className="p-3 font-bold">{fcfa(x.total)}</td>
-                    <td className="p-3"><label className="sr-only" htmlFor={`s-${x.code}`}>Statut de {x.code}</label><select id={`s-${x.code}`} value={x.statut} onClick={(e) => e.stopPropagation()} onChange={(e) => changer(x.code, +e.target.value)} className="h-10 rounded-lg border border-[#C3CFDA] bg-white px-2 font-semibold">{STATUTS.map((s, i) => <option key={s} value={i}>{s}</option>)}</select></td>
-                  </tr>))}</tbody>
-              </table>
-            </div>
-          </section>
-          {c && (
-            <aside className="carte h-fit space-y-3 p-5">
-              <h2 className="text-xl font-extrabold">Fiche technique · {c.code}</h2>
-              {c.lignes.map((l, i) => (<div key={i} className="rounded-xl bg-creme p-3 text-sm"><b>{l.qte} × {l.nom}</b><br />Couleur : {l.couleur}{l.details ? ` · ${l.details}` : ''}{l.g ? <><br />≈ {Math.round(l.g)} g · {Math.round(l.h * 60)} min d'impression</> : null}</div>))}
-              <p className="text-sm">Client : {c.nom} · +221 {c.tel}<br />Livraison : {c.zone}{c.adresse ? ` · ${c.adresse}` : ''}<br />Acompte : {fcfa(c.acompte)} · solde {fcfa(c.total - c.acompte)}</p>
-              <div className="flex gap-2"><button type="button" className="puce">Télécharger les fichiers</button></div>
-              {c.statut < 4 && <button type="button" onClick={() => changer(c.code, c.statut + 1)} className="btn-primaire w-full">Passer à « {STATUTS[c.statut + 1]} »</button>}
-              <p className="text-xs text-gris">Le client voit le nouveau statut sur sa page de suivi.</p>
-            </aside>
-          )}
-        </div>
-        {devis.length > 0 && (
-          <section className="carte mt-6 p-5"><h2 className="mb-3 text-xl font-extrabold">Demandes de devis</h2>
-            <ul className="divide-y divide-pierre text-sm">{devis.map((d) => (<li key={d.code} className="flex flex-wrap justify-between gap-2 py-2.5"><span><b>{d.code}</b> · {d.orga} · {d.type === 'lot' ? `${d.quantite} × ${d.objet}` : d.usage || 'sur mesure'}</span><Pastille ton="ambre">{d.statut}</Pastille></li>))}</ul>
-          </section>
-        )}
-      </Conteneur>
-    </div>
-  )
-}
