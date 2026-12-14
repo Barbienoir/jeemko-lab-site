@@ -182,3 +182,31 @@ export function appliquerConfig(conf = {}) {
   PRODUITS.splice(0, PRODUITS.length, ...TOUS_PRODUITS.filter((p) => p.actif !== false))
 }
 appliquerConfig(lireConfig())
+
+/* ---------- Avis clients et témoignages ----------
+   Les avis clients sont déposés sur le site (code de commande livrée + téléphone),
+   relus par l'atelier puis publiés : ils sont enregistrés avec les commandes (store.jsx).
+
+   CONTENU D'EXEMPLE : les avis et témoignages ci-dessous sont inventés pour montrer
+   le rendu de la maquette. Ils portent tous `exemple: true` et sont affichés avec la
+   mention « Exemple ». Ils disparaissent d'eux-mêmes dès que de vrais avis sont publiés,
+   ou partout si AFFICHER_EXEMPLES passe à false.
+   Pour ajouter un vrai témoignage : copier un objet de TEMOIGNAGES sans `exemple`. */
+export const AFFICHER_EXEMPLES = true
+
+export const AVIS_EXEMPLES = [
+  { id: 'ex-1', produit: 'support-tel', note: 5, prenom: 'Client A.', texte: 'Exemple d’avis : le prénom en relief est net et la couleur jaune correspond à l’aperçu 3D.', date: '2026-11-20T10:00:00Z', exemple: true },
+  { id: 'ex-2', produit: 'support-tel', note: 4, prenom: 'Cliente B.', texte: 'Exemple d’avis : solide et stable sur le bureau. Livraison un jour plus tard que prévu.', date: '2026-11-08T10:00:00Z', exemple: true },
+  { id: 'ex-3', produit: 'porte-cles', note: 5, prenom: 'Cliente C.', texte: 'Exemple d’avis : commandé pour les enfants de la classe, chaque prénom était bien lisible.', date: '2026-11-15T10:00:00Z', exemple: true },
+  { id: 'ex-4', produit: 'porte-cles', note: 4, prenom: 'Client D.', texte: 'Exemple d’avis : joli rendu, on voit les couches de près mais c’est propre.', date: '2026-10-30T10:00:00Z', exemple: true },
+  { id: 'ex-5', produit: 'kit-maths', note: 5, prenom: 'Enseignante E.', texte: 'Exemple d’avis : les élèves manipulent les chiffres sans difficulté, les pièces sont robustes.', date: '2026-11-02T10:00:00Z', exemple: true },
+]
+
+export const TEMOIGNAGES = [
+  { id: 'tem-ex-1', citation: 'Exemple de témoignage : nous avons offert des porte-clés au logo à tous les participants. Livré à temps, et l’atelier nous a montré un aperçu avant de lancer.', nom: 'Prénom Nom', role: 'Organisatrice d’événement, Dakar', produit: 'porte-cles', exemple: true },
+  { id: 'tem-ex-2', citation: 'Exemple de témoignage : le kit tactile a changé nos séances de calcul. Les élèves malvoyants suivent la leçon avec les autres.', nom: 'Prénom Nom', role: 'Enseignant, école primaire', produit: 'kit-maths', exemple: true },
+  { id: 'tem-ex-3', citation: 'Exemple de témoignage : j’ai envoyé une photo d’une pièce cassée, ils l’ont modélisée et imprimée en deux jours.', nom: 'Prénom Nom', role: 'Particulier, projet sur mesure', exemple: true },
+]
+
+export const moyenneNotes = (l) => (l.length ? l.reduce((s, a) => s + a.note, 0) / l.length : 0)
+export const noteAffichee = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })

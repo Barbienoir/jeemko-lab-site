@@ -3,6 +3,7 @@ import { useApp } from './store.jsx'
 import { Imprimante, CarrouselDeco } from './accueil.jsx'
 import { PRODUITS, CATEGORIES, COULEURS, REALISATIONS, INSPIRATIONS, FAQ, fcfa, prixDepart, TELEPHONE, EMAIL } from './data.js'
 import { Icone, Visuel, CarteProduit, Reassurance, TitrePage, Conteneur, Pastille, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
+import { AvisProduit, NoteProduit, Temoignages } from './avis.jsx'
 
 const HERO = [
   ['photos/marque-porte-cles.jpg', 'Porte-clés jaune et son étiquette Jeemko Lab'],
@@ -167,6 +168,9 @@ export function Accueil() {
         </ul>
       </Conteneur>
 
+      {/* 7 bis · Témoignages */}
+      <Temoignages className="pb-12" />
+
       {/* 8 · Petit budget et assistant */}
       <section className="border-y border-white/70 bg-gradient-to-r from-ambre/15 via-white/40 to-glace/50 py-10">
         <Conteneur>
@@ -294,7 +298,10 @@ export function Fiche() {
   const p = PRODUITS.find((x) => x.id === route.id) || PRODUITS[0]
   const [couleur, setCouleur] = useState('ambre')
   const [vue, setVue] = useState(0)
-  const [onglet, setOnglet] = useState('desc')
+  const demandeAvis = route.query.get('avis') === '1' // lien « Donner mon avis » depuis le suivi d'une commande livrée
+  const [onglet, setOnglet] = useState(demandeAvis ? 'avis' : 'desc')
+  useEffect(() => { if (demandeAvis) setTimeout(() => document.getElementById('infos-produit')?.scrollIntoView({ behavior: 'smooth' }), 350) }, [demandeAvis])
+  const voirAvis = () => { setOnglet('avis'); document.getElementById('infos-produit')?.scrollIntoView({ behavior: 'smooth' }) }
   const fav = favoris.includes(p.id)
   const similaires = PRODUITS.filter((x) => x.cat === p.cat && x.id !== p.id).slice(0, 4)
   const photos = [...new Set([...(p.images || []), ...(p.photo ? [p.photo] : [])])]
@@ -316,6 +323,7 @@ export function Fiche() {
         <div>
           <div className="mb-3 flex flex-wrap gap-2">{p.badge && <Pastille ton="ambre">{p.badge}</Pastille>}<Pastille ton="vert"><Icone nom="ok" taille={14} /> Fabriqué à Dakar</Pastille></div>
           <h1 className="text-[34px] font-extrabold leading-tight md:text-5xl">{p.nom}</h1>
+          <NoteProduit id={p.id} ouvrir={voirAvis} />
           <p className="mt-3 text-lg text-gris">{p.desc}</p>
           <p className="mt-4 text-3xl font-extrabold">{p.prixFixe ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
           <p className="mt-1 flex items-center gap-1.5 font-semibold"><Icone nom="horloge" taille={18} /> Fabriqué en {p.delai} après l'acompte</p>
@@ -349,7 +357,7 @@ export function Fiche() {
           </ul>
         </div>
       </div>
-      <section className="mt-10">
+      <section id="infos-produit" className="mt-10 scroll-mt-28">
         <div role="tablist" aria-label="Informations produit" className="flex gap-1 border-b border-pierre sm:gap-2">
           {[['desc', 'Description'], ['dims', 'Dimensions et matière'], ['avis', 'Avis clients']].map(([id, t]) => (
             <button key={id} role="tab" type="button" aria-selected={onglet === id} onClick={() => setOnglet(id)} className={`-mb-px min-h-[44px] border-b-[3px] px-2 text-[15px] font-bold sm:px-3 sm:text-base ${onglet === id ? 'border-ambre' : 'border-transparent text-gris'}`}>{t}</button>
@@ -358,7 +366,7 @@ export function Fiche() {
         <div role="tabpanel" className="max-w-2xl py-5 text-[16px] leading-relaxed">
           {onglet === 'desc' && <p>{p.desc} Chaque objet est contrôlé avant envoi : finitions, solidité, lisibilité du texte.</p>}
           {onglet === 'dims' && <p>{p.dims} · PLA+ d'origine végétale · poids indicatif {p.g} g · impression d'environ {Math.round(p.h * 60)} min.</p>}
-          {onglet === 'avis' && <p className="text-gris">Les avis sont publiés après une commande livrée, avec achat vérifié.</p>}
+          {onglet === 'avis' && <AvisProduit key={p.id} p={p} formulaireOuvert={demandeAvis} />}
         </div>
       </section>
       {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Dans la même catégorie</h2><div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
@@ -391,6 +399,7 @@ export function Realisations() {
           </figure>
         ))}
       </div>
+      <Temoignages surtitre="Ils en parlent" titre="Ce que disent nos clients" className="!px-0 mt-12" />
       <section className="mt-12" aria-labelledby="idees">
         <h2 id="idees" className="text-2xl font-extrabold md:text-3xl">Idées que l’atelier peut imprimer</h2>
         <p className="mt-1 text-gris">Photos d’illustration : votre objet est fabriqué à Dakar dans la couleur de votre choix.</p>

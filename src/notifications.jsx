@@ -18,6 +18,7 @@ const CHEMINS = {
   stock: 'M12 4 2.5 20h19L12 4Zm0 6v4m0 3h.01',
   info: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
   coche: 'M5 12.5l4.5 4.5L19 7.5',
+  avis: 'M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.8l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8L12 3.4Z',
 }
 export const IconeNotif = ({ nom, taille = 20, className = '' }) => (
   <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d={CHEMINS[nom] || CHEMINS.info} /></svg>
@@ -30,6 +31,7 @@ const TONS = {
   devis: 'bg-citron text-olive',
   stock: 'bg-alerte/15 text-alerte',
   info: 'bg-ambre text-[#0E1621]',
+  avis: 'bg-ambre/25 text-olive',
 }
 
 const unJour = 864e5

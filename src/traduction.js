@@ -6,8 +6,9 @@ import EN1 from './en1.js'
 import EN2 from './en2.js'
 import EN3 from './en3.js'
 import EN4 from './en4.js'
+import EN5 from './en5.js'
 
-const DICO = { ...EN4, ...EN1, ...EN2, ...EN3 }
+const DICO = { ...EN4, ...EN1, ...EN2, ...EN3, ...EN5 }
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }
@@ -15,6 +16,12 @@ const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // Modèles : [expression, fonction(correspondance, traduire)]
 const MODELES = [
+  [/^Note : ([\d,]+) sur 5$/, (m) => `Rating: ${m[1].replace(',', '.')} out of 5`],
+  [/^(\d) sur 5 · (.+)$/, (m, t) => `${m[1]} out of 5 · ${t(m[2])}`],
+  [/^\((\d+) avis( d’exemple)?\)$/, (m) => `(${m[1]} ${m[2] ? 'example ' : ''}review${m[1] > 1 ? 's' : ''})`],
+  [/^(\d+) avis$/, (m) => `${m[1]} review${m[1] > 1 ? 's' : ''}`],
+  [/^A commandé : (.+)$/, (m, t) => `Ordered: ${t(m[1])}`],
+  [/^Exemple d’avis : (.+)$/, (m) => `Example review: ${m[1]}`],
   [/^Ajouter (.+) au panier, sans personnalisation$/, (m, t) => `Add ${t(m[1])} to cart, no customization`],
   [/^Ajouter (.+) aux favoris$/, (m, t) => `Add ${t(m[1])} to favorites`],
   [/^Retirer (.+) des favoris$/, (m, t) => `Remove ${t(m[1])} from favorites`],

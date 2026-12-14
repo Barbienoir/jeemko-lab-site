@@ -535,6 +535,9 @@ export function Suivi() {
             {c.lignes.map((l, i) => (<p key={i}>{l.qte} × {l.nom} <span className="text-gris">({l.couleur})</span></p>))}
             <p className="border-t border-pierre pt-2">Livraison : {c.zone.split(' (')[0]}</p>
             <p>Acompte payé : <b>{fcfa(c.acompte)}</b></p><p>Solde à la livraison : <b>{fcfa(c.total - c.acompte)}</b></p>
+            {c.statut === 4 && c.lignes.map((l) => PRODUITS.find((p) => l.nom.startsWith(p.nom))).filter((p, i, t) => p && t.indexOf(p) === i).slice(0, 3).map((p) => (
+              <a key={p.id} href={`#/produit/${p.id}?avis=1`} className="btn-contour mt-2 w-full !min-h-[40px] text-sm"><Icone nom="etoile" taille={16} /> Donner mon avis</a>
+            ))}
           </aside>
         </section>
       )}
