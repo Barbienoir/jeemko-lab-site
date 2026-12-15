@@ -203,11 +203,11 @@ export const AVIS_EXEMPLES = [
 ]
 
 export const TEMOIGNAGES = [
-  // Vrais témoignages de clients. note: 5 À CONFIRMER par ndieme avant mise en ligne.
+  // Vrais témoignages de clients. Ajouter note: 5 seulement si le client a donné cette note.
   // (reformulés : orthographe et nom de la marque corrigés)
-  { id: 'tem-ndiaye', citation: 'Grâce au kit pour enfants de Jeemko Lab, mon enfant passe de moins en moins de temps sur le téléphone.', nom: 'Ami Ndiaye', role: 'Maman', note: 5 },
-  { id: 'tem-diallo', citation: 'Avec Jeemko Lab, j’ai fait réaliser des objets personnalisés pour tout mon bureau.', nom: 'Moustapha Diallo', role: 'Directeur de startup', note: 5 },
-  { id: 'tem-kane', citation: 'Grâce à Jeemko Lab, nous avons pu éveiller davantage la curiosité des enfants de la crèche et développer leur sens technique.', nom: 'Sokhna Kane', role: 'Gérante de crèche', note: 5 },
+  { id: 'tem-ndiaye', citation: 'Grâce au kit pour enfants de Jeemko Lab, mon enfant passe de moins en moins de temps sur le téléphone.', nom: 'Ami Ndiaye', role: 'Maman' },
+  { id: 'tem-diallo', citation: 'Avec Jeemko Lab, j’ai fait réaliser des objets personnalisés pour tout mon bureau.', nom: 'Moustapha Diallo', role: 'Directeur de startup' },
+  { id: 'tem-kane', citation: 'Grâce à Jeemko Lab, nous avons pu éveiller davantage la curiosité des enfants de la crèche et développer leur sens technique.', nom: 'Sokhna Kane', role: 'Gérante de crèche' },
   // Exemples (affichés seulement s'il n'existe aucun vrai témoignage)
   { id: 'tem-ex-1', citation: 'Exemple de témoignage : nous avons offert des porte-clés au logo à tous les participants. Livré à temps, et l’atelier nous a montré un aperçu avant de lancer.', nom: 'Prénom Nom', role: 'Organisatrice d’événement, Dakar', produit: 'porte-cles', exemple: true },
   { id: 'tem-ex-2', citation: 'Exemple de témoignage : le kit tactile a changé nos séances de calcul. Les élèves malvoyants suivent la leçon avec les autres.', nom: 'Prénom Nom', role: 'Enseignant, école primaire', produit: 'kit-maths', exemple: true },
