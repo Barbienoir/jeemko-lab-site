@@ -50,6 +50,12 @@ export default {
   'Exemple d’avis : joli rendu, on voit les couches de près mais c’est propre.': 'Example review: nice finish, you can see the layers up close but it is clean.',
   'Exemple d’avis : les élèves manipulent les chiffres sans difficulté, les pièces sont robustes.': 'Example review: pupils handle the numbers easily, the pieces are sturdy.',
   'Client A.': 'Customer A.', 'Cliente B.': 'Customer B.', 'Cliente C.': 'Customer C.', 'Client D.': 'Customer D.', 'Enseignante E.': 'Teacher E.',
+  'Grâce au kit pour enfants de Jeemko Lab, mon enfant passe de moins en moins de temps sur le téléphone.': 'Thanks to Jeemko Lab’s kit for children, my child spends less and less time on the phone.',
+  'Avec Jeemko Lab, j’ai fait réaliser des objets personnalisés pour tout mon bureau.': 'With Jeemko Lab, I had personalized items made for my whole office.',
+  'Grâce à Jeemko Lab, nous avons pu éveiller davantage la curiosité des enfants de la crèche et développer leur sens technique.': 'Thanks to Jeemko Lab, we were able to spark the curiosity of the children at our daycare and develop their technical skills.',
+  'Maman': 'Mother',
+  'Directeur de startup': 'Startup director',
+  'Gérante de crèche': 'Daycare manager',
   // Espace atelier
   'Avis': 'Reviews',
   'À relire': 'To review',

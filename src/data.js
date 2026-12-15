@@ -203,6 +203,11 @@ export const AVIS_EXEMPLES = [
 ]
 
 export const TEMOIGNAGES = [
+  // Vrais témoignages de clients (reformulés : orthographe et nom de la marque corrigés)
+  { id: 'tem-ndiaye', citation: 'Grâce au kit pour enfants de Jeemko Lab, mon enfant passe de moins en moins de temps sur le téléphone.', nom: 'Ami Ndiaye', role: 'Maman' },
+  { id: 'tem-diallo', citation: 'Avec Jeemko Lab, j’ai fait réaliser des objets personnalisés pour tout mon bureau.', nom: 'Moustapha Diallo', role: 'Directeur de startup' },
+  { id: 'tem-kane', citation: 'Grâce à Jeemko Lab, nous avons pu éveiller davantage la curiosité des enfants de la crèche et développer leur sens technique.', nom: 'Sokhna Kane', role: 'Gérante de crèche' },
+  // Exemples (affichés seulement s'il n'existe aucun vrai témoignage)
   { id: 'tem-ex-1', citation: 'Exemple de témoignage : nous avons offert des porte-clés au logo à tous les participants. Livré à temps, et l’atelier nous a montré un aperçu avant de lancer.', nom: 'Prénom Nom', role: 'Organisatrice d’événement, Dakar', produit: 'porte-cles', exemple: true },
   { id: 'tem-ex-2', citation: 'Exemple de témoignage : le kit tactile a changé nos séances de calcul. Les élèves malvoyants suivent la leçon avec les autres.', nom: 'Prénom Nom', role: 'Enseignant, école primaire', produit: 'kit-maths', exemple: true },
   { id: 'tem-ex-3', citation: 'Exemple de témoignage : j’ai envoyé une photo d’une pièce cassée, ils l’ont modélisée et imprimée en deux jours.', nom: 'Prénom Nom', role: 'Particulier, projet sur mesure', exemple: true },
