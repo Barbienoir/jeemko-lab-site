@@ -192,7 +192,7 @@ appliquerConfig(lireConfig())
    mention « Exemple ». Ils disparaissent d'eux-mêmes dès que de vrais avis sont publiés,
    ou partout si AFFICHER_EXEMPLES passe à false.
    Pour ajouter un vrai témoignage : copier un objet de TEMOIGNAGES sans `exemple`. */
-export const AFFICHER_EXEMPLES = true
+export const AFFICHER_EXEMPLES = false
 
 export const AVIS_EXEMPLES = [
   { id: 'ex-1', produit: 'support-tel', note: 5, prenom: 'Client A.', texte: 'Exemple d’avis : le prénom en relief est net et la couleur jaune correspond à l’aperçu 3D.', date: '2026-11-20T10:00:00Z', exemple: true },
