@@ -83,6 +83,8 @@ export function Fournisseur({ children }) {
   const [commandes, setCommandes] = useLocal('commandes', DEMO, true)
   const [devis, setDevis] = useLocal('devis', DEMO_DEVIS, true)
   const [alertes, setAlertes] = useLocal('alertes', DEMO_ALERTES, true)
+  // Avis clients : { id, produit, note, texte, prenom, code, date, statut: 'attente' | 'publie' | 'refuse', vitrine }
+  const [avis, setAvis] = useLocal('avis', [], true)
   const [mesTels, setMesTels] = useLocal('mesTels', [])
   const [aideOuverte, setAideOuverte] = useState(false)
   const [comptes, setComptes] = useLocal('comptes', [])
@@ -180,7 +182,7 @@ export function Fournisseur({ children }) {
 
   const valeur = {
     route, aller, panier, setPanier, ajouterAuPanier, favoris, basculerFavori,
-    commandes, setCommandes, devis, setDevis, aideOuverte, setAideOuverte, toast, setToast, notifier,
+    commandes, setCommandes, devis, setDevis, avis, setAvis, aideOuverte, setAideOuverte, toast, setToast, notifier,
     config, majConfig, atelier, setAtelier,
     alertes, signaler, marquerLues, retenirTel, alertesClient, alertesAtelier,
     comptes, utilisateur, demanderCompte, inscrire, connecter, deconnecter, majCompte, modaleCompte, setModaleCompte,

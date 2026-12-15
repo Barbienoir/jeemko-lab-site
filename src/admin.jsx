@@ -3,6 +3,7 @@ import { useApp } from './store.jsx'
 import { Preferences } from './layout.jsx'
 import { Icone, Visuel } from './ui.jsx'
 import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.jsx'
+import { CarteAvis } from './avis.jsx'
 import {
   TOUS_PRODUITS, CATEGORIES, COULEURS, ZONES, TAUX, LIMITES, ADMIN, STATUTS, STATUTS_DETAIL,
   fcfa, prixDepart, stockDe, origine,
@@ -40,6 +41,7 @@ const SECTIONS = [
   ['filaments', 'Filaments PLA+', 'bobine'],
   ['catalogue', 'Catalogue', 'cube'],
   ['devis', 'Devis', 'devis'],
+  ['avis', 'Avis clients', 'etoile'],
   ['reglages', 'Réglages', 'reglages'],
 ]
 const TON_STATUT = ['bg-pierre text-encre', 'bg-glace text-encre', 'bg-ambre text-[#0E1621]', 'bg-citron text-olive', 'bg-valide text-white']
@@ -171,7 +173,7 @@ function Navigation({ section, compteurs, fermer }) {
           <li key={id}>
             <a href={`#/admin/${id}`} onClick={fermer} aria-current={actif ? 'page' : undefined}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition ${actif ? 'bg-ambre text-[#0E1621] shadow-lueur' : 'text-[#C3CEDA] hover:bg-white/10 hover:text-creme'}`}>
-              {ic === 'cube' ? <Icone nom="cube" taille={20} /> : ic === 'cloche' ? <IconeNotif nom="cloche" /> : <IA nom={ic} />}
+              {ic === 'cube' || ic === 'etoile' ? <Icone nom={ic} taille={20} /> : ic === 'cloche' ? <IconeNotif nom="cloche" /> : <IA nom={ic} />}
               <span className="flex-1">{t}</span>
               {compteurs[id] > 0 && <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-extrabold ${actif ? 'bg-[#0E1621] text-ambre' : 'bg-white/15 text-creme'}`}>{compteurs[id]}</span>}
             </a>
@@ -195,7 +197,7 @@ function useApercu() {
 }
 
 function Coquille({ section, children }) {
-  const { commandes, devis, setAtelier, config, alertesAtelier } = useApp()
+  const { commandes, devis, avis, setAtelier, config, alertesAtelier } = useApp()
   const [menu, setMenu] = useState(false)
   const apercu = useApercu()
   const alertes = COULEURS.filter((c) => { const s = stockDe(config, c.id); return s.epuise || s.g <= s.seuil }).length
@@ -205,6 +207,7 @@ function Coquille({ section, children }) {
     production: commandes.filter((c) => c.statut === 1 || c.statut === 2).length,
     filaments: alertes,
     devis: devis.filter((d) => d.statut === 'Reçue').length,
+    avis: avis.filter((a) => a.statut === 'attente').length,
   }
   const sortir = () => { setAtelier(false); window.location.hash = '/admin' }
   const titre = SECTIONS.find(([id]) => id === section)?.[1]
@@ -830,6 +833,54 @@ function Devis() {
   )
 }
 
+/* ---------------------------------------------------------------- Avis clients */
+const ONGLETS_AVIS = [['attente', 'À relire'], ['publie', 'Publiés'], ['refuse', 'Refusés']]
+function AvisClients() {
+  const { avis, setAvis, notifier, signaler } = useApp()
+  const [onglet, setOnglet] = useState('attente')
+  const liste = avis.filter((a) => a.statut === onglet)
+  const maj = (id, m) => setAvis((l) => l.map((a) => (a.id === id ? { ...a, ...m } : a)))
+  const publier = (a) => {
+    maj(a.id, { statut: 'publie' })
+    signaler({ pour: 'client', tel: a.tel, type: 'info', titre: 'Votre avis est en ligne', texte: 'Merci ! Il aide les prochains clients à choisir.', lien: `produit/${a.produit}` })
+    notifier('Avis publié sur la fiche produit')
+  }
+  return (
+    <>
+      <EnTeteSection surtitre="Avis clients" titre="Relire et publier les avis" texte="Chaque avis vient d’une commande livrée (code et téléphone vérifiés). Publiez-le sur la fiche produit, et mettez les meilleurs en avant dans les témoignages de l’accueil." />
+      <div className="mb-5 flex flex-wrap gap-2">
+        {ONGLETS_AVIS.map(([id, t]) => {
+          const n = avis.filter((a) => a.statut === id).length
+          return <button key={id} type="button" onClick={() => setOnglet(id)} aria-pressed={onglet === id} className={`puce ${onglet === id ? 'puce-on' : ''}`}>{t}{n > 0 && <span className="opacity-70">({n})</span>}</button>
+        })}
+      </div>
+      {liste.length ? (
+        <ul className="grid gap-4 lg:grid-cols-2">
+          {liste.map((a) => {
+            const p = TOUS_PRODUITS.find((x) => x.id === a.produit)
+            return (
+              <li key={a.id} className="flex flex-col gap-2">
+                <p className="flex flex-wrap items-center gap-x-2 px-1 text-sm text-gris"><a href={`#/produit/${a.produit}`} className="font-bold text-encre underline">{p?.nom || a.produit}</a><span>· {a.code} · {dateCourte(a.date)}</span></p>
+                <CarteAvis a={a} />
+                <div className="flex flex-wrap items-center gap-2 px-1">
+                  {a.statut !== 'publie' && <button type="button" onClick={() => publier(a)} className="btn-primaire !min-h-[38px] !px-3 text-sm"><Icone nom="ok" taille={16} /> Publier</button>}
+                  {a.statut === 'publie' && (
+                    <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
+                      <input type="checkbox" checked={!!a.vitrine} onChange={(e) => { maj(a.id, { vitrine: e.target.checked }); notifier(e.target.checked ? 'Avis mis en avant dans les témoignages' : 'Avis retiré des témoignages') }} className="h-5 w-5 accent-[#F8BE3D]" />
+                      Mettre en avant dans les témoignages
+                    </label>
+                  )}
+                  {a.statut !== 'refuse' && <button type="button" onClick={() => maj(a.id, { statut: 'refuse', vitrine: false })} className="ml-auto text-sm font-bold text-gris underline">{a.statut === 'publie' ? 'Retirer' : 'Refuser'}</button>}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      ) : <Vide>{onglet === 'attente' ? 'Aucun avis à relire pour le moment.' : 'Aucun avis dans cette catégorie.'}</Vide>}
+    </>
+  )
+}
+
 /* ---------------------------------------------------------------- Réglages */
 function Reglages() {
   const { config, majConfig, notifier } = useApp()
@@ -922,7 +973,7 @@ function Reglages() {
 
 /* ---------------------------------------------------------------- Entrée */
 /* ---------------------------------------------------------------- Notifications */
-const FILTRES_NOTIF = [['toutes', 'Toutes'], ['non-lues', 'Non lues'], ['commande', 'Commandes'], ['paiement', 'Paiements'], ['devis', 'Devis'], ['stock', 'Stock']]
+const FILTRES_NOTIF = [['toutes', 'Toutes'], ['non-lues', 'Non lues'], ['commande', 'Commandes'], ['paiement', 'Paiements'], ['devis', 'Devis'], ['avis', 'Avis'], ['stock', 'Stock']]
 function Notifications() {
   const { alertesAtelier, marquerLues, alertes, signaler } = useApp()
   const apercu = useApercu()
@@ -970,7 +1021,7 @@ function Notifications() {
   )
 }
 
-const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, devis: Devis, reglages: Reglages }
+const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, devis: Devis, avis: AvisClients, reglages: Reglages }
 
 export default function Admin() {
   const { atelier, route } = useApp()
