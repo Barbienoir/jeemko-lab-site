@@ -168,9 +168,6 @@ export function Accueil() {
         </ul>
       </Conteneur>
 
-      {/* 7 bis · Témoignages */}
-      <Temoignages className="pb-12" />
-
       {/* 8 · Petit budget et assistant */}
       <section className="border-y border-white/70 bg-gradient-to-r from-ambre/15 via-white/40 to-glace/50 py-10">
         <Conteneur>
@@ -195,6 +192,9 @@ export function Accueil() {
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row"><button type="button" onClick={() => aller('pro')} className="btn-noir">Demander un devis</button><a href="#/sur-mesure" className="btn-contour">Projet sur mesure</a></div>
         </div>
       </Conteneur>
+
+      {/* 10 · Avis client : dernière section, juste avant le pied de page et ses coordonnées */}
+      <Temoignages />
     </>
   )
 }
@@ -389,6 +389,7 @@ export function Favoris() {
 
 export function Realisations() {
   return (
+    <>
     <Conteneur className="py-8">
       <TitrePage surtitre="Réalisations" titre="Déjà imprimé à Dakar">De vraies photos de nos impressions, non retouchées. PLA+, couches de 0,2 mm, contrôle qualité avant envoi.</TitrePage>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
@@ -399,7 +400,6 @@ export function Realisations() {
           </figure>
         ))}
       </div>
-      <Temoignages surtitre="Ils en parlent" titre="Ce que disent nos clients" className="!px-0 mt-12" />
       <section className="mt-12" aria-labelledby="idees">
         <h2 id="idees" className="text-2xl font-extrabold md:text-3xl">Idées que l’atelier peut imprimer</h2>
         <p className="mt-1 text-gris">Photos d’illustration : votre objet est fabriqué à Dakar dans la couleur de votre choix.</p>
@@ -414,6 +414,8 @@ export function Realisations() {
       </section>
       <div className="carte mt-8 p-6"><h2 className="text-2xl font-extrabold">Nos finitions PLA+</h2><p className="mt-2 max-w-2xl text-gris">Le PLA+ est un plastique d'origine végétale, solide et agréable au toucher. Les fines lignes visibles de près sont les couches d'impression : c'est la signature de l'objet imprimé en 3D.</p></div>
     </Conteneur>
+    <Temoignages />
+    </>
   )
 }
 
