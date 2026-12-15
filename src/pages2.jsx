@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import QRCode from 'qrcode'
 import { useApp } from './store.jsx'
 import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, STATUTS, STATUTS_DETAIL, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
 import { Icone, Visuel, TitrePage, Conteneur, Pastille, Fil, lienWhatsApp, IconeWhatsApp, TimelineCommande } from './ui.jsx'
@@ -383,6 +385,7 @@ export function Commande() {
                 </div>
                 {utilisateur && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={garder} onChange={(e) => setGarder(e.target.checked)} className="h-5 w-5 accent-encre" /> Enregistrer cette adresse dans mon profil</label>}
                 {!utilisateur && <p className="text-sm text-gris"><span>Aucun compte n’est nécessaire : votre téléphone sert au suivi.</span> <span>Déjà client ?</span> <button type="button" onClick={() => setModaleCompte({})} className="font-bold text-olive underline">Se connecter</button> <span>remplit ces champs.</span></p>}
+                {!utilisateur && !f.nom && !f.tel && <button type="button" onClick={() => { setF({ nom: 'Awa Diop', tel: '77 123 45 67', adresse: 'Mermoz, près de la pharmacie' }); setZone('dk1'); setErr({}) }} className="btn-contour w-full !min-h-[44px] text-sm"><Icone nom="etincelle" taille={18} /> Démo : remplir avec un client fictif</button>}
               </fieldset>
             </>
           )}
@@ -479,6 +482,7 @@ export function Confirmation() {
         <p className="text-sm font-semibold text-gris">Votre code de suivi</p>
         <p className="mt-1 font-titre text-5xl font-extrabold tracking-wide">{c.code}</p>
         <button type="button" onClick={copier} className="puce mt-3"><Icone nom="copie" taille={16} /> Copier</button>
+        <div className="mt-5 flex items-center gap-4 rounded-2xl bg-creme p-3 text-left"><QrSuivi code={c.code} taille={96} /><p className="text-sm"><b>Votre QR code de suivi.</b> Scannez-le ou faites une capture : il ouvre le suivi de cette commande, sans compte.</p></div>
         <dl className="mt-5 space-y-1.5 text-left text-[15px]">
           <div className="flex justify-between"><dt>Livraison</dt><dd className="font-bold">{c.zone.split(' (')[0]}</dd></div>
           <div className="flex justify-between"><dt>Solde à la livraison</dt><dd className="font-bold">{fcfa(c.total - c.acompte)}</dd></div>
@@ -504,44 +508,135 @@ export function Confirmation() {
   )
 }
 
+/* QR code d'une commande : il ouvre directement la page de suivi */
+export function QrSuivi({ code, taille = 132 }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    const url = `${location.origin}${location.pathname}#/suivi/${code}`
+    QRCode.toDataURL(url, { margin: 1, width: taille * 2, color: { dark: '#0E1621', light: '#FFFFFF' } }).then(setSrc).catch(() => setSrc(''))
+  }, [code, taille])
+  return src ? <img src={src} width={taille} height={taille} alt={`QR code de suivi de la commande ${code}`} className="rounded-xl bg-white p-1.5 shadow-verre" /> : <span style={{ width: taille, height: taille }} className="block rounded-xl bg-pierre" />
+}
+
+// Ce qui se passe après chaque étape : le client sait toujours quelle est la suite
+const SUITE = [
+  { titre: 'L’atelier vérifie votre commande', texte: 'Sous 2 h ouvrées, nous contrôlons votre personnalisation et vous écrivons sur WhatsApp.', quand: 'Aujourd’hui' },
+  { titre: 'Lancement de l’impression', texte: 'Votre objet passe sur l’imprimante 3D dans les 24 h, couche par couche.', quand: 'Sous 24 h' },
+  { titre: 'Contrôle qualité et photo', texte: 'Nous vérifions les finitions et vous envoyons une photo de l’objet avant la livraison.', quand: 'Sous 24 à 48 h' },
+  { titre: 'Livraison', texte: 'Le livreur vous appelle avant de passer. Vous réglez le solde à la réception (Wave, Orange Money ou espèces).', quand: 'Sous 24 h' },
+  { titre: 'C’est livré, merci !', texte: 'Votre avis aide d’autres clients à choisir. Vous pouvez aussi recommander le même objet.', quand: 'Terminé' },
+]
+
+/* Lecture d'un QR code avec la caméra (BarcodeDetector), sinon simulation pour la démo */
+function ScanQr({ fermer, trouve }) {
+  const video = useRef(null)
+  const rappel = useRef(trouve)
+  useEffect(() => { rappel.current = trouve })
+  const [etat, setEtat] = useState('demarrage')
+  useEffect(() => {
+    let flux, minuterie, actif = true
+    const lancer = async () => {
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { setEtat('indisponible'); return }
+      try {
+        flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        if (!actif) return
+        video.current.srcObject = flux; await video.current.play(); setEtat('scan')
+        const detecteur = new window.BarcodeDetector({ formats: ['qr_code'] })
+        const boucle = async () => {
+          if (!actif) return
+          try { const r = await detecteur.detect(video.current); const m = r[0]?.rawValue?.match(/JKL-\d{4}/i); if (m) { rappel.current(m[0].toUpperCase()); return } } catch { /* image pas prête */ }
+          minuterie = setTimeout(boucle, 300)
+        }
+        boucle()
+      } catch { setEtat('refuse') }
+    }
+    lancer()
+    return () => { actif = false; clearTimeout(minuterie); flux?.getTracks().forEach((t) => t.stop()) }
+  }, [])
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-encre/60 p-0 sm:items-center sm:p-4" onClick={fermer}>
+      <section role="dialog" aria-modal="true" aria-labelledby="titre-scan" onClick={(e) => e.stopPropagation()} className="apparait-doux w-full max-w-md rounded-t-[2rem] bg-creme p-5 pb-8 sm:rounded-[2rem]">
+        <div className="mb-3 flex items-center justify-between"><h2 id="titre-scan" className="text-2xl font-extrabold">Scanner le QR code</h2><button type="button" onClick={fermer} className="grid h-11 w-11 place-items-center rounded-full hover:bg-pierre" aria-label="Fermer"><Icone nom="croix" /></button></div>
+        <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl bg-[#0E1621] text-creme">
+          <video ref={video} muted playsInline className={`absolute inset-0 h-full w-full object-cover ${etat === 'scan' ? '' : 'hidden'}`} />
+          {etat === 'scan' && <span className="pointer-events-none absolute inset-[18%] rounded-2xl border-4 border-ambre/90" aria-hidden="true" />}
+          {etat !== 'scan' && <p className="relative max-w-[80%] text-center text-sm font-semibold">{etat === 'demarrage' ? 'Ouverture de la caméra…' : etat === 'refuse' ? 'Caméra non autorisée sur cet appareil.' : 'Ce navigateur ne lit pas les QR codes : visez-le avec l’appareil photo du téléphone, il ouvre directement cette page.'}</p>}
+        </div>
+        <p className="mt-3 text-sm text-gris">Le QR code figure sur votre confirmation de commande et dans le message WhatsApp de l’atelier.</p>
+        <button type="button" onClick={() => trouve('JKL-1047')} className="btn-contour mt-3 w-full">Simuler le scan (démo JKL-1047)</button>
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
 export function Suivi() {
-  const { route, commandes } = useApp()
+  const { route, commandes, aller } = useApp()
   const [code, setCode] = useState(route.id || '')
-  const [tel, setTel] = useState('')
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
-  const chercher = (e) => {
-    e.preventDefault()
-    const c = commandes.find((x) => x.code.toUpperCase() === code.trim().toUpperCase())
-    const t = tel.replace(/\D/g, '').replace(/^221/, '')
-    if (!c || c.tel !== t) { setRes(null); setErr('Aucune commande ne correspond. Vérifiez le code (format JKL-0000) et le téléphone utilisé.'); return }
-    setErr(''); setRes(c.code)
+  const [scan, setScan] = useState(false)
+  const afficher = (valeur) => {
+    const v = valeur.trim().toUpperCase().replace(/^JKL-?/, 'JKL-')
+    const cmd = commandes.find((x) => x.code === v || x.code === `JKL-${v.replace(/\D/g, '')}`)
+    if (!cmd) { setRes(null); setErr('Aucune commande ne correspond à ce code. Il commence par JKL suivi de 4 chiffres.'); return }
+    setErr(''); setCode(cmd.code); setRes(cmd.code)
+    if (route.id !== cmd.code) history.replaceState(null, '', `#/suivi/${cmd.code}`)
   }
+  // Arrivée par le QR code ou par le lien de confirmation : la commande s'affiche tout de suite
+  useEffect(() => { if (route.id) afficher(route.id) }, [route.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const trouve = (v) => { setScan(false); afficher(v) }
   const c = commandes.find((x) => x.code === res)
+  const suite = c && SUITE[c.statut]
   return (
     <Conteneur className="max-w-3xl py-8">
-      <TitrePage surtitre="Sans compte" titre="Suivre ma commande">Entrez votre code de suivi et le téléphone utilisé à la commande.</TitrePage>
-      <form onSubmit={chercher} className="carte grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <div><label htmlFor="code" className="etiquette">Code de suivi</label><input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="JKL-1042" className="champ uppercase" /></div>
-        <div><label htmlFor="tels" className="etiquette">Téléphone</label><input id="tels" type="tel" inputMode="numeric" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="77 123 45 67" className="champ" /></div>
-        <button type="submit" className="btn-noir">Afficher</button>
+      <TitrePage surtitre="Sans compte" titre="Suivre ma commande">Saisissez votre code de suivi ou scannez le QR code reçu à la commande.</TitrePage>
+      <form onSubmit={(e) => { e.preventDefault(); afficher(code) }} className="carte p-5">
+        <label htmlFor="code" className="etiquette">Code de suivi</label>
+        <div className="flex gap-2">
+          <input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="JKL-1047" autoComplete="off" autoCapitalize="characters" className="champ min-w-0 flex-1 uppercase tracking-wider" />
+          <button type="submit" className="btn-noir flex-none">Afficher</button>
+        </div>
+        <div className="my-4 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gris"><span className="h-px flex-1 bg-pierre" />ou<span className="h-px flex-1 bg-pierre" /></div>
+        <button type="button" onClick={() => setScan(true)} className="btn-contour w-full"><Icone nom="qr" /> Scanner le QR code</button>
       </form>
       {err && <p role="alert" className="mt-4 rounded-xl border border-alerte bg-[#FBEBEB] p-3 font-semibold text-alerte">{err} <a href={lienWhatsApp('Je ne retrouve pas ma commande')} className="underline" target="_blank" rel="noreferrer">Aide WhatsApp</a></p>}
       {c && (
-        <section className="mt-6 grid gap-6 md:grid-cols-[1fr_280px]" aria-live="polite">
-          <div className="carte p-6"><div className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-extrabold">{c.code}</h2><Pastille ton="ambre">{STATUTS[c.statut]}</Pastille></div><Fil etape={c.statut} /><p className="mt-5 rounded-xl bg-creme p-3 text-sm">{STATUTS_DETAIL[c.statut]}</p></div>
-          <aside className="carte h-fit space-y-2 p-5 text-sm">
-            <h3 className="font-sans text-base font-extrabold">Votre commande</h3>
-            {c.lignes.map((l, i) => (<p key={i}>{l.qte} × {l.nom} <span className="text-gris">({l.couleur})</span></p>))}
-            <p className="border-t border-pierre pt-2">Livraison : {c.zone.split(' (')[0]}</p>
-            <p>Acompte payé : <b>{fcfa(c.acompte)}</b></p><p>Solde à la livraison : <b>{fcfa(c.total - c.acompte)}</b></p>
-            {c.statut === 4 && c.lignes.map((l) => PRODUITS.find((p) => l.nom.startsWith(p.nom))).filter((p, i, t) => p && t.indexOf(p) === i).slice(0, 3).map((p) => (
-              <a key={p.id} href={`#/produit/${p.id}?avis=1`} className="btn-contour mt-2 w-full !min-h-[40px] text-sm"><Icone nom="etoile" taille={16} /> Donner mon avis</a>
-            ))}
-          </aside>
+        <section className="mt-6 space-y-6" aria-live="polite">
+          <div className="carte overflow-hidden">
+            <div className="nuit flex items-center gap-4 p-5 text-creme">
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-ambre text-[#0E1621]"><Icone nom={c.statut === 4 ? 'ok' : 'fleche'} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold uppercase tracking-widest text-ambre">{c.statut === 4 ? 'Commande terminée' : 'Et ensuite ?'}</p>
+                <h2 className="text-xl font-extrabold leading-tight">{suite.titre}</h2>
+              </div>
+              <span className="hidden flex-none rounded-full bg-white/10 px-3 py-1 text-sm font-bold sm:block">{suite.quand}</span>
+            </div>
+            <div className="p-5">
+              <p>{suite.texte}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {c.statut === 4
+                  ? c.lignes.map((l) => PRODUITS.find((p) => l.nom.startsWith(p.nom))).filter((p, i, t) => p && t.indexOf(p) === i).slice(0, 1).map((p) => (
+                    <a key={p.id} href={`#/produit/${p.id}?avis=1`} className="btn-primaire !min-h-[44px] text-sm"><Icone nom="etoile" taille={18} /> Donner mon avis</a>))
+                  : <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-primaire !min-h-[44px] text-sm"><IconeWhatsApp /> Une question ? WhatsApp</a>}
+                <button type="button" onClick={() => aller('catalogue')} className="btn-contour !min-h-[44px] text-sm">Continuer mes achats</button>
+              </div>
+            </div>
+          </div>
+          <div className="grid gap-6 md:grid-cols-[1fr_280px]">
+            <div className="carte p-6"><div className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-extrabold">{c.code}</h2><Pastille ton="ambre">{STATUTS[c.statut]}</Pastille></div><Fil etape={c.statut} /><p className="mt-5 rounded-xl bg-creme p-3 text-sm">{STATUTS_DETAIL[c.statut]}</p></div>
+            <aside className="carte h-fit space-y-2 p-5 text-sm">
+              <h3 className="font-sans text-base font-extrabold">Votre commande</h3>
+              {c.lignes.map((l, i) => (<p key={i}>{l.qte} × {l.nom} <span className="text-gris">({l.couleur})</span></p>))}
+              <p className="border-t border-pierre pt-2">Livraison : {c.zone.split(' (')[0]}</p>
+              <p>Acompte payé : <b>{fcfa(c.acompte)}</b></p><p>Solde à la livraison : <b>{fcfa(c.total - c.acompte)}</b></p>
+              <div className="flex items-center gap-3 border-t border-pierre pt-3"><QrSuivi code={c.code} taille={72} /><p className="text-xs text-gris">Gardez ce QR code : il rouvre ce suivi en un geste.</p></div>
+            </aside>
+          </div>
         </section>
       )}
-      <p className="mt-6 text-sm text-gris">Pour la démo : commande <b>JKL-1041</b>, téléphone <b>77 111 22 33</b>.</p>
+      {!c && <p className="mt-6 text-sm text-gris">Pour la démo : saisissez <b>JKL-1047</b> (en fabrication) ou <b>JKL-1041</b> (livrée).</p>}
+      {scan && <ScanQr fermer={() => setScan(false)} trouve={trouve} />}
     </Conteneur>
   )
 }

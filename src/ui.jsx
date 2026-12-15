@@ -27,6 +27,7 @@ const P = {
   ecole: 'M3 9 12 4l9 5-9 5-9-5Zm4 2.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5',
   fichier: 'M7 3h7l5 5v13H7zM14 3v5h5',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z',
   copie: 'M8 8h11v13H8zM5 16V3h11',
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0',
   micro: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3',
@@ -104,8 +105,11 @@ export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.
 const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
 
 export function CarteProduit({ p }) {
-  const { aller, favoris, basculerFavori, ajouterAuPanier } = useApp()
+  const { aller, favoris, basculerFavori, ajouterAuPanier, panier } = useApp()
   const fav = favoris.includes(p.id)
+  // Bouton panier actif tant que l'objet est dans le panier : le client voit ce qu'il a déjà choisi
+  const qteChoisie = panier.filter((l) => l.id === p.id).reduce((n, l) => n + (l.qte || 1), 0)
+  const choisi = qteChoisie > 0
   // Commande directe : modèle standard, couleur jaune, taille la plus petite, sans texte
   const commander = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
   return (
@@ -131,8 +135,9 @@ export function CarteProduit({ p }) {
         {p.forme
           ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
           : <a href={`#/produit/${p.id}`} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Commander</a>}
-        {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-label={`Ajouter ${p.nom} au panier, sans personnalisation`} title="Ajouter au panier" className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre bg-white text-encre shadow-lueur transition duration-300 hover:-translate-y-1 hover:bg-ambre hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)]">
-          <Icone nom="panier" taille={20} />
+        {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-pressed={choisi} aria-label={choisi ? `${p.nom} est dans le panier (${qteChoisie}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={choisi ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`relative grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre text-encre transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)] ${choisi ? 'btn-panier-actif bg-ambre !text-[#0E1621] shadow-[0_14px_28px_-12px_rgba(248,190,61,.95)]' : 'bg-white shadow-lueur hover:bg-ambre'}`}>
+          <Icone nom="panier" taille={20} plein={false} />
+          {choisi && <span key={qteChoisie} className="badge-saut absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-extrabold text-ambre ring-2 ring-white">{qteChoisie > 1 ? qteChoisie : <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>}</span>}
         </button>}
       </div>
     </article>

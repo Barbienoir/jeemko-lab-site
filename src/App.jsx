@@ -42,7 +42,7 @@ function Coquille() {
     <div className="flex min-h-screen flex-col">
       <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded-lg focus:bg-ambre focus:px-3 focus:py-2 focus:font-bold">Aller au contenu</a>
       <EnTete />
-      <main id="contenu" className="flex-1 pb-20 md:pb-0"><Garde><div key={cle} className="page-entree"><Page /></div></Garde></main>
+      <main id="contenu" className="flex-1"><Garde><div key={cle} className="page-entree"><Page /></div></Garde></main>
       <PiedDePage />
       <BarreOnglets />
       <BoutonWhatsApp />
