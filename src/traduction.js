@@ -17,8 +17,6 @@ const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // Modèles : [expression, fonction(correspondance, traduire)]
 const MODELES = [
-  [/^Témoignage (\d+) : (.+)$/, (m) => `Testimonial ${m[1]}: ${m[2]}`],
-  [/^(\d+) sur (\d+)$/, (m) => `${m[1]} of ${m[2]}`],
   [/^Note : ([\d,]+) sur 5$/, (m) => `Rating: ${m[1].replace(',', '.')} out of 5`],
   [/^(\d) sur 5 · (.+)$/, (m, t) => `${m[1]} out of 5 · ${t(m[2])}`],
   [/^\((\d+) avis( d’exemple)?\)$/, (m) => `(${m[1]} ${m[2] ? 'example ' : ''}review${m[1] > 1 ? 's' : ''})`],

@@ -56,11 +56,6 @@ export default {
   'Maman': 'Mother',
   'Directeur de startup': 'Startup director',
   'Gérante de crèche': 'Daycare manager',
-  'Avis client': 'Customer reviews',
-  'Clients de l’atelier': 'Workshop customers',
-  'Témoignage précédent': 'Previous testimonial',
-  'Témoignage suivant': 'Next testimonial',
-  'pour la maquette.': 'for the mockup.',
   // Espace atelier
   'Avis': 'Reviews',
   'À relire': 'To review',
