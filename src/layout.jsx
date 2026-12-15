@@ -139,7 +139,7 @@ export function BarreOnglets() {
 
 export function PiedDePage() {
   return (
-    <footer className="nuit mt-16 pb-24 text-creme md:pb-0">
+    <footer className="nuit mt-8 pb-24 text-creme md:mt-16 md:pb-0">
       <Conteneur className="grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-1">
           <img src="logo-dark.svg" alt="Jeemko Lab, fabriquer autrement" className="h-14 w-auto" />

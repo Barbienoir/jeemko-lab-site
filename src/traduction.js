@@ -7,8 +7,9 @@ import EN2 from './en2.js'
 import EN3 from './en3.js'
 import EN4 from './en4.js'
 import EN5 from './en5.js'
+import EN6 from './en6.js'
 
-const DICO = { ...EN4, ...EN1, ...EN2, ...EN3, ...EN5 }
+const DICO = { ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6 }
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }

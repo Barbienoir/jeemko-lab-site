@@ -6,6 +6,7 @@ import { Visionneuse, analyserStl, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
 
 const ETAPES = ['Modèle', 'Couleur', 'Texte ou prénom', 'Logo ou motif', 'Fichier STL']
+const DERNIERE = 3 // parcours de démo : Modèle → Couleur → Texte → Logo, puis commande (le STL reste accessible par son onglet)
 const POLICES_3D = [['bric', 'Bricolage', 'grotesque', '"Bricolage Grotesque"'], ['manr', 'Manrope', 'ronde', 'Manrope']]
 const hex = (id) => (COULEURS.find((c) => c.id === id) || COULEURS[0]).hex
 const nomCouleur = (id) => (COULEURS.find((c) => c.id === id) || COULEURS[0]).nom
@@ -157,18 +158,18 @@ export function Studio() {
   ]
 
   const panneau = [
-    // 1 · Modèle
-    <div key="m">
-      <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-gris">Choisir un modèle</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        {PRODUITS.filter((x) => !x.photo).map((x) => (
-          <a key={x.id} href={`#/studio/${x.id}`} aria-current={x.id === p.id ? 'true' : undefined}
-            className={`flex items-center gap-2.5 rounded-2xl border p-2 text-sm transition ${x.id === p.id ? 'border-encre bg-white shadow-verre' : 'border-white/80 bg-white/50 hover:bg-white'}`}>
-            <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-gradient-to-br from-white to-glace/70 p-1"><Visuel produit={x} className="h-full w-full" /></span>
-            <span className="min-w-0"><span className="block font-bold leading-tight">{x.nom}</span><span className="text-xs text-gris">{MODELES_3D[x.id] ? 'Aperçu 3D' : 'Aperçu simple'}</span></span>
-          </a>
-        ))}
+    // 1 · Modèle : un seul modèle en démo, que l'on suit de A à Z jusqu'au suivi de commande
+    <div key="m" className="space-y-3">
+      <p className="text-xs font-extrabold uppercase tracking-wider text-gris">Modèle de la démo</p>
+      <div aria-current="true" className="flex items-center gap-2.5 rounded-2xl border border-encre bg-white p-2 text-sm shadow-verre">
+        <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-gradient-to-br from-white to-glace/70 p-1"><Visuel produit={p} className="h-full w-full" /></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold leading-tight">{p.nom}</span><span className="text-xs text-gris">{modele3d ? 'Aperçu 3D' : 'Aperçu simple'} · dès {fcfa(prixUnitaire(p, { taille: 'S' }))}</span></span>
+        <Icone nom="ok" taille={20} className="mr-1 flex-none text-valide" />
       </div>
+      <ol className="space-y-1.5 rounded-2xl bg-citron/60 p-3 text-[13px] font-semibold">
+        {['Choisir la couleur', 'Écrire le prénom', 'Ajouter un logo (facultatif)', 'Valider : coordonnées et paiement simulé', 'Recevoir le code et le QR de suivi'].map((t, i) => <li key={t} className="flex gap-2"><span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-encre text-[11px] text-ambre">{i + 1}</span>{t}</li>)}
+      </ol>
+      <a href="#/catalogue" className="inline-block text-sm font-bold text-olive underline underline-offset-4">Personnaliser un autre objet du catalogue</a>
     </div>,
     // 2 · Couleur
     <div key="c" className="space-y-4">
@@ -238,6 +239,12 @@ export function Studio() {
             ))}
           </div>
           <div role="tabpanel" className="mt-4 px-1 pb-1">{panneau[etape]}</div>
+          <div className="mt-4 flex gap-2 border-t border-pierre/70 px-1 pt-3">
+            {etape > 0 && <button type="button" onClick={() => setEtape(etape - 1)} className="btn-contour !min-h-[44px] flex-none !px-3 text-sm" aria-label="Étape précédente"><Icone nom="retour" taille={18} /></button>}
+            {etape < DERNIERE
+              ? <button type="button" onClick={() => setEtape(etape + 1)} className="btn-noir !min-h-[44px] flex-1 text-sm">Suivant : {ETAPES[etape + 1]} <Icone nom="fleche" taille={18} /></button>
+              : <button type="button" onClick={valider} disabled={bloque} className="btn-primaire !min-h-[44px] flex-1 text-sm">Valider et commander <Icone nom="fleche" taille={18} /></button>}
+          </div>
           {msg && (
             <p role="alert" className="mx-1 mt-3 rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm font-semibold text-alerte">
               {msg === 'trop-lourd' ? <>{`Fichier de plus de ${LIMITES.stlMo} Mo : nous le traitons en `}<a href="#/pro" className="underline">demande sur mesure</a>.</> : msg}
