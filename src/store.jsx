@@ -79,6 +79,8 @@ export function routeDepuisHash() {
 export function Fournisseur({ children }) {
   const [route, setRoute] = useState(routeDepuisHash)
   const [panier, setPanier] = useLocal('panier', [])
+  // Achat direct depuis la fiche produit : l'objet part en commande sans passer par le panier (le panier reste intact)
+  const [achatDirect, setAchatDirect] = useLocal('achatDirect', null)
   const [favoris, setFavoris] = useLocal('favoris', [])
   const [commandes, setCommandes] = useLocal('commandes', DEMO, true)
   const [devis, setDevis] = useLocal('devis', DEMO_DEVIS, true)
@@ -180,11 +182,16 @@ export function Fournisseur({ children }) {
     notifier('Objet ajouté au panier', { libelle: 'Voir le panier', fn: () => aller('panier?ajout=1') })
   }
 
+  const commanderDirect = (ligne) => {
+    setAchatDirect([{ ...ligne, cle: Date.now() + Math.random() }])
+    aller('commande?direct=1')
+  }
+
   const valeur = {
-    route, aller, panier, setPanier, ajouterAuPanier, favoris, basculerFavori,
+    route, aller, panier, setPanier, ajouterAuPanier, achatDirect, setAchatDirect, commanderDirect, favoris, basculerFavori,
     commandes, setCommandes, devis, setDevis, avis, setAvis, aideOuverte, setAideOuverte, toast, setToast, notifier,
     config, majConfig, atelier, setAtelier,
-    alertes, signaler, marquerLues, retenirTel, alertesClient, alertesAtelier,
+    alertes, signaler, marquerLues, retenirTel, mesTels, alertesClient, alertesAtelier,
     comptes, utilisateur, demanderCompte, inscrire, connecter, deconnecter, majCompte, modaleCompte, setModaleCompte,
   }
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>

@@ -8,8 +8,9 @@ import EN3 from './en3.js'
 import EN4 from './en4.js'
 import EN5 from './en5.js'
 import EN6 from './en6.js'
+import EN7 from './en7.js'
 
-const DICO = { ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6 }
+const DICO = { ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6, ...EN7 }
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }
@@ -32,6 +33,8 @@ const MODELES = [
   [/^(.+), Photo$/, (m, t) => `${t(m[1])}, photo`],
   [/^(.+) « (.+) »$/, (m, t) => `${t(m[1])} “${m[2]}”`],
   [/^« (.+) »$/, (m) => `“${m[1]}”`],
+  [/^(\d+) commandes avec ce numéro$/, (m) => `${m[1]} orders with this number`],
+  [/^Commande (JKL-\d+)$/, (m) => `Order ${m[1]}`],
   [/^Payer (.+?) avec (.+)$/, (m, t) => `Pay ${m[1]} with ${t(m[2])}`],
   [/^Payer avec (.+)$/, (m, t) => `Pay with ${t(m[1])}`],
   [/^Panier \((\d+) articles?\)$/, (m) => `Cart (${m[1]} item${m[1] > 1 ? 's' : ''})`],
