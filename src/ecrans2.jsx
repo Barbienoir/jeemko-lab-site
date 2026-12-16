@@ -3,6 +3,7 @@ import { useApp } from './store.jsx'
 import { Icone, Conteneur, TitrePage, Pastille, CarteProduit, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
 import { PRODUITS, CATEGORIES, STATUTS, STATUTS_DETAIL, fcfa, prixDepart } from './data.js'
 import { FormCompte, FormConnexion } from './compte.jsx'
+import { BoutonRecu } from './pages2.jsx'
 
 const sansAccents = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -230,6 +231,7 @@ export function DetailCommande() {
           </section>
           <div className="grid gap-2">
             <a href={`#/suivi/${c.code}`} className="btn-primaire">Suivre la fabrication</a>
+            <BoutonRecu commande={c} texte="Télécharger le reçu (PDF)" className="btn-contour" />
             <button type="button" onClick={recommander} className="btn-contour">Recommander ces objets</button>
             <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Une question ?</a>
           </div>

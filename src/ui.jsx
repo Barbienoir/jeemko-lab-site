@@ -26,6 +26,9 @@ const P = {
   idee: 'M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3Z',
   ecole: 'M3 9 12 4l9 5-9 5-9-5Zm4 2.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5',
   fichier: 'M7 3h7l5 5v13H7zM14 3v5h5',
+  recu: 'M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h3',
+  telecharger: 'M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14',
+  telephone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18h2',
   menu: 'M4 7h16M4 12h16M4 17h16',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z',
   copie: 'M8 8h11v13H8zM5 16V3h11',
@@ -193,10 +196,10 @@ export const Conteneur = ({ children, className = '' }) => <div className={`mx-a
 
 /* Timeline du parcours d'achat : chaque étape passée reçoit une coche animée */
 const PARCOURS = ['Panier', 'Livraison', 'Paiement', 'Validation']
-export function TimelineCommande({ etape }) {
+export function TimelineCommande({ etape, direct = false }) {
   return (
     <ol className="relative mb-7 grid grid-cols-4" aria-label="Étapes de la commande">
-      {PARCOURS.map((t, i) => {
+      {(direct ? ['Votre objet', ...PARCOURS.slice(1)] : PARCOURS).map((t, i) => {
         const fait = i < etape, actuel = i === etape
         return (
           <li key={t} aria-current={actuel ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
