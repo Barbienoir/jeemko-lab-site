@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis } from './data.js'
 import { Icone, Visuel, Conteneur } from './ui.jsx'
-import { Visionneuse, analyserStl, Compteur } from './pages2.jsx'
+import { Visionneuse, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
+import { analyserFichierStl } from './lib/stl.js'
+import { sauverCreation, retrouverCreation } from './creations.js'
+import { BoutonDictee, CreationSauvee } from './packs.jsx'
+import { compterMots } from './packs.js'
 
 const ETAPES = ['Modèle', 'Couleur', 'Texte ou prénom', 'Logo ou motif', 'Fichier STL']
 const DERNIERE = 3 // parcours de démo : Modèle → Couleur → Texte → Logo, puis commande (le STL reste accessible par son onglet)
@@ -56,7 +60,7 @@ function EtatImport({ imp, fermer }) {
 }
 
 export function Studio() {
-  const { route, aller, ajouterAuPanier } = useApp()
+  const { route, aller, ajouterAuPanier, utilisateur } = useApp()
   const p = PRODUITS.find((x) => x.id === route.id) || PRODUITS.find((x) => x.id === 'support-tel')
   const modele3d = MODELES_3D[p.id]
   const [etape, setEtape] = useState(0)
@@ -99,10 +103,12 @@ export function Studio() {
   useEffect(() => {
     const s = scene.current; if (!s) return
     try {
-      const m = s.construire({ modele: stl ? 'stl' : modele3d, texte: stl ? '' : texte, police, logo: stl ? null : logo, stl: stl?.geo, echelle: tailleOk ? ECHELLE[taille] : 1 })
+      // Message long (jusqu'à 100 mots) : l'aperçu 3D montre le début, la pièce porte le message complet
+      const texte3d = p.motsMax ? texte.split(/\s+/).slice(0, 5).join(' ') : texte
+      const m = s.construire({ modele: stl ? 'stl' : modele3d, texte: stl ? '' : texte3d, police, logo: stl ? null : logo, stl: stl?.geo, echelle: tailleOk ? ECHELLE[taille] : 1 })
       setMesure(m)
     } catch (e) { setMsg(`Le modèle n’a pas pu être construit : ${e.message}`) }
-  }, [texte, police, logo, stl, taille, modele3d, avec3d, tailleOk])
+  }, [texte, police, logo, stl, taille, modele3d, avec3d, tailleOk, p.motsMax])
   useEffect(() => { scene.current?.recentrer() }, [stl, modele3d, avec3d])
 
   // Prix et chiffres affichés
@@ -115,11 +121,12 @@ export function Studio() {
   const heures = stl ? stl.h : p.h * (tailleOk ? f : 1)
   const duree = `${Math.floor(heures)} h ${String(Math.round((heures % 1) * 60 / 5) * 5).padStart(2, '0')}`
   const estimatif = !!stl
-  const bloque = stl?.problemes.some((x) => x.startsWith('Dépasse') || x.startsWith('Fichier vide'))
+  const bloque = stl?.statut === 'refuse'
 
   const saisirTexte = (v) => {
     const brut = v.toUpperCase()
-    const bons = [...brut].filter(caracteresOk).join('').slice(0, p.texteMax || 12)
+    let bons = [...brut].filter(caracteresOk).join('').slice(0, p.motsMax ? 900 : p.texteMax || 12)
+    if (p.motsMax && compterMots(bons) > p.motsMax) bons = bons.split(/\s+/).slice(0, p.motsMax).join(' ')
     setMsg([...brut].some((c) => !caracteresOk(c)) ? 'Caractère non pris en charge ignoré. Lettres, chiffres et accents courants.' : '')
     setTexte(bons)
   }
@@ -140,14 +147,33 @@ export function Studio() {
     setImp({ etat: 'chargement', nom, taille })
     try {
       const buf = await fichier.arrayBuffer()
-      await new Promise((r) => setTimeout(r, 700)) // laisse voir l'analyse
-      const info = lireStl(buf); const est = analyserStl(buf, p.cat)
-      setStl({ nom, ...info, g: est.g, h: est.h })
+      const info = lireStl(buf) // géométrie three.js pour l'aperçu
+      // Analyse et validation : par le serveur si configuré (fait foi), sinon sur l'appareil
+      const r = await analyserFichierStl(fichier, p.cat)
+      setStl({ nom, geo: info.geo, tri: r.analyse.triangles, etanche: r.analyse.etanche, problemes: r.validation.problemes.map((x) => x.texte), statut: r.validation.statut, dims: r.analyse.dims, volume: r.analyse.volumeCm3, g: r.estimation.g, h: r.estimation.h, source: r.source, idServeur: r.id })
       setImp({ etat: 'ok', nom, taille })
     } catch (e) { setImp({ etat: 'illisible', nom, taille, detail: e.message }) }
   }
   const ligne = () => ({ id: p.id, couleur: corps, couleurTexte: teinteTexte, texte, police: police === 'bric' ? 'grotesque' : 'ronde', taille: tailleOk ? taille : 'M', relief: 'relief', logo: logo?.image || (logo ? 'svg' : null), qte, stl: stl ? { nom: stl.nom, g: stl.g, h: stl.h } : null, prix: unitaire })
   const valider = () => { ajouterAuPanier(ligne()); aller('commande') }
+  // Créations sauvegardées : code JMK, reprise via #/studio/<objet>?creation=JMK-…
+  const [sauvee, setSauvee] = useState(null)
+  const sauver = async () => {
+    try {
+      const c = await sauverCreation({ type: stl ? 'stl' : 'objet', titre: stl ? stl.nom : `${p.nom}${texte ? ` « ${texte.slice(0, 30)} »` : ''}`, ref: p.id, prix: total, statut: stl ? (stl.statut === 'ok' ? 'prete' : 'a-verifier') : 'prete', tel: utilisateur?.tel, etat: { corps, couleurTexte, identique, texte, police, taille, qte, stl: stl ? { nom: stl.nom, g: stl.g, h: stl.h, statut: stl.statut, problemes: stl.problemes } : null } })
+      setSauvee(c)
+    } catch (e) { setMsg(`Sauvegarde impossible : ${e.message}`) }
+  }
+  const codeCreation = route.query.get('creation')
+  useEffect(() => {
+    if (!codeCreation) return
+    retrouverCreation(codeCreation).then((c) => {
+      const e = c.etat || {}
+      if (e.corps) setCorps(e.corps); if (e.couleurTexte) setCouleurTexte(e.couleurTexte); setIdentique(!!e.identique)
+      if (typeof e.texte === 'string') setTexte(e.texte); if (e.police) setPolice(e.police); if (e.taille) setTaille(e.taille); if (e.qte) setQte(e.qte)
+      setEtape(1); setMsg(`Création ${c.code} reprise.${e.stl ? ' Réimportez le fichier STL pour le voir en 3D.' : ''}`)
+    }).catch((err) => setMsg(err.message))
+  }, [codeCreation])
   const ajouter = () => { ajouterAuPanier(ligne()) }
 
   const resume = [
@@ -183,20 +209,23 @@ export function Studio() {
         </div>
       )}
       {tailleOk && <fieldset><legend className="etiquette">Taille</legend><div className="flex gap-2">{TAILLES.map((t) => (<button key={t.id} type="button" aria-pressed={taille === t.id} onClick={() => setTaille(t.id)} className={`puce min-w-[52px] justify-center ${taille === t.id ? 'puce-on' : ''}`}>{t.nom}</button>))}</div></fieldset>}
-      <p className="text-xs text-gris">PLA+ en stock. Rouge momentanément épuisé.</p>
+      <p className="text-xs text-gris">{COULEURS.some((c) => c.rupture) ? `PLA+ en stock, sauf : ${COULEURS.filter((c) => c.rupture).map((c) => c.nom.toLowerCase()).join(', ')} (momentanément épuisé).` : 'Toutes les couleurs PLA+ sont en stock.'}</p>
     </div>,
     // 3 · Texte
     p.texteMax > 0 && !stl ? (
       <div key="t" className="space-y-4">
         <div>
-          <label htmlFor="texte3d" className="etiquette">Votre texte ({p.texteMax} caractères)</label>
-          <div className="relative"><input id="texte3d" value={texte} onChange={(e) => saisirTexte(e.target.value)} className="champ pr-16 font-bold tracking-wide" placeholder="AWA" aria-describedby="texte3d-aide" />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gris">{texte.length}/{p.texteMax}</span></div>
+          <div className="flex items-end justify-between gap-2"><label htmlFor="texte3d" className="etiquette">{p.motsMax ? `Votre message (jusqu’à ${p.motsMax} mots)` : `Votre texte (${p.texteMax} caractères)`}</label><BoutonDictee ajouter={(t) => saisirTexte(p.motsMax ? `${texte} ${t}`.trim() : t)} /></div>
+          {p.motsMax
+            ? <><textarea id="texte3d" rows={5} value={texte} onChange={(e) => saisirTexte(e.target.value)} className="champ !h-auto font-bold" placeholder="JOYEUX ANNIVERSAIRE AMINA…" aria-describedby="texte3d-aide" />
+              <p className="mt-1 text-right text-sm font-semibold text-gris">{compterMots(texte)} / {p.motsMax} mots</p></>
+            : <div className="relative"><input id="texte3d" value={texte} onChange={(e) => saisirTexte(e.target.value)} className="champ pr-16 font-bold tracking-wide" placeholder="AWA" aria-describedby="texte3d-aide" />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gris">{texte.length}/{p.texteMax}</span></div>}
         </div>
         <fieldset><legend className="etiquette">Police</legend>
           <div className="grid grid-cols-2 gap-2">{POLICES_3D.map(([id, nom, , css]) => (<button key={id} type="button" aria-pressed={police === id} onClick={() => setPolice(id)} className={`rounded-xl border px-3 py-3 text-left font-bold ${police === id ? 'border-encre bg-white ring-1 ring-encre' : 'border-white/80 bg-white/60'}`} style={{ fontFamily: css }}>{nom}</button>))}</div>
         </fieldset>
-        <p id="texte3d-aide" className="text-xs text-gris">Lettres, chiffres et accents courants. Laissez vide pour retirer le texte.</p>
+        <p id="texte3d-aide" className="text-xs text-gris">{p.motsMax ? 'Message gravé ou en relief sur la pièce ; l’aperçu 3D montre le début du message. Dictée vocale possible avec le micro.' : 'Lettres, chiffres et accents courants. Laissez vide pour retirer le texte.'}</p>
       </div>
     ) : <p key="t" className="text-[15px] text-gris">{stl ? 'Le texte ne s’ajoute pas sur un fichier importé.' : 'Ce modèle ne porte pas de texte.'}</p>,
     // 4 · Logo
@@ -214,8 +243,10 @@ export function Studio() {
       {stl && (
         <div className="space-y-2 rounded-xl bg-white/70 p-3 text-sm">
           <p className="font-bold">{stl.nom}</p>
-          <p className="text-gris">{stl.tri.toLocaleString('fr-FR')} triangles · étanche : {stl.etanche}</p>
-          {stl.problemes.length ? stl.problemes.map((x) => <p key={x} className="font-semibold text-alerte">{x}</p>) : <p className="font-semibold text-valide">Fichier conforme</p>}
+          <p className="text-gris">{stl.tri.toLocaleString('fr-FR')} triangles · {stl.dims.map((x) => Math.round(x)).join(' × ')} mm · {stl.volume.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} cm³ · étanche : {stl.etanche}</p>
+          <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-extrabold ${stl.statut === 'ok' ? 'bg-[#E3F5EA] text-valide' : stl.statut === 'refuse' ? 'bg-[#FBEBEB] text-alerte' : 'bg-citron text-olive'}`}>{stl.statut === 'ok' ? 'Imprimable tel quel' : stl.statut === 'refuse' ? 'Non imprimable : sur mesure' : 'Imprimable après réparation par l’atelier'}</p>
+          {stl.problemes.length ? stl.problemes.map((x) => <p key={x} className={`font-semibold ${stl.statut === 'refuse' ? 'text-alerte' : 'text-olive'}`}>{x}</p>) : <p className="font-semibold text-valide">Fichier conforme</p>}
+          <p className="text-xs text-gris">{stl.source === 'serveur' ? 'Analysé par le serveur Jeemko Lab : le prix fait foi.' : 'Analysé sur votre appareil : l’atelier refait l’analyse avant l’acompte.'}</p>
           <button type="button" onClick={() => { setStl(null); setImp(null) }} className="font-bold text-olive underline">Revenir au modèle {p.nom.toLowerCase()}</button>
         </div>
       )}
@@ -302,8 +333,10 @@ export function Studio() {
           </div>
           <button type="button" onClick={valider} disabled={bloque} className="btn-primaire mt-4 w-full flex-col !gap-0 py-2 text-[15px] uppercase leading-tight">Valider et commander<span className="text-sm normal-case">{fcfa(total)}</span></button>
           <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour mt-2 w-full text-sm">Ajouter au panier et continuer</button>
-          <p className="mt-3 text-center text-xs text-gris">Wave · Orange Money · solde à la livraison</p>
+          <button type="button" onClick={sauver} className="mt-2 flex w-full items-center justify-center gap-2 py-2 text-sm font-bold text-olive underline underline-offset-4"><Icone nom="copie" taille={16} /> Sauvegarder ma création · code JMK</button>
+          <p className="mt-1 text-center text-xs text-gris">Wave · Orange Money · solde à la livraison</p>
         </aside>
+        {sauvee && <CreationSauvee creation={sauvee} fermer={() => setSauvee(null)} />}
       </div>
 
       {/* Barre mobile */}

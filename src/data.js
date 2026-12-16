@@ -54,6 +54,9 @@ export const COULEURS = [
   { id: 'rose', nom: 'Rose', hex: '#E5348A' },
   { id: 'vert', nom: 'Vert', hex: '#1F7A4D' },
   { id: 'rouge', nom: 'Rouge', hex: '#B3261E' },
+  { id: 'turquoise', nom: 'Turquoise', hex: '#1FA3A0' },
+  { id: 'or', nom: 'Or soyeux', hex: '#C9A13B' },
+  { id: 'argent', nom: 'Argent', hex: '#B9BEC4' },
 ]
 
 export const POLICES = [
@@ -146,6 +149,24 @@ export const PRODUITS = [
   { id: 'libellule', nom: 'Libellule articulée', cat: 'deco', prix: 2000, photo: 'photos/deco-libellule.jpg', g: 25, h: 1.5, delai: '24 h', texteMax: 0, dims: '12 cm', desc: 'Ailes et corps articulés, imprimés en une seule pièce.', populaire: 52 },
   { id: 'kit-maths', nom: 'Kit maths tactile (chiffres, signes, Braille)', cat: 'education', prix: 33000, photo: 'real/braille.jpg', images: ['real/braille.jpg', 'real/chiffres.jpg', 'photos/formes-jaunes.jpg'], g: 200, h: 12, delai: '72 h', texteMax: 0, dims: 'Plus de 60 pièces', desc: 'Chiffres, signes, formes et alphabet Braille pour une classe inclusive. Déjà imprimé pour des écoles.', badge: 'Pour les écoles', populaire: 54, tailles: false },
   { id: 'kit-complet', nom: 'Kit éducatif complet (Braille, lettrages, géométrie)', cat: 'education', prix: 79800, photo: 'real/braille.jpg', images: ['real/braille.jpg', 'real/chiffres.jpg', 'photos/formes-jaunes.jpg'], g: 200, h: 12, delai: '72 h', texteMax: 0, dims: 'Kit complet pour une classe', desc: 'Le kit complet pour une classe inclusive : alphabet et chiffres Braille, lettrages, signes et matériel de géométrie. Sur devis pour les écoles et les ONG.', badge: 'Pour les écoles', populaire: 50, tailles: false },
+  // ---------- Collection Noël (saisonnière : visible du 1er au 31 décembre, réglable dans l'atelier) et objets des packs ----------
+  { id: 'boule-noel', nom: 'Boule de Noël au prénom', cat: 'deco', saison: 'noel', prix: 2000, photo: 'packs/noel-boules-prenoms.jpg', images: ['packs/noel-boules-prenoms.jpg'], g: 12, h: 0.8, delai: '48 h', texteMax: 12, dims: 'Ø 8 cm, épaisseur 6 mm', desc: 'Une boule plate ajourée avec un prénom en relief, deux couleurs PLA+. Une par membre de la famille.', badge: 'Au prénom', tailles: false, populaire: 92 },
+  { id: 'couronne-noel', nom: 'Couronne de porte en relief', cat: 'deco', saison: 'noel', prix: 8000, photo: 'packs/noel-couronne.jpg', g: 160, h: 7, delai: '72 h', texteMax: 16, dims: 'Ø 25 cm', desc: 'Une couronne sculptée avec le message de votre choix au centre (« Joyeux Noël », le nom de la famille…).', badge: 'Message au choix', tailles: false, populaire: 74 },
+  { id: 'village-noel', nom: 'Village de Noël décoratif', cat: 'deco', saison: 'noel', prix: 12000, photo: 'packs/noel-village.jpg', g: 220, h: 10, delai: '72 h', texteMax: 0, dims: '24 × 16 × 18 cm', desc: 'Des maisons enneigées sur une coupe, en blanc ou ivoire. Une bougie LED s’y glisse.', badge: 'Coup de cœur', tailles: false, populaire: 80 },
+  { id: 'creche-noel', nom: 'Crèche de Noël', cat: 'deco', saison: 'noel', prix: 9000, photo: 'packs/noel-creche.jpg', g: 150, h: 7, delai: '72 h', texteMax: 0, dims: '20 × 12 × 14 cm', desc: 'L’arche et la Sainte Famille en un seul bloc, en finition blanche ou ivoire.', badge: 'Blanc ou ivoire', tailles: false, populaire: 64 },
+  { id: 'bonhomme-pain-epice', nom: 'Bonhomme pain d’épice · jeu de couleurs', cat: 'education', saison: 'noel', prix: 5000, photo: 'packs/noel-bonhomme-pain-epice.jpg', g: 80, h: 4, delai: '48 h', texteMax: 0, dims: '22 cm, 10 boutons', desc: 'Un plateau en forme de bonhomme et des boutons de couleur à trier : un jeu de Noël pour les petits.', badge: 'Pour les enfants', tailles: false, populaire: 60 },
+  { id: 'vase-rouge', nom: 'Vase spirale · rouge des fêtes', cat: 'deco', saison: 'noel', prix: 12000, photo: 'packs/deco-vase-rouge.jpg', g: 110, h: 5, delai: '72 h', texteMax: 0, dims: '20 cm de haut', desc: 'Le vase spirale en rouge Noël, pour les fleurs ou les branches de sapin.', badge: 'Rouge Noël', tailles: false, populaire: 58 },
+  { id: 'etoile-cime', nom: 'Étoile de cime', cat: 'deco', saison: 'noel', prix: 2500, photo: 'packs/noel-etoile.jpg', g: 35, h: 2, delai: '48 h', texteMax: 1, dims: '12 cm', desc: 'L’étoile du haut du sapin, en or soyeux ou blanc, avec une initiale en option.', tailles: false, populaire: 50 },
+  { id: 'flocon', nom: 'Flocon décoratif', cat: 'deco', saison: 'noel', prix: 600, photo: 'packs/noel-flocons.jpg', g: 5, h: 0.3, delai: '24 h', texteMax: 0, dims: '7 cm', desc: 'Flocon ajouré à suspendre, en blanc, argent ou or.', tailles: false, populaire: 40 },
+  { id: 'sapin-table', nom: 'Mini-sapin de table', cat: 'deco', saison: 'noel', prix: 1500, photo: 'packs/noel-table.jpg', g: 20, h: 1.2, delai: '48 h', texteMax: 0, dims: '9 cm de haut', desc: 'Petit sapin à poser au centre de la table ou près des couverts.', tailles: false, populaire: 44 },
+  { id: 'centre-table-noel', nom: 'Centre de table de Noël', cat: 'deco', saison: 'noel', prix: 9000, photo: 'packs/noel-table.jpg', g: 140, h: 7, delai: '72 h', texteMax: 16, dims: '30 × 12 cm', desc: 'Un plateau étoilé pour le centre de la table, avec le nom de la famille en option.', tailles: false, populaire: 42 },
+  { id: 'etiquette-cadeau', nom: 'Étiquette cadeau au prénom', cat: 'accessoires', saison: 'noel', prix: 500, photo: 'packs/noel-etiquettes.jpg', g: 4, h: 0.25, delai: '24 h', texteMax: 12, dims: '7 × 3,5 cm', desc: 'L’étiquette à nouer sur le paquet, au prénom de chaque destinataire.', tailles: false, populaire: 46 },
+  { id: 'plaque-porte', nom: 'Plaque de porte au nom de famille', cat: 'deco', prix: 6000, photo: 'packs/noel-plaque-porte.jpg', g: 70, h: 4, delai: '72 h', texteMax: 14, dims: '30 × 12 cm', desc: 'Le nom de la famille en lettres découpées, avec un motif au choix.', badge: 'Nom de famille', tailles: false, populaire: 52 },
+  { id: 'boite-cadeau', nom: 'Boîte cadeau au prénom', cat: 'evenements', prix: 1000, photo: 'packs/noel-cadeaux.jpg', g: 30, h: 1.6, delai: '48 h', texteMax: 12, dims: '8 × 8 × 6 cm', desc: 'Petite boîte à couvercle, le prénom de l’invité sur le dessus.', tailles: false, populaire: 38 },
+  { id: 'marque-place', nom: 'Marque-place au prénom', cat: 'evenements', prix: 1000, photo: 'packs/mariage-decor.jpg', g: 8, h: 0.5, delai: '48 h', texteMax: 12, dims: '8 × 3 cm', desc: 'Le prénom de chaque invité, debout sur son socle, pour la table de fête.', tailles: false, populaire: 36 },
+  { id: 'numero-table', nom: 'Numéro de table « Mr & Mrs »', cat: 'evenements', prix: 1500, photo: 'packs/mariage-numeros-table.jpg', g: 25, h: 1.5, delai: '72 h', texteMax: 3, dims: '18 cm de haut', desc: 'Numéros de table sur pied, en PLA+ argent, or ou blanc.', tailles: false, populaire: 34 },
+  { id: 'lampe-sablier', nom: 'Lampe sablier décorative', cat: 'deco', prix: 10500, photo: 'packs/maison-sablier.jpg', g: 130, h: 7, delai: '72 h', texteMax: 0, dims: '22 cm de haut', desc: 'Une lampe d’ambiance en forme de sablier, lumière LED incluse.', tailles: false, populaire: 40 },
+  { id: 'carte-message', nom: 'Carte message (jusqu’à 100 mots)', cat: 'accessoires', prix: 1000, forme: 'bagage', g: 10, h: 0.6, delai: '24 h', texteMax: 900, motsMax: 100, dims: '10 × 7 cm', desc: 'Votre message gravé ou en relief, jusqu’à 100 mots, pour accompagner un cadeau.', tailles: false, populaire: 30 },
 ]
 
 export const arrondi = (x) => Math.round(x / 100) * 100
@@ -154,7 +175,8 @@ export function prixUnitaire(p, opts = {}, taux = TAUX) {
   if (p.prixFixe) return p.prixFixe
   const f = (TAILLES.find((t) => t.id === opts.taille) || TAILLES[1]).facteur
   // Prix validé : base = taille S (ou taille unique)
-  if (p.prix) return p.tailles === false ? p.prix : arrondiPrix((p.prix * f) / TAILLES[0].facteur)
+  // Math.round avant l'arrondi : 2 000 × 0,7 / 0,7 donnait 2 000,000…2 et passait à 2 500 FCFA
+  if (p.prix) return p.tailles === false ? p.prix : arrondiPrix(Math.round((p.prix * f) / TAILLES[0].facteur))
   // Produit sans prix validé (ajouté dans l'atelier) : devis depuis son poids et sa durée
   return devis({ g: p.g * f, h: p.h * f, cat: p.cat, texte: !!opts.texte, logo: !!opts.logo }, taux).total
 }
@@ -209,7 +231,7 @@ export const FAQ = [
    Les réglages sont enregistrés sur l'appareil (prototype) et appliqués à tout le site. */
 export const LIMITES = { logoMo: 5, stlMo: 20, plateau: '220 × 220 × 250 mm', objectifPilote: 10, seuilBas: 250, bobine: 1000, imprimantes: 2 }
 export const ADMIN = { identifiant: 'atelier', motDePasse: 'jeemko2026' }
-export const STOCK_INITIAL = { ambre: 1850, noir: 2400, blanc: 1120, gris: 900, bleu: 650, orange: 420, rose: 300, vert: 180, rouge: 0 }
+export const STOCK_INITIAL = { ambre: 1850, noir: 2400, blanc: 1120, gris: 900, bleu: 650, orange: 420, rose: 300, vert: 180, rouge: 1200, turquoise: 800, or: 950, argent: 700 }
 export const TOUS_PRODUITS = PRODUITS.slice()
 const ORIGINE = {
   taux: structuredClone(TAUX), limites: { ...LIMITES }, admin: { ...ADMIN },
@@ -217,8 +239,23 @@ const ORIGINE = {
 }
 export const origine = ORIGINE
 
+/* ---------- Collections saisonnières ----------
+   Règle métier : une collection saisonnière (Noël) n'est visible que pendant sa période
+   (1er au 31 décembre), sauf si l'atelier la force (« on ») ou la coupe (« off »). */
+export const SAISONS = {
+  noel: { nom: 'Noël', debut: [12, 1], fin: [12, 31], periode: '1er – 31 décembre', dateLimite: '18 décembre' },
+}
+export function saisonActive(id, conf = {}, date = new Date()) {
+  const s = SAISONS[id]; if (!s) return true
+  const mode = conf.saisons?.[id] || 'auto'
+  if (mode === 'on') return true
+  if (mode === 'off') return false
+  const v = (date.getMonth() + 1) * 100 + date.getDate()
+  return v >= s.debut[0] * 100 + s.debut[1] && v <= s.fin[0] * 100 + s.fin[1]
+}
+
 export function lireConfig() {
-  try { return JSON.parse(localStorage.getItem('jeemko.config')) || {} } catch { return {} }
+  try { return JSON.parse(globalThis.localStorage?.getItem('jeemko.config')) || {} } catch { return {} }
 }
 // Stock d'une couleur : grammes restants, seuil d'alerte, épuisée ou non
 export function stockDe(conf, id) {
@@ -240,7 +277,7 @@ export function appliquerConfig(conf = {}) {
   const couleurs = [...ORIGINE.couleurs, ...(conf.couleursAjout || [])]
   COULEURS.splice(0, COULEURS.length, ...couleurs.map((c) => ({ ...c, rupture: stockDe(conf, c.id).epuise })))
   TOUS_PRODUITS.splice(0, TOUS_PRODUITS.length, ...ORIGINE.produits.map((p) => ({ ...p, ...(conf.produits?.[p.id] || {}) })), ...(conf.ajouts || []))
-  PRODUITS.splice(0, PRODUITS.length, ...TOUS_PRODUITS.filter((p) => p.actif !== false))
+  PRODUITS.splice(0, PRODUITS.length, ...TOUS_PRODUITS.filter((p) => p.actif !== false && (!p.saison || saisonActive(p.saison, conf))))
 }
 appliquerConfig(lireConfig())
 

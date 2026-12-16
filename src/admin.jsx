@@ -4,6 +4,7 @@ import { Preferences } from './layout.jsx'
 import { Icone, Visuel } from './ui.jsx'
 import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.jsx'
 import { CarteAvis } from './avis.jsx'
+import { AtelierPacks, AtelierFichiers, AtelierCreations } from './atelier.jsx'
 import {
   TOUS_PRODUITS, CATEGORIES, COULEURS, ZONES, TAUX, LIMITES, ADMIN, STATUTS, STATUTS_DETAIL,
   fcfa, prixDepart, devis, stockDe, origine, lienSuivi,
@@ -40,6 +41,9 @@ const SECTIONS = [
   ['production', 'Production', 'production'],
   ['filaments', 'Filaments PLA+', 'bobine'],
   ['catalogue', 'Catalogue', 'cube'],
+  ['fichiers', 'Fichiers STL', 'devis'],
+  ['packs', 'Packs', 'commandes'],
+  ['creations', 'Créations clients', 'etoile'],
   ['devis', 'Devis', 'devis'],
   ['avis', 'Avis clients', 'etoile'],
   ['reglages', 'Réglages', 'reglages'],
@@ -207,6 +211,7 @@ function Coquille({ section, children }) {
     production: commandes.filter((c) => c.statut === 1 || c.statut === 2).length,
     filaments: alertes,
     devis: devis.filter((d) => d.statut === 'Reçue').length,
+    fichiers: commandes.reduce((n, c) => n + c.lignes.filter((l) => /\.stl$/i.test(l.fichier || '') && !l.verif).length, 0),
     avis: avis.filter((a) => a.statut === 'attente').length,
   }
   const sortir = () => { setAtelier(false); window.location.hash = '/admin' }
@@ -1039,7 +1044,7 @@ function Notifications() {
   )
 }
 
-const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, devis: Devis, avis: AvisClients, reglages: Reglages }
+const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, fichiers: AtelierFichiers, packs: AtelierPacks, creations: AtelierCreations, devis: Devis, avis: AvisClients, reglages: Reglages }
 
 export default function Admin() {
   const { atelier, route } = useApp()
