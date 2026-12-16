@@ -9,11 +9,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Icone, Conteneur, Pastille } from './ui.jsx'
-import { COULEURS, PRODUITS, fcfa, prixDepart, SAISONS, LIMITES } from './data.js'
+import { COULEURS, PRODUITS, CATEGORIES, fcfa, prixDepart, SAISONS, LIMITES } from './data.js'
 import { Scene3D, MODELES_3D, caracteresOk } from './moteur3d.js'
 import {
   COLLECTIONS, TYPES, FILTRES_NOEL, AMBIANCES, OPTIONS, packsVisibles, packDe, prixPack, prixDepartPack, pourcentRemise,
-  produitDe, prixObjet, nomObjet, exemplaires, verifierTexte, compterMots, saisonActive, nbParCollection,
+  produitDe, prixObjet, nomObjet, exemplaires, verifierTexte, compterMots, saisonActive, nbParCollection, piecesAjoutables, MAX_AJOUT,
 } from './packs.js'
 import { sauverCreation, retrouverCreation, mesCreations, supprimerCreation, API, DUREE_JOURS } from './creations.js'
 
@@ -303,6 +303,7 @@ export function FichePack() {
               ))}
             </ul>
           </section>
+          {p.catalogue && <CompleterKit p={p} />}
           {p.ambiances && (
             <fieldset className="mt-4"><legend className="mb-2 text-sm font-bold">Ambiance de départ (modifiable objet par objet)</legend>
               <div className="flex flex-wrap gap-2">
@@ -347,7 +348,7 @@ export function etatInitial(p, { ambiance = null, emballage = null } = {}) {
     ex[e.cle] = { couleur: corpsDefaut, couleurTexte: texteDefaut, texte: (e.objet.exemples || [])[e.k] ?? '', police: 'bric', finition: 'relief' }
   })
   const options = emballage === false ? [] : emballage === true ? ['emballage'] : (p.optionsCochees || [])
-  return { qtes: {}, coches: {}, options, ex, memeCouleur: !!p.memeCouleur }
+  return { qtes: {}, coches: {}, options, ex, memeCouleur: !!p.memeCouleur, ajouts: [] }
 }
 const exDe = (etat, cle) => etat.ex[cle] || { couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'bric', finition: 'relief' }
 // Exemplaires obligatoires sans texte (une boule sans prénom, un marque-place vide…)
@@ -450,6 +451,79 @@ export function CreationSauvee({ creation, fermer }) {
   )
 }
 
+/* ---------- Pièces du catalogue à ajouter à un pack (Kit éducatif) ---------- */
+function Quantite({ n, maj, nom, large = false }) {
+  return (
+    <span className={`flex items-center rounded-full border border-pierre bg-white ${large ? 'w-full justify-between' : ''}`}>
+      <button type="button" onClick={() => maj(n - 1)} className="grid h-9 w-9 place-items-center" aria-label={`Moins de ${nom}`}>−</button>
+      <b className="w-6 text-center text-sm" aria-live="polite">{n}</b>
+      <button type="button" onClick={() => maj(n + 1)} disabled={n >= MAX_AJOUT} className="grid h-9 w-9 place-items-center disabled:opacity-30" aria-label={`Plus de ${nom}`}>+</button>
+    </span>
+  )
+}
+const sansAccent = (t = '') => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function ChoixPieces({ p, qteDe, maj }) {
+  const [filtre, setFiltre] = useState(p.catalogue.categories?.[0] || 'tout')
+  const [q, setQ] = useState('')
+  const [tout, setTout] = useState(false)
+  const toutes = piecesAjoutables(p)
+  const sugg = p.catalogue.suggestions || []
+  const rang = (x) => { const k = sugg.indexOf(x.id); return k < 0 ? 99 : k }
+  const cats = CATEGORIES.filter((c) => toutes.some((x) => x.cat === c.id))
+  const liste = toutes.filter((x) => (filtre === 'tout' || x.cat === filtre) && (!q.trim() || sansAccent(`${x.nom} ${x.desc}`).includes(sansAccent(q.trim()))))
+    .sort((a, b) => rang(a) - rang(b) || (b.populaire || 0) - (a.populaire || 0))
+  const visibles = tout || q.trim() ? liste : liste.slice(0, 6)
+  return (
+    <section className="carte p-4 md:p-5" aria-labelledby="t-pieces">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div><h2 id="t-pieces" className="flex items-center gap-2 font-sans text-lg font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-ambre text-xs text-encre">+</span>Ajoutez des pièces du catalogue</h2>
+          <p className="mt-1 text-sm text-gris">Au prix catalogue, avec la remise du kit{pourcentRemise(p) ? ` (−${pourcentRemise(p)} %)` : ''}. Le total se met à jour à chaque pièce.</p></div>
+        <label className="relative w-full sm:w-56"><span className="sr-only">Chercher une pièce</span><Icone nom="recherche" taille={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher : carte, dino…" className="champ !min-h-[40px] pl-9 text-sm" /></label>
+      </div>
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Catégorie">
+        {[...cats.map((c) => [c.id, c.nom]), ['tout', 'Tout le catalogue']].map(([id, t]) => <button key={id} type="button" aria-pressed={filtre === id} onClick={() => setFiltre(id)} className={`puce flex-none ${filtre === id ? 'puce-on' : ''}`}>{t}</button>)}
+      </div>
+      {visibles.length === 0 ? <p className="mt-4 text-sm text-gris">Aucune pièce ne correspond. Essayez « Tout le catalogue ».</p> : (
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {visibles.map((x) => { const n = qteDe(x.id), u = prixDepart(x)
+            return (
+              <li key={x.id} className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition ${n ? 'border-ambre ring-1 ring-ambre' : 'border-pierre'}`}>
+                <div className="relative aspect-[4/3] bg-pierre"><img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  {n > 0 && <span className="absolute right-2 top-2 rounded-full bg-encre px-2 py-0.5 text-xs font-bold text-white">× {n}</span>}
+                  {x.badge && !n && <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold">{x.badge}</span>}</div>
+                <div className="flex flex-1 flex-col gap-1 p-2.5">
+                  <p className="text-sm font-bold leading-tight">{x.nom}</p>
+                  <p className="text-xs text-gris">{x.dims}</p>
+                  <div className="mt-auto space-y-2 pt-2"><b className="block whitespace-nowrap text-sm">{fcfa(u)}</b>
+                    {n ? <Quantite large n={n} maj={(v) => maj(x.id, v)} nom={x.nom} />
+                      : <button type="button" onClick={() => maj(x.id, 1)} className="btn-contour !min-h-[38px] w-full !px-3 text-sm" aria-label={`Ajouter ${x.nom} au kit`}><Icone nom="plus" taille={14} /> Ajouter</button>}
+                  </div>
+                </div>
+              </li>
+            ) })}
+        </ul>
+      )}
+      {!q.trim() && liste.length > 6 && <button type="button" onClick={() => setTout(!tout)} className="mt-3 text-sm font-bold text-olive underline underline-offset-4">{tout ? 'Voir moins' : `Voir les ${liste.length} pièces`}</button>}
+    </section>
+  )
+}
+// Fiche du Kit éducatif : aperçu des pièces qu'on peut ajouter dans le configurateur
+function CompleterKit({ p }) {
+  const sugg = (p.catalogue.suggestions || []).map(produitDe).filter(Boolean).slice(0, 6)
+  const n = piecesAjoutables(p).length
+  return (
+    <section className="mt-4 rounded-3xl border-2 border-dashed border-ambre bg-citron/40 p-4">
+      <h2 className="font-sans text-base font-bold">Complétez votre kit avec le catalogue</h2>
+      <p className="mt-1 text-sm text-gris">{n} pièces à ajouter, avec quantité. Le total du kit se recalcule en direct.</p>
+      <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {sugg.map((x) => <li key={x.id}><a href={`#/composer/${p.id}`} className="block" title={`${x.nom} · ${fcfa(prixDepart(x))}`}><img src={x.images?.[0] || x.photo} alt={x.nom} loading="lazy" className="aspect-square w-full rounded-xl object-cover" /><span className="mt-1 block truncate text-[11px] font-semibold">{x.nom}</span></a></li>)}
+      </ul>
+      <a href={`#/composer/${p.id}`} className="btn-contour mt-3 w-full sm:w-auto"><Icone nom="plus" taille={16} /> Ajouter des pièces</a>
+    </section>
+  )
+}
+
 /* ====================== 31 / 34 · Configurateur de pack ====================== */
 export function Composer() {
   const { route, config, ajouterAuPanier, utilisateur, notifier } = useApp()
@@ -485,6 +559,16 @@ export function Composer() {
     return { ...e, qtes: { ...e.qtes, [i]: Math.max(1, Math.min(o.parUnite ? 20 : 50, n)) }, ex }
   })
   const cocher = (i, v) => setEtat((e) => { const ex = { ...e.ex }; if (v && !ex[`${i}-0`]) ex[`${i}-0`] = { ...exDe(e, Object.keys(ex)[0]), texte: '' }; return { ...e, coches: { ...e.coches, [i]: v }, ex } })
+  const ajouts = etat.ajouts || []
+  const qteAjout = (id) => ajouts.find((a) => a.produit === id)?.qte || 0
+  // Ajouter, changer la quantité ou retirer (n = 0) une pièce du catalogue
+  const majAjout = (id, n) => setEtat((e) => {
+    const l = e.ajouts || [], ex = { ...e.ex }, cle = `a:${id}-0`
+    const q = Math.max(0, Math.min(MAX_AJOUT, n))
+    if (q && !ex[cle]) ex[cle] = { ...exDe(e, Object.keys(ex)[0]), texte: '' }
+    const ajoutsMaj = q === 0 ? l.filter((a) => a.produit !== id) : l.some((a) => a.produit === id) ? l.map((a) => (a.produit === id ? { ...a, qte: q } : a)) : [...l, { produit: id, qte: q }]
+    return { ...e, ajouts: ajoutsMaj, ex }
+  })
   const option = (id, v) => setEtat((e) => ({ ...e, options: v ? [...new Set([...(e.options || []), id])] : (e.options || []).filter((o) => o !== id) }))
   const iCourant = liste.findIndex((e) => e.cle === courant?.cle)
   const suivant = () => { const n = liste[(iCourant + 1) % liste.length]; setSel(n.cle); setOnglet(n.objet.texte ? 'texte' : 'couleur') }
@@ -532,7 +616,26 @@ export function Composer() {
                 )
               })}
             </ul>
+            {ajouts.length > 0 && (
+              <>
+                <p className="mt-2 border-t border-pierre pt-3 text-xs font-extrabold uppercase tracking-wider text-olive">Pièces ajoutées du catalogue</p>
+                <ul className="divide-y divide-pierre">
+                  {ajouts.map((a) => { const pr = produitDe(a.produit); if (!pr) return null; const u = prixDepart(pr)
+                    return (
+                      <li key={a.produit} className="flex flex-wrap items-center gap-3 py-3">
+                        <img src={pr.images?.[0] || pr.photo} alt="" className="h-11 w-11 flex-none rounded-xl object-cover" />
+                        <div className="min-w-[10rem] flex-1"><p className="font-bold leading-tight">{pr.nom}</p><p className="text-xs text-gris">{fcfa(u)} l’unité · {pr.dims}</p></div>
+                        <span className="ml-auto flex items-center gap-3"><b key={u * a.qte} className="valeur-maj whitespace-nowrap text-sm">{fcfa(u * a.qte)}</b>
+                          <Quantite n={a.qte} maj={(n) => majAjout(a.produit, n)} nom={pr.nom} />
+                          <button type="button" onClick={() => majAjout(a.produit, 0)} className="grid h-9 w-9 place-items-center rounded-full text-gris hover:bg-pierre hover:text-alerte" aria-label={`Retirer ${pr.nom}`}><Icone nom="croix" taille={16} /></button></span>
+                      </li>
+                    ) })}
+                </ul>
+              </>
+            )}
           </section>
+
+          {p.catalogue && <ChoixPieces p={p} qteDe={qteAjout} maj={majAjout} />}
 
           {/* Exemplaires à personnaliser */}
           <section aria-label="Objets à personnaliser" className="flex flex-wrap gap-2">
@@ -602,7 +705,7 @@ export function Composer() {
           <div className="rounded-3xl bg-nuit p-5 text-white">
             <h2 className="font-sans text-lg font-bold">Récapitulatif</h2>
             <dl className="mt-3 space-y-2 text-sm">
-              {r.lignes.filter((l) => l.actif).map((l) => <div key={l.i} className="flex justify-between gap-3 text-[#C9D3DC]"><dt>{l.nom.split(' · ')[0]} × {l.qte}</dt><dd className="whitespace-nowrap font-bold text-white">{fcfa(l.total)}</dd></div>)}
+              {r.lignes.filter((l) => l.actif).map((l) => <div key={l.i} className="flex justify-between gap-3 text-[#C9D3DC]"><dt>{l.ajout ? '+ ' : ''}{l.nom.split(' · ')[0]} × {l.qte}</dt><dd className="whitespace-nowrap font-bold text-white">{fcfa(l.total)}</dd></div>)}
               <div className="flex justify-between text-[#C9D3DC]"><dt>{p.objets.some((ob) => ob.texte === 'prenom') ? 'Prénoms et textes' : 'Texte en relief'}</dt><dd className="font-bold text-white">Inclus</dd></div>
               {r.remise > 0 && <div className="flex justify-between text-[#C9D3DC]"><dt>Remise pack{pourcentRemise(p) ? ` (−${pourcentRemise(p)} %)` : ''}</dt><dd className="font-bold text-[#7BD69E]">− {fcfa(r.remise)}</dd></div>}
               {(p.options || []).map((id) => <div key={id} className="flex items-center justify-between gap-2 text-[#C9D3DC]"><dt><label className="flex items-center gap-2"><input type="checkbox" checked={(etat.options || []).includes(id)} onChange={(e) => option(id, e.target.checked)} className="h-4 w-4 accent-ambre" />{OPTIONS[id].nom.split(' + ')[0]}</label></dt><dd className="font-bold text-white">{(etat.options || []).includes(id) ? fcfa(OPTIONS[id].prix) : '—'}</dd></div>)}
