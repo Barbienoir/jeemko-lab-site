@@ -466,6 +466,88 @@ export function Commande() {
   )
 }
 
+/* Carte bancaire : saisie et contrôle du numéro, de l'expiration et du CVV.
+   Prototype : rien n'est envoyé ni enregistré, les valeurs restent dans ce composant. */
+const chiffres = (v) => v.replace(/\D/g, '')
+export const formaterNumeroCarte = (v) => chiffres(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
+export const formaterExpiration = (v, avant = '') => {
+  let d = chiffres(v).slice(0, 4)
+  if (d.length === 1 && +d > 1) d = '0' + d // « 5 » devient « 05 »
+  // Effacement du « / » : on retire aussi le chiffre qui le précède
+  if (avant.endsWith('/') && v.length < avant.length) return d.slice(0, 1)
+  return d.length >= 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d
+}
+const luhn = (n) => [...n].reverse().reduce((s, c, i) => { let x = +c; if (i % 2) { x *= 2; if (x > 9) x -= 9 } return s + x }, 0) % 10 === 0
+export const reseauCarte = (n) => (/^4/.test(n) ? 'Visa' : /^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/.test(n) ? 'Mastercard' : '')
+export function erreursCarte({ titulaire = '', numero, expiration, cvv }, maintenant = new Date()) {
+  const e = {}
+  const t = titulaire.trim()
+  if (!t) e.titulaire = 'Saisissez le prénom et le nom du titulaire, comme sur la carte.'
+  else if (t.split(/\s+/).length < 2) e.titulaire = 'Indiquez le prénom et le nom du titulaire.'
+  else if (!/^[A-Za-zÀ-ÖØ-öø-ÿ' .-]+$/.test(t)) e.titulaire = 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes.'
+  const n = chiffres(numero)
+  if (!n) e.numero = 'Saisissez le numéro de votre carte.'
+  else if (n.length < 16) e.numero = 'Le numéro doit contenir 16 chiffres.'
+  else if (!luhn(n)) e.numero = 'Ce numéro de carte n’est pas valide. Vérifiez les chiffres.'
+  const m = expiration.match(/^(\d{2})\/(\d{2})$/)
+  if (!expiration) e.expiration = 'Indiquez la date d’expiration.'
+  else if (!m) e.expiration = 'Format attendu : MM/AA, par exemple 08/28.'
+  else if (+m[1] < 1 || +m[1] > 12) e.expiration = 'Le mois doit être compris entre 01 et 12.'
+  else if (2000 + +m[2] < maintenant.getFullYear() || (2000 + +m[2] === maintenant.getFullYear() && +m[1] < maintenant.getMonth() + 1)) e.expiration = 'Cette carte est expirée.'
+  const c = chiffres(cvv)
+  if (!c) e.cvv = 'Saisissez le code de sécurité (CVV).'
+  else if (c.length !== 3) e.cvv = 'Le CVV contient 3 chiffres, au dos de la carte.'
+  return e
+}
+
+function FormulaireCarte({ acompte, encours, confirmer }) {
+  const [v, setV] = useState({ titulaire: '', numero: '', expiration: '', cvv: '' })
+  const [vu, setVu] = useState({}) // champs quittés au moins une fois
+  const [tente, setTente] = useState(false)
+  const toutes = erreursCarte(v)
+  const err = Object.fromEntries(Object.entries(toutes).filter(([k]) => tente || vu[k]))
+  const reseau = reseauCarte(chiffres(v.numero))
+  const refs = { titulaire: useRef(null), numero: useRef(null), expiration: useRef(null), cvv: useRef(null) }
+  const envoyer = (e) => {
+    e.preventDefault(); setTente(true)
+    const premier = ['titulaire', 'numero', 'expiration', 'cvv'].find((k) => toutes[k])
+    if (premier) { refs[premier].current?.focus(); return }
+    confirmer()
+  }
+  const champ = (k, label, props, suffixe) => (
+    <div className={k === 'numero' || k === 'titulaire' ? 'col-span-2' : ''}>
+      <label htmlFor={`carte-${k}`} className="etiquette">{label}</label>
+      <div className="relative">
+        <input ref={refs[k]} id={`carte-${k}`} name={`carte-${k}`} inputMode={k === 'titulaire' ? 'text' : 'numeric'} value={v[k]} onBlur={() => setVu((x) => ({ ...x, [k]: true }))} aria-invalid={!!err[k]} aria-describedby={err[k] ? `carte-${k}-err` : undefined} disabled={encours} className={`champ font-bold ${k === 'titulaire' ? 'uppercase' : 'tracking-wider'} ${suffixe ? 'pr-28' : ''} ${err[k] ? '!border-alerte' : ''}`} {...props} />
+        {suffixe}
+      </div>
+      {err[k] && <p id={`carte-${k}-err`} className="mt-1.5 flex items-start gap-1 text-sm font-semibold text-alerte"><Icone nom="croix" taille={16} className="mt-0.5 flex-none" /> {err[k]}</p>}
+    </div>
+  )
+  return (
+    <form onSubmit={envoyer} noValidate className="space-y-5">
+      <div className="carte overflow-hidden">
+        <div className="flex items-center gap-3 px-5 py-4 text-white" style={{ background: MOYENS.carte.couleur }}>
+          <LogoPaiement id="carte" taille="h-12 w-12" />
+          <div><p className="text-xs font-bold uppercase tracking-wider opacity-90">Acompte · {fcfa(acompte)}</p><p className="font-titre text-xl font-extrabold">Payer par carte bancaire</p></div>
+        </div>
+        <fieldset className="grid grid-cols-2 gap-4 p-5">
+          <legend className="sr-only">Informations de la carte</legend>
+          {champ('titulaire', 'Prénom et nom du titulaire', { type: 'text', autoComplete: 'cc-name', autoCapitalize: 'characters', placeholder: 'MOUSSA DIOP', maxLength: 26, onChange: (e) => setV({ ...v, titulaire: e.target.value.toUpperCase() }) })}
+          {champ('numero', 'Numéro de carte', { type: 'text', autoComplete: 'cc-number', placeholder: '1234 5678 9012 3456', maxLength: 19, onChange: (e) => setV({ ...v, numero: formaterNumeroCarte(e.target.value) }) },
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-extrabold uppercase tracking-wider text-gris" aria-live="polite">{reseau}</span>)}
+          {champ('expiration', 'Expiration (MM/AA)', { type: 'text', autoComplete: 'cc-exp', placeholder: 'MM/AA', maxLength: 5, onChange: (e) => setV({ ...v, expiration: formaterExpiration(e.target.value, v.expiration) }) })}
+          {champ('cvv', 'CVV', { type: 'password', autoComplete: 'cc-csc', placeholder: '123', maxLength: 3, onChange: (e) => setV({ ...v, cvv: chiffres(e.target.value).slice(0, 3) }) })}
+          <p className="col-span-2 -mt-1 text-xs text-gris">Le CVV correspond aux 3 chiffres au dos de votre carte. Visa et Mastercard acceptées.</p>
+        </fieldset>
+        <p className="flex items-center gap-2 border-t border-pierre px-5 py-3 text-sm text-gris"><Icone nom="bouclier" taille={16} /> Une confirmation 3-D Secure de votre banque pourra être demandée.</p>
+      </div>
+      <p role="note" className="rounded-xl border-2 border-ambre bg-[#FFF6E5] p-3 text-sm"><b className="uppercase tracking-wider">Paiement par carte non activé</b> · Prototype : aucun débit n’est effectué. Les numéros saisis servent seulement à tester le formulaire, ils ne sont ni envoyés ni enregistrés. Carte de test : 4242 4242 4242 4242.</p>
+      <button type="submit" disabled={encours} className="btn-primaire w-full text-base">{encours ? 'Vérification du paiement…' : `Payer ${fcfa(acompte)} par carte (simulation)`}</button>
+    </form>
+  )
+}
+
 /* Paiement en attente : validation sur le téléphone, puis réussite */
 function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, changer }) {
   const wave = mode === 'wave', carte = mode === 'carte'
@@ -475,6 +557,12 @@ function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, chang
       <span className="apparait-doux mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
       <p className="mt-4 text-2xl font-extrabold">Acompte de {fcfa(acompte)} reçu</p>
       <p className="mt-1 text-gris">Paiement {MOYENS[mode].nom} confirmé. Préparation de votre reçu…</p>
+    </div>
+  )
+  if (carte) return (
+    <div className="space-y-3">
+      <FormulaireCarte acompte={acompte} encours={encours} confirmer={confirmer} />
+      <button type="button" onClick={changer} disabled={encours} className="btn-contour w-full">Changer de moyen de paiement</button>
     </div>
   )
   const etapes = carte
