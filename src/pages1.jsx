@@ -325,7 +325,7 @@ export function Fiche() {
           <h1 className="text-[34px] font-extrabold leading-tight md:text-5xl">{p.nom}</h1>
           <NoteProduit id={p.id} ouvrir={voirAvis} />
           <p className="mt-3 text-lg text-gris">{p.desc}</p>
-          <p className="mt-4 text-3xl font-extrabold">{p.prixFixe ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
+          <p className="mt-4 text-3xl font-extrabold">{p.prixFixe || p.tailles === false ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
           <p className="mt-1 flex items-center gap-1.5 font-semibold"><Icone nom="horloge" taille={18} /> Fabriqué en {p.delai} après l'acompte</p>
           <div className="mt-6">
             <p className="etiquette">Couleur : {COULEURS.find((c) => c.id === couleur).nom}</p>

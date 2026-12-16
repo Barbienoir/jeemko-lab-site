@@ -123,7 +123,7 @@ export function CarteProduit({ p }) {
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3.5">
           <h3 className="line-clamp-2 font-sans text-[16px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
-          <p className="text-[15px] font-extrabold">{p.prixFixe ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
+          <p className="text-[15px] font-extrabold">{p.prixFixe || p.tailles === false ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
           <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} /> Fabriqué en {p.delai}</p>
         </div>
       </a>

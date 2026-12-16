@@ -1,8 +1,45 @@
 // Données du catalogue Jeemko Lab et règles de prix.
-// Prix = 2 × (18 FCFA/g × grammes + 1 660 FCFA/h × heures), arrondi à 100 FCFA.
-// Méthode issue du calcul de coût du kit Braille ; taux réglables dans l'espace atelier.
+// Prix catalogue : chaque produit a un prix validé (champ prix, taille S ou taille unique).
+// Les tailles M et L suivent le facteur de taille, arrondies au 500 FCFA supérieur.
+// Devis d'un fichier STL client : Prix = Matière + Temps machine + Options + Marge
+//   Matière       = poids estimé du filament (g) × 30 FCFA (30 000 FCFA le kilo)
+//   Temps machine = durée d'impression estimée (h) × 500 FCFA
+//   Options       = texte, prénom ou logo : inclus (0 FCFA)
+//   Marge         = part du prix de vente selon la catégorie (66 % par défaut)
+// Poids et durée sont estimés avec le profil d'impression de la catégorie (remplissage,
+// vitesse), puis confirmés par l'atelier avec le logiciel de tranchage avant l'acompte.
+// Tout est réglable dans l'espace atelier. Remplissage et vitesse : valeurs à confirmer.
 
-export const TAUX = { parGramme: 18, parHeure: 1660, marge: 2 }
+const PROFIL_DEFAUT = { marge: 0.66, remplissage: 0.35, gParHeure: 10 }
+export const TAUX = {
+  parGramme: 30,
+  parHeure: 500,
+  options: { texte: 0, logo: 0 },
+  categories: {
+    accessoires: { ...PROFIL_DEFAUT, marge: 0.73 },
+    supports: { ...PROFIL_DEFAUT },
+    deco: { ...PROFIL_DEFAUT },
+    bureau: { ...PROFIL_DEFAUT },
+    evenements: { ...PROFIL_DEFAUT },
+    education: { ...PROFIL_DEFAUT, marge: 0.79 },
+  },
+}
+export const profil = (cat) => ({ ...PROFIL_DEFAUT, ...(TAUX.categories?.[cat] || {}) })
+export const MINIMUM_COMMANDE = 2500 // FCFA, hors livraison
+
+// Prix ronds : toujours au 500 FCFA supérieur (jamais 950 ni 2 350)
+export const arrondiPrix = (x) => Math.ceil(x / 500) * 500
+
+// Détail du devis d'une pièce : Matière + Temps machine + Options + Marge = total
+export function devis({ g, h, cat, texte = false, logo = false }, taux = TAUX) {
+  const c = { ...PROFIL_DEFAUT, ...(taux.categories?.[cat] || {}) }
+  const matiere = Math.round(taux.parGramme * g)
+  const machine = Math.round(taux.parHeure * h)
+  const options = (texte ? taux.options.texte : 0) + (logo ? taux.options.logo : 0)
+  const cout = matiere + machine + options
+  const total = arrondiPrix(cout / (1 - Math.min(c.marge, 0.95)))
+  return { matiere, machine, options, marge: total - cout, total }
+}
 export const WHATSAPP = '221762677352' // numéro WhatsApp de l'atelier
 export const TELEPHONE = '76 267 73 52'
 export const EMAIL = 'jeemkolab3d@gmail.com'
@@ -59,49 +96,50 @@ export const STATUTS_DETAIL = [
 
 // forme : sert au dessin de l'objet (visuel vectoriel)
 export const PRODUITS = [
-  { id: 'porte-cles', nom: 'Porte-clés prénom', cat: 'accessoires', forme: 'etiquette', images: ['photos/pc-frederic.jpg', 'photos/pc-prenoms-3d.jpg', 'photos/pc-ronds-prenom.jpg', 'photos/pc-prenoms-couleurs.jpg'], prixFixe: 2000, g: 8, h: 0.5, delai: '24 h', texteMax: 10, dims: '5,5 × 3,5 × 0,4 cm', badge: 'Le plus offert', desc: "L'étiquette Jeemko à votre prénom, en relief ou gravé. Solide, légère, prête à offrir.", tailles: false, populaire: 98 },
+  { id: 'porte-cles', nom: 'Porte-clés prénom', cat: 'accessoires', forme: 'etiquette', images: ['photos/pc-frederic.jpg', 'photos/pc-prenoms-3d.jpg', 'photos/pc-ronds-prenom.jpg', 'photos/pc-prenoms-couleurs.jpg'], prixFixe: 1500, g: 8, h: 0.5, delai: '24 h', texteMax: 10, dims: '5,5 × 3,5 × 0,4 cm', badge: 'Le plus offert', desc: "L'étiquette Jeemko à votre prénom, en relief ou gravé. Solide, légère, prête à offrir.", tailles: false, populaire: 98 },
   { id: 'porte-cles-coeur', nom: 'Porte-clés cœur message', cat: 'accessoires', forme: 'etiquette', images: ['photos/pc-coeur-merci.jpg', 'photos/pc-coeur-geo.jpg'], prixFixe: 2000, g: 8, h: 0.5, delai: '24 h', texteMax: 16, dims: '6 × 5 cm', desc: 'Un cœur ajouré avec un mot doux : « Merci maîtresse », un prénom, une date.', tailles: false, badge: 'Fête des maîtres', populaire: 85 },
-  { id: 'porte-cles-articule', nom: 'Porte-clés articulé (dino ou poisson)', cat: 'accessoires', forme: 'serpent', images: ['photos/pc-dino.jpg', 'photos/pc-poissons.jpg'], prixFixe: 2000, g: 9, h: 0.6, delai: '24 h', texteMax: 0, dims: '8 cm', desc: 'Il bouge, il se plie : le porte-clés que les enfants ne lâchent plus. Toutes les couleurs.', tailles: false, populaire: 82 },
-  { id: 'aimant', nom: 'Aimant de frigo prénom', cat: 'accessoires', photo: 'photos/pc-ronds-prenom.jpg', forme: 'aimant', g: 6, h: 0.35, delai: '24 h', texteMax: 10, dims: '6 × 2,5 × 0,5 cm', desc: 'Un prénom ou un mot doux pour le frigo, avec aimant collé au dos.', populaire: 70 },
-  { id: 'marque-page', nom: 'Marque-page prénom', cat: 'accessoires', images: ['photos/marque-page-prenoms.jpg'], forme: 'marque', g: 6, h: 0.35, delai: '24 h', texteMax: 12, dims: '15 × 4 × 0,2 cm', desc: 'Fin et souple, pour les lecteurs et les étudiants.', populaire: 55 },
-  { id: 'range-cables', nom: 'Range-câbles (lot de 4)', cat: 'accessoires', images: ['photos/range-cables-clips.jpg'], forme: 'clip', g: 8, h: 0.5, delai: '24 h', texteMax: 0, dims: '3 × 2 cm chacun', desc: 'Quatre clips pour ranger chargeurs et écouteurs.', populaire: 60 },
-  { id: 'etiquette-bagage', nom: 'Étiquette de bagage', cat: 'accessoires', images: ['photos/etiquette-bagage-bleue.jpg'], forme: 'bagage', g: 12, h: 0.66, delai: '24 h', texteMax: 14, dims: '9 × 5,5 cm', desc: 'Votre nom et votre numéro, lisibles de loin.', populaire: 40 },
-  { id: 'support-tel', nom: 'Support de téléphone', cat: 'supports', forme: 'support', g: 40, h: 2, delai: '48 h', texteMax: 10, dims: '8 × 7 × 6 cm', badge: 'Coup de cœur', desc: 'Stable, pour le bureau ou la table de chevet. Compatible avec tous les téléphones.', images: ['photos/support-rond.jpg', 'photos/support-tel-triangle.jpg', 'photos/support-tel-gris.jpg', 'photos/support-vague.jpg'], populaire: 95 },
-  { id: 'support-pc', nom: "Support d'ordinateur", cat: 'supports', images: ['photos/support-ordi-vertical.jpg', 'photos/support-ordi-noir.webp', 'photos/support-ordi-blanc.jpg', 'photos/support-ecran-nuage.jpg'], forme: 'laptop', g: 150, h: 7, delai: '72 h', texteMax: 14, dims: '26 × 22 × 8 cm', desc: "Surélève l'écran pour une meilleure posture. Logo d'entreprise possible.", populaire: 50 },
-  { id: 'flexi', nom: 'Flexi articulé (serpent ou dragon)', cat: 'deco', forme: 'serpent', g: 15, h: 1, delai: '24 h', texteMax: 0, dims: '20 cm', desc: 'Serpent ou dragon articulé, imprimé en une seule pièce, sans montage. Les enfants l’adorent.', images: ['photos/flexi-squelette-serpent.jpg', 'photos/dragons.jpg'], populaire: 80 },
-  { id: 'chiffre', nom: 'Chiffre ou lettre décorative', cat: 'deco', images: ['photos/chiffre-lettres-deco.jpg'], forme: 'chiffre', g: 50, h: 2.5, delai: '48 h', texteMax: 2, dims: '10 cm de haut', desc: "Pour un anniversaire, une chambre d'enfant ou une vitrine.", populaire: 75 },
-  { id: 'arche', nom: 'Arche décorative', cat: 'deco', images: ['photos/arche-cadre-tete-mort.jpg'], forme: 'arche', g: 80, h: 4, delai: '72 h', texteMax: 12, dims: '15 × 12 cm', desc: "L'arche épurée, avec ou sans prénom, pour une étagère.", populaire: 65 },
-  { id: 'topper', nom: 'Topper de gâteau', cat: 'evenements', images: ['photos/topper-happy-birthday.jpg'], forme: 'topper', g: 15, h: 1, delai: '48 h', texteMax: 12, dims: '15 cm', desc: 'Baptême, anniversaire, mariage : le prénom en haut du gâteau.', badge: 'Nouveau', populaire: 58 },
-  { id: 'chiffres-aimantes', nom: 'Chiffres tactiles aimantés 0–9', cat: 'education', photo: 'real/chiffres.jpg', g: 60, h: 4, delai: '72 h', texteMax: 0, dims: '10 pièces, 6 cm', desc: 'Chiffres en relief, aimantés pour le tableau blanc. Déjà utilisés en classe.', populaire: 52, tailles: false },
-  { id: 'lettres', nom: 'Lettres aimantées A–Z', cat: 'education', photo: 'real/lettres.jpg', g: 120, h: 8, delai: '72 h', texteMax: 0, dims: '26 pièces', desc: "L'alphabet à manipuler, en couleur, pour apprendre en jouant.", populaire: 48, tailles: false },
-  { id: 'vase-spirale', nom: 'Vase spirale', cat: 'deco', photo: 'photos/vase-spirale.jpg', images: ['photos/vase-spirale.jpg', 'photos/vases.jpg'], g: 110, h: 5, delai: '72 h', texteMax: 0, dims: '20 cm de haut', desc: 'Vase torsadé aux lignes fines, pour fleurs séchées ou en décoration seule.', badge: 'Nouveau', populaire: 72 },
-  { id: 'cache-pot', nom: 'Cache-pot maison', cat: 'deco', photo: 'photos/cache-pot-maison.jpg', g: 90, h: 5, delai: '72 h', texteMax: 0, dims: '14 × 10 cm', desc: 'Une petite maison à escalier pour vos succulentes et plantes grasses.', populaire: 50 },
-  { id: 'panneau', nom: 'Panneau décoratif ajouré', cat: 'deco', photo: 'photos/panneau-ajoure.jpg', g: 120, h: 7, delai: '72 h', texteMax: 0, dims: '30 × 20 cm', desc: 'Motif organique ajouré, à poser ou accrocher. Superbe en or ou en blanc.', populaire: 38 },
-  { id: 'dessous-verre', nom: 'Dessous de verre ajourés (lot de 4)', cat: 'deco', photo: 'photos/dessous-verre.jpg', g: 40, h: 2.5, delai: '48 h', texteMax: 0, dims: '10 cm de diamètre', desc: 'Quatre dessous de verre en rosace, légers et lavables.', populaire: 46 },
-  { id: 'organiseur', nom: 'Organiseur de bureau modulable', cat: 'bureau', photo: 'photos/organiseur.jpg', images: ['photos/organiseur.jpg', 'photos/plateau-bureau.jpg'], g: 160, h: 8, delai: '72 h', texteMax: 0, dims: '32 × 12 cm', desc: 'Pots et bacs qui s’emboîtent pour ranger stylos, trombones et téléphone.', populaire: 56 },
-  { id: 'horloge', nom: 'Horloge de bureau', cat: 'bureau', photo: 'photos/horloge.jpg', g: 80, h: 4.5, delai: '72 h', texteMax: 0, dims: '12 × 12 cm', desc: 'Horloge à poser, mécanisme silencieux inclus.', populaire: 34 },
-  { id: 'puzzle-papillon', nom: 'Puzzle papillon et chenille', cat: 'education', photo: 'photos/puzzle-papillon.jpg', g: 90, h: 5, delai: '72 h', texteMax: 0, dims: '25 cm', desc: 'Grandes pièces colorées aux bords arrondis, pour les tout-petits.', populaire: 42, tailles: false },
-  { id: 'crane-dino', nom: 'Crâne de dinosaure décoratif', cat: 'deco', photo: 'photos/deco-crane-dino.jpg', g: 120, h: 6, delai: '72 h', texteMax: 0, dims: '25 × 18 cm', desc: 'Un crâne de T-rex à poser sur une étagère. Une pièce qui fait sensation.', populaire: 66 },
-  { id: 'pot-stylos-fleuri', nom: 'Pot à stylos fleuri et papillon', cat: 'bureau', photo: 'photos/deco-pot-stylos-fleuri.jpg', g: 110, h: 6, delai: '72 h', texteMax: 0, dims: '12 × 10 × 13 cm', desc: 'Stylos, bijoux et bloc-notes : un pot ajouré avec compartiments.', populaire: 62 },
-  { id: 'organiseur-rotatif', nom: 'Organiseur de bureau rotatif', cat: 'bureau', photo: 'photos/deco-organiseur-rotatif.jpg', g: 180, h: 9, delai: '72 h', texteMax: 0, dims: '18 × 18 × 12 cm', desc: 'Un pot central et des compartiments qui tournent, pour tout garder à portée.', populaire: 58 },
-  { id: 'pot-ondule', nom: 'Pot à crayons ondulé', cat: 'bureau', photo: 'photos/deco-pot-ondule.jpg', g: 90, h: 5, delai: '48 h', texteMax: 0, dims: '9 × 9 × 11 cm', desc: 'Un pot aux lignes ondulées pour crayons et stylos.', populaire: 50 },
-  { id: 'chat-bleu', nom: 'Chat géométrique bleu', cat: 'deco', photo: 'photos/deco-chat-bleu.jpg', g: 40, h: 3, delai: '48 h', texteMax: 0, dims: '10 cm de haut', desc: 'Un chat facetté, imprimé en une seule pièce. Parfait sur un bureau ou une étagère.', populaire: 48 },
-  { id: 'arbre-mdf', nom: 'Arbre décoratif en MDF', cat: 'deco', photo: 'photos/deco-arbre-mdf.jpg', g: 70, h: 3, delai: '72 h', texteMax: 0, dims: '20 × 30 cm', desc: 'Un arbre ajouré à poser sur une étagère.', populaire: 44 },
-  { id: 'cerf-ajoure', nom: 'Cerf ajouré (blanc ou noir)', cat: 'deco', photo: 'photos/deco-cerf-ajoure.jpg', g: 140, h: 7, delai: '72 h', texteMax: 0, dims: '20 cm de haut', desc: 'Un cerf à la dentelle fine, en blanc ou en noir.', populaire: 60 },
-  { id: 'cerf-bougie', nom: 'Porte-bougie spirale cerf', cat: 'deco', photo: 'photos/deco-cerf-bougie.webp', g: 110, h: 5, delai: '72 h', texteMax: 0, dims: '14 × 14 × 20 cm', desc: 'Un cerf en spirale qui entoure une bougie, en noir ou en blanc.', populaire: 56 },
-  { id: 'libellule', nom: 'Libellule articulée', cat: 'deco', photo: 'photos/deco-libellule.jpg', g: 25, h: 1.5, delai: '24 h', texteMax: 0, dims: '12 cm', desc: 'Ailes et corps articulés, imprimés en une seule pièce.', populaire: 52 },
-  { id: 'kit-maths', nom: 'Kit maths tactile (chiffres, signes, Braille)', cat: 'education', photo: 'real/braille.jpg', images: ['real/braille.jpg', 'real/chiffres.jpg', 'photos/formes-jaunes.jpg'], g: 200, h: 12, delai: '72 h', texteMax: 0, dims: 'Plus de 60 pièces', desc: 'Chiffres, signes, formes et alphabet Braille pour une classe inclusive. Déjà imprimé pour des écoles.', badge: 'Pour les écoles', populaire: 54, tailles: false },
+  { id: 'porte-cles-articule', nom: 'Porte-clés articulé (dino ou poisson)', cat: 'accessoires', forme: 'serpent', images: ['photos/pc-dino.jpg', 'photos/pc-poissons.jpg'], prixFixe: 2500, g: 9, h: 0.6, delai: '24 h', texteMax: 0, dims: '8 cm', desc: 'Il bouge, il se plie : le porte-clés que les enfants ne lâchent plus. Toutes les couleurs.', tailles: false, populaire: 82 },
+  { id: 'aimant', nom: 'Aimant de frigo prénom', cat: 'accessoires', prix: 1000, photo: 'photos/pc-ronds-prenom.jpg', forme: 'aimant', g: 6, h: 0.35, delai: '24 h', texteMax: 10, dims: '6 × 2,5 × 0,5 cm', desc: 'Un prénom ou un mot doux pour le frigo, avec aimant collé au dos.', populaire: 70 },
+  { id: 'marque-page', nom: 'Marque-page prénom', cat: 'accessoires', prix: 1000, images: ['photos/marque-page-prenoms.jpg'], forme: 'marque', g: 6, h: 0.35, delai: '24 h', texteMax: 12, dims: '15 × 4 × 0,2 cm', desc: 'Fin et souple, pour les lecteurs et les étudiants.', populaire: 55 },
+  { id: 'range-cables', nom: 'Range-câbles (lot de 4)', cat: 'accessoires', prix: 1500, images: ['photos/range-cables-clips.jpg'], forme: 'clip', g: 8, h: 0.5, delai: '24 h', texteMax: 0, dims: '3 × 2 cm chacun', desc: 'Quatre clips pour ranger chargeurs et écouteurs.', populaire: 60 },
+  { id: 'etiquette-bagage', nom: 'Étiquette de bagage', cat: 'accessoires', prix: 2000, images: ['photos/etiquette-bagage-bleue.jpg'], forme: 'bagage', g: 12, h: 0.66, delai: '24 h', texteMax: 14, dims: '9 × 5,5 cm', desc: 'Votre nom et votre numéro, lisibles de loin.', populaire: 40 },
+  { id: 'support-tel', nom: 'Support de téléphone', cat: 'supports', prix: 5000, forme: 'support', g: 40, h: 2, delai: '48 h', texteMax: 10, dims: '8 × 7 × 6 cm', badge: 'Coup de cœur', desc: 'Stable, pour le bureau ou la table de chevet. Compatible avec tous les téléphones.', images: ['photos/support-rond.jpg', 'photos/support-tel-triangle.jpg', 'photos/support-tel-gris.jpg', 'photos/support-vague.jpg'], populaire: 95 },
+  { id: 'support-pc', nom: "Support d'ordinateur", cat: 'supports', prix: 9000, images: ['photos/support-ordi-vertical.jpg', 'photos/support-ordi-noir.webp', 'photos/support-ordi-blanc.jpg', 'photos/support-ecran-nuage.jpg'], forme: 'laptop', g: 150, h: 7, delai: '72 h', texteMax: 14, dims: '26 × 22 × 8 cm', desc: "Surélève l'écran pour une meilleure posture. Logo d'entreprise possible.", populaire: 50 },
+  { id: 'flexi', nom: 'Flexi articulé (serpent ou dragon)', cat: 'deco', prix: 1000, forme: 'serpent', g: 15, h: 1, delai: '24 h', texteMax: 0, dims: '20 cm', desc: 'Serpent ou dragon articulé, imprimé en une seule pièce, sans montage. Les enfants l’adorent.', images: ['photos/flexi-squelette-serpent.jpg', 'photos/dragons.jpg'], populaire: 80 },
+  { id: 'chiffre', nom: 'Chiffre ou lettre décorative', cat: 'deco', prix: 2000, images: ['photos/chiffre-lettres-deco.jpg'], forme: 'chiffre', g: 50, h: 2.5, delai: '48 h', texteMax: 2, dims: '10 cm de haut', desc: "Pour un anniversaire, une chambre d'enfant ou une vitrine.", populaire: 75 },
+  { id: 'arche', nom: 'Arche décorative', cat: 'deco', prix: 7000, images: ['photos/arche-cadre-tete-mort.jpg'], forme: 'arche', g: 80, h: 4, delai: '72 h', texteMax: 12, dims: '15 × 12 cm', desc: "L'arche épurée, avec ou sans prénom, pour une étagère.", populaire: 65 },
+  { id: 'topper', nom: 'Topper de gâteau', cat: 'evenements', prix: 1000, images: ['photos/topper-happy-birthday.jpg'], forme: 'topper', g: 15, h: 1, delai: '48 h', texteMax: 12, dims: '15 cm', desc: 'Baptême, anniversaire, mariage : le prénom en haut du gâteau.', badge: 'Nouveau', populaire: 58 },
+  { id: 'chiffres-aimantes', nom: 'Chiffres tactiles aimantés 0–9', cat: 'education', prix: 10500, photo: 'real/chiffres.jpg', g: 60, h: 4, delai: '72 h', texteMax: 0, dims: '10 pièces, 6 cm', desc: 'Chiffres en relief, aimantés pour le tableau blanc. Déjà utilisés en classe.', populaire: 52, tailles: false },
+  { id: 'lettres', nom: 'Lettres aimantées A–Z', cat: 'education', prix: 5000, photo: 'real/lettres.jpg', g: 120, h: 8, delai: '72 h', texteMax: 0, dims: '26 pièces', desc: "L'alphabet à manipuler, en couleur, pour apprendre en jouant.", populaire: 48, tailles: false },
+  { id: 'vase-spirale', nom: 'Vase spirale', cat: 'deco', prix: 12000, photo: 'photos/vase-spirale.jpg', images: ['photos/vase-spirale.jpg', 'photos/vases.jpg'], g: 110, h: 5, delai: '72 h', texteMax: 0, dims: '20 cm de haut', desc: 'Vase torsadé aux lignes fines, pour fleurs séchées ou en décoration seule.', badge: 'Nouveau', populaire: 72 },
+  { id: 'cache-pot', nom: 'Cache-pot maison', cat: 'deco', prix: 2000, photo: 'photos/cache-pot-maison.jpg', g: 90, h: 5, delai: '72 h', texteMax: 0, dims: '14 × 10 cm', desc: 'Une petite maison à escalier pour vos succulentes et plantes grasses.', populaire: 50 },
+  { id: 'panneau', nom: 'Panneau décoratif ajouré', cat: 'deco', prix: 3000, photo: 'photos/panneau-ajoure.jpg', g: 120, h: 7, delai: '72 h', texteMax: 0, dims: '30 × 20 cm', desc: 'Motif organique ajouré, à poser ou accrocher. Superbe en or ou en blanc.', populaire: 38 },
+  { id: 'dessous-verre', nom: 'Dessous de verre ajourés (lot de 4)', cat: 'deco', prix: 2000, photo: 'photos/dessous-verre.jpg', g: 40, h: 2.5, delai: '48 h', texteMax: 0, dims: '10 cm de diamètre', desc: 'Quatre dessous de verre en rosace, légers et lavables.', populaire: 46 },
+  { id: 'organiseur', nom: 'Organiseur de bureau modulable', cat: 'bureau', prix: 10000, photo: 'photos/organiseur.jpg', images: ['photos/organiseur.jpg', 'photos/plateau-bureau.jpg'], g: 160, h: 8, delai: '72 h', texteMax: 0, dims: '32 × 12 cm', desc: 'Pots et bacs qui s’emboîtent pour ranger stylos, trombones et téléphone.', populaire: 56 },
+  { id: 'horloge', nom: 'Horloge de bureau', cat: 'bureau', prix: 3000, photo: 'photos/horloge.jpg', g: 80, h: 4.5, delai: '72 h', texteMax: 0, dims: '12 × 12 cm', desc: 'Horloge à poser, mécanisme silencieux inclus.', populaire: 34 },
+  { id: 'puzzle-papillon', nom: 'Puzzle papillon et chenille', cat: 'education', prix: 5000, photo: 'photos/puzzle-papillon.jpg', g: 90, h: 5, delai: '72 h', texteMax: 0, dims: '25 cm', desc: 'Grandes pièces colorées aux bords arrondis, pour les tout-petits.', populaire: 42, tailles: false },
+  { id: 'crane-dino', nom: 'Crâne de dinosaure décoratif', cat: 'deco', prix: 2500, photo: 'photos/deco-crane-dino.jpg', g: 120, h: 6, delai: '72 h', texteMax: 0, dims: '25 × 18 cm', desc: 'Un crâne de T-rex à poser sur une étagère. Une pièce qui fait sensation.', populaire: 66 },
+  { id: 'pot-stylos-fleuri', nom: 'Pot à stylos fleuri et papillon', cat: 'bureau', prix: 12000, photo: 'photos/deco-pot-stylos-fleuri.jpg', g: 110, h: 6, delai: '72 h', texteMax: 0, dims: '12 × 10 × 13 cm', desc: 'Stylos, bijoux et bloc-notes : un pot ajouré avec compartiments.', populaire: 62 },
+  { id: 'organiseur-rotatif', nom: 'Organiseur de bureau rotatif', cat: 'bureau', prix: 18000, photo: 'photos/deco-organiseur-rotatif.jpg', g: 180, h: 9, delai: '72 h', texteMax: 0, dims: '18 × 18 × 12 cm', desc: 'Un pot central et des compartiments qui tournent, pour tout garder à portée.', populaire: 58 },
+  { id: 'pot-ondule', nom: 'Pot à crayons ondulé', cat: 'bureau', prix: 4500, photo: 'photos/deco-pot-ondule.jpg', g: 90, h: 5, delai: '48 h', texteMax: 0, dims: '9 × 9 × 11 cm', desc: 'Un pot aux lignes ondulées pour crayons et stylos.', populaire: 50 },
+  { id: 'chat-bleu', nom: 'Chat géométrique bleu', cat: 'deco', prix: 2000, photo: 'photos/deco-chat-bleu.jpg', g: 40, h: 3, delai: '48 h', texteMax: 0, dims: '10 cm de haut', desc: 'Un chat facetté, imprimé en une seule pièce. Parfait sur un bureau ou une étagère.', populaire: 48 },
+  { id: 'arbre-mdf', nom: 'Arbre décoratif en MDF', cat: 'deco', prix: 2000, photo: 'photos/deco-arbre-mdf.jpg', g: 70, h: 3, delai: '72 h', texteMax: 0, dims: '20 × 30 cm', desc: 'Un arbre ajouré à poser sur une étagère.', populaire: 44 },
+  { id: 'cerf-ajoure', nom: 'Cerf ajouré (blanc ou noir)', cat: 'deco', prix: 10000, photo: 'photos/deco-cerf-ajoure.jpg', g: 140, h: 7, delai: '72 h', texteMax: 0, dims: '20 cm de haut', desc: 'Un cerf à la dentelle fine, en blanc ou en noir.', populaire: 60 },
+  { id: 'cerf-bougie', nom: 'Porte-bougie spirale cerf', cat: 'deco', prix: 2500, photo: 'photos/deco-cerf-bougie.webp', g: 110, h: 5, delai: '72 h', texteMax: 0, dims: '14 × 14 × 20 cm', desc: 'Un cerf en spirale qui entoure une bougie, en noir ou en blanc.', populaire: 56 },
+  { id: 'libellule', nom: 'Libellule articulée', cat: 'deco', prix: 2000, photo: 'photos/deco-libellule.jpg', g: 25, h: 1.5, delai: '24 h', texteMax: 0, dims: '12 cm', desc: 'Ailes et corps articulés, imprimés en une seule pièce.', populaire: 52 },
+  { id: 'kit-maths', nom: 'Kit maths tactile (chiffres, signes, Braille)', cat: 'education', prix: 33000, photo: 'real/braille.jpg', images: ['real/braille.jpg', 'real/chiffres.jpg', 'photos/formes-jaunes.jpg'], g: 200, h: 12, delai: '72 h', texteMax: 0, dims: 'Plus de 60 pièces', desc: 'Chiffres, signes, formes et alphabet Braille pour une classe inclusive. Déjà imprimé pour des écoles.', badge: 'Pour les écoles', populaire: 54, tailles: false },
+  { id: 'kit-complet', nom: 'Kit éducatif complet (Braille, lettrages, géométrie)', cat: 'education', prix: 79800, photo: 'real/braille.jpg', images: ['real/braille.jpg', 'real/chiffres.jpg', 'photos/formes-jaunes.jpg'], g: 200, h: 12, delai: '72 h', texteMax: 0, dims: 'Kit complet pour une classe', desc: 'Le kit complet pour une classe inclusive : alphabet et chiffres Braille, lettrages, signes et matériel de géométrie. Sur devis pour les écoles et les ONG.', badge: 'Pour les écoles', populaire: 50, tailles: false },
 ]
 
 export const arrondi = (x) => Math.round(x / 100) * 100
 
-export function prixUnitaire(p, opts = {}) {
+export function prixUnitaire(p, opts = {}, taux = TAUX) {
   if (p.prixFixe) return p.prixFixe
   const f = (TAILLES.find((t) => t.id === opts.taille) || TAILLES[1]).facteur
-  let h = p.h * f
-  if (opts.texte) h += 0.1
-  if (opts.logo) h += 0.2
-  return arrondi(TAUX.marge * (TAUX.parGramme * p.g * f + TAUX.parHeure * h))
+  // Prix validé : base = taille S (ou taille unique)
+  if (p.prix) return p.tailles === false ? p.prix : arrondiPrix((p.prix * f) / TAILLES[0].facteur)
+  // Produit sans prix validé (ajouté dans l'atelier) : devis depuis son poids et sa durée
+  return devis({ g: p.g * f, h: p.h * f, cat: p.cat, texte: !!opts.texte, logo: !!opts.logo }, taux).total
 }
 
 export const prixDepart = (p) => (p.prixFixe ? p.prixFixe : prixUnitaire(p, { taille: p.tailles === false ? 'M' : 'S' }))
@@ -145,7 +183,8 @@ export const FAQ = [
   { q: 'Dois-je créer un compte ?', r: 'Non. Vous parcourez le catalogue, enregistrez vos favoris, personnalisez et commandez sans compte. Après la commande, vous pouvez créer un compte en un clic pour retrouver vos commandes et vos favoris. Le suivi marche aussi avec votre code et votre téléphone.' },
   { q: 'Quelle matière utilisez-vous ?', r: 'Du PLA+, un plastique d’origine végétale, solide et agréable au toucher. Couches de 0,2 mm.' },
   { q: 'Livrez-vous en régions ?', r: 'Oui, partout au Sénégal par envoi groupé, pour 2 000 FCFA. À Dakar, la livraison coûte 1 000 FCFA dans tous les quartiers, et le retrait à l’atelier de Yeumbeul est gratuit.' },
-  { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le prix est alors une estimation que l’atelier confirme avant l’acompte.' },
+  { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le site analyse le fichier et calcule un devis : matière (30 FCFA le gramme), temps machine (500 FCFA l’heure), options incluses et marge de l’atelier. Ce prix est une estimation que l’atelier confirme avant l’acompte.' },
+  { q: 'Y a-t-il un minimum de commande ?', r: 'Oui, 2 500 FCFA par commande, hors livraison. Un porte-clés à 1 500 FCFA se commande donc avec un deuxième objet.' },
 ]
 
 /* ---------- Réglages de l'espace atelier ----------
@@ -156,7 +195,7 @@ export const ADMIN = { identifiant: 'atelier', motDePasse: 'jeemko2026' }
 export const STOCK_INITIAL = { ambre: 1850, noir: 2400, blanc: 1120, gris: 900, bleu: 650, orange: 420, rose: 300, vert: 180, rouge: 0 }
 export const TOUS_PRODUITS = PRODUITS.slice()
 const ORIGINE = {
-  taux: { ...TAUX }, limites: { ...LIMITES }, admin: { ...ADMIN },
+  taux: structuredClone(TAUX), limites: { ...LIMITES }, admin: { ...ADMIN },
   zones: ZONES.map((z) => ({ ...z })), couleurs: COULEURS.map((c) => ({ ...c })), produits: PRODUITS.map((p) => ({ ...p })),
 }
 export const origine = ORIGINE
@@ -172,7 +211,12 @@ export function stockDe(conf, id) {
 }
 // Applique les réglages en place : toutes les pages lisent les mêmes tableaux
 export function appliquerConfig(conf = {}) {
-  Object.assign(TAUX, ORIGINE.taux, conf.taux || {})
+  // Un conf.taux de l'ancienne formule (marge × 2, sans catégories) est ignoré
+  const t = conf.taux?.categories ? conf.taux : {}, o = structuredClone(ORIGINE.taux)
+  TAUX.parGramme = t.parGramme ?? o.parGramme
+  TAUX.parHeure = t.parHeure ?? o.parHeure
+  TAUX.options = { ...o.options, ...(t.options || {}) }
+  TAUX.categories = Object.fromEntries(Object.entries(o.categories).map(([k, v]) => [k, { ...v, ...(t.categories?.[k] || {}) }]))
   Object.assign(LIMITES, ORIGINE.limites, conf.limites || {})
   Object.assign(ADMIN, ORIGINE.admin, conf.admin || {})
   ZONES.splice(0, ZONES.length, ...(conf.zones || ORIGINE.zones).map((z) => ({ ...z })))

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, STATUTS, STATUTS_DETAIL, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
+import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, STATUTS, STATUTS_DETAIL, LIMITES, MINIMUM_COMMANDE, arrondi, fcfa, prixUnitaire, profil, devis } from './data.js'
 import { Icone, Visuel, TitrePage, Conteneur, Pastille, Fil, lienWhatsApp, IconeWhatsApp, TimelineCommande } from './ui.jsx'
 
 /* ---------- Visionneuse 3D légère (CSS 3D, glisser pour tourner) ---------- */
@@ -46,8 +46,8 @@ export function Visionneuse({ produit, couleur, texte, police, logo, angle, setA
   )
 }
 
-/* Estimation depuis un fichier .STL : volume → grammes → heures */
-export function analyserStl(buffer) {
+/* Estimation depuis un fichier .STL : volume → grammes → heures, avec le profil d'impression de la catégorie */
+export function analyserStl(buffer, cat) {
   const dv = new DataView(buffer)
   let vol = 0
   const tri = (a, b, c) => { vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 }
@@ -64,8 +64,9 @@ export function analyserStl(buffer) {
     for (let i = 0; i + 2 < pts.length; i += 3) tri(pts[i], pts[i + 1], pts[i + 2])
   }
   const cm3 = Math.abs(vol) / 1000
-  const g = Math.max(3, cm3 * 1.24 * 0.35) // densité PLA, remplissage moyen
-  const h = Math.max(0.3, g / 10)
+  const { remplissage, gParHeure } = profil(cat)
+  const g = Math.max(3, cm3 * 1.24 * remplissage) // densité PLA × remplissage du profil
+  const h = Math.max(0.3, g / gParHeure)
   return { cm3, g, h }
 }
 
@@ -85,7 +86,7 @@ export function Studio() {
   const [ajoute, setAjoute] = useState(false)
   useEffect(() => { setTexte(''); setLogo(null); setStl(null); setErreur(''); setAjoute(false) }, [p.id])
 
-  const unitaire = stl ? arrondi(TAUX.marge * (TAUX.parGramme * stl.g + TAUX.parHeure * stl.h)) : prixUnitaire(p, { taille, texte: !!texte, logo: !!logo })
+  const unitaire = stl ? devis({ g: stl.g, h: stl.h, cat: p.cat }).total : prixUnitaire(p, { taille, texte: !!texte, logo: !!logo })
   const total = unitaire * qte
 
   const lireLogo = (f) => {
@@ -100,7 +101,7 @@ export function Studio() {
     if (!f) return
     if (!/\.stl$/i.test(f.name)) return setErreur('Fichier refusé : seul le format .STL est accepté.')
     if (f.size > LIMITES.stlMo * 1024 * 1024) return setErreur('trop-lourd')
-    const r = new FileReader(); r.onload = () => { try { setStl({ nom: f.name, ...analyserStl(r.result) }) } catch { setErreur('Fichier illisible. Vérifiez l’export .STL.') } }; r.readAsArrayBuffer(f)
+    const r = new FileReader(); r.onload = () => { try { setStl({ nom: f.name, ...analyserStl(r.result, p.cat) }) } catch { setErreur('Fichier illisible. Vérifiez l’export .STL.') } }; r.readAsArrayBuffer(f)
   }
   const ajouter = () => {
     ajouterAuPanier({ id: p.id, couleur, texte, police, taille, relief, logo, qte, stl: stl ? { nom: stl.nom, g: stl.g, h: stl.h } : null, prix: unitaire })
@@ -227,7 +228,7 @@ export function Panier() {
       <div className="givre overflow-hidden rounded-[2rem] p-8 text-center md:p-12">
         <div className="mx-auto flex w-fit -space-x-6">{['pc-prenoms-3d', 'support-vague', 'vase-spirale'].map((f, k) => (<img key={f} src={`photos/${f}.jpg`} alt="" className={`h-24 w-24 rounded-3xl border-4 border-white object-cover shadow-verre md:h-28 md:w-28 ${k === 1 ? '-translate-y-3' : ''}`} />))}</div>
         <h2 className="mt-6 text-3xl font-extrabold md:text-4xl">Une création vous attend.</h2>
-        <p className="mx-auto mt-2 max-w-md text-gris">Découvrez les créations Jeemko Lab et personnalisez votre prochain objet. Porte-clés dès {fcfa(2000)}.</p>
+        <p className="mx-auto mt-2 max-w-md text-gris">Découvrez les créations Jeemko Lab et personnalisez votre prochain objet. Porte-clés dès {fcfa(1500)}.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2"><a href="#/catalogue" className="btn-primaire">Découvrir les créations</a><a href="#/studio/porte-cles" className="btn-contour">Personnaliser un objet</a></div>
       </div>
     </Conteneur>
@@ -267,7 +268,8 @@ export function Panier() {
             <div className="flex justify-between gap-3 font-extrabold"><span>Acompte aujourd'hui <span className="font-bold opacity-70">50 %</span></span><span className="whitespace-nowrap">{fcfa(arrondi(total / 2))}</span></div>
             <p className="mt-1 text-sm">Solde de {fcfa(total - arrondi(total / 2))} à la livraison. Fabrication lancée à réception de l'acompte.</p>
           </div>
-          <button type="button" onClick={() => aller('commande')} className="btn-primaire w-full text-base">Passer la commande <Icone nom="fleche" /></button>
+          {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). Ajoutez encore {fcfa(MINIMUM_COMMANDE - sous)}, par exemple un deuxième objet.</p>}
+          <button type="button" onClick={() => aller('commande')} disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Passer la commande <Icone nom="fleche" /></button>
           <div className="flex items-center gap-2 text-xs font-semibold text-gris"><Icone nom="bouclier" taille={16} /> Acompte par{Object.keys(MOYENS).map((id) => <LogoPaiement key={id} id={id} taille="h-7 w-7" />)}</div>
         </aside>
       </div>
@@ -389,7 +391,8 @@ export function Commande() {
               </fieldset>
             </>
           )}
-          <button type="submit" className="btn-primaire w-full text-base">Continuer vers le paiement <Icone nom="fleche" /></button>
+          {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). <a href="#/panier" className="font-bold underline">Compléter le panier</a></p>}
+          <button type="submit" disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Continuer vers le paiement <Icone nom="fleche" /></button>
         </form>
       ) : etape === 3 ? (
         <AttentePaiement mode={mode} acompte={acompte} tel={f.tel} encours={encours} reussi={reussi} confirmer={confirmerPaiement} changer={() => { setEtape(2); setEncours(false) }} />
