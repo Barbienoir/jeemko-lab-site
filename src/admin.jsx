@@ -6,7 +6,7 @@ import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.
 import { CarteAvis } from './avis.jsx'
 import {
   TOUS_PRODUITS, CATEGORIES, COULEURS, ZONES, TAUX, LIMITES, ADMIN, STATUTS, STATUTS_DETAIL,
-  fcfa, prixDepart, devis, stockDe, origine,
+  fcfa, prixDepart, devis, stockDe, origine, lienSuivi,
 } from './data.js'
 
 /* ======================================================================
@@ -77,7 +77,7 @@ function Vide({ children }) {
 }
 
 /* Changement de statut commun : déduit le filament au lancement de l'impression */
-const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Contrôle qualité en cours', 'Commande livrée']
+const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Commande prête', 'Commande livrée']
 function useActions() {
   const { setCommandes, majConfig, notifier, signaler, config } = useApp()
   const changerStatut = (c, s, extra = {}) => {
@@ -449,7 +449,7 @@ function DetailCommande({ c }) {
   const { changerStatut } = useActions()
   const [choix, setChoix] = useState(c.statut)
   const [note, setNote] = useState(c.note || '')
-  const message = `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[choix]}. ${STATUTS_DETAIL[choix]}`
+  const message = `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[choix]}. ${STATUTS_DETAIL[choix]}\nVotre suivi : ${lienSuivi(c.code)}`
   return (
     <>
       <a href="#/admin/commandes" className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> Retour aux commandes</a>
@@ -573,7 +573,7 @@ function Production() {
                           <select id={`imp-${c.code}`} value={c.imprimante || libre} onChange={(e) => choisirImprimante(c, +e.target.value)} className="champ !min-h-[38px] text-sm">{Array.from({ length: n }, (_, i) => <option key={i} value={i + 1}>{`Imprimante #${i + 1}${occupees.includes(i + 1) ? ' (occupée)' : ''}`}</option>)}</select></div>
                       )}
                       <button type="button" onClick={() => changerStatut(c, s + 1, s === 1 ? { imprimante: c.imprimante || libre, debut: new Date().toISOString() } : {})} className={`${s === 1 ? 'btn-primaire' : 'btn-contour'} mt-3 !min-h-[38px] w-full !px-3 text-sm`}>
-                        {['Valider le fichier', 'Lancer l’impression', 'Passer en contrôle', 'Marquer livrée'][s]}
+                        {['Valider le fichier', 'Lancer l’impression', 'Marquer prête', 'Marquer livrée'][s]}
                       </button>
                     </li>
                   )

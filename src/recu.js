@@ -2,7 +2,7 @@
    Le client le garde sur son téléphone ou l'imprime : il le montre au livreur ou à l'atelier
    au moment du retrait, et son QR code rouvre le suivi de la commande. */
 import QRCode from 'qrcode'
-import { STATUTS, TELEPHONE } from './data.js'
+import { STATUTS, TELEPHONE, lienSuivi } from './data.js'
 
 // Montants sans espace fine (les polices PDF standard ne l'ont pas)
 const montant = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[\s  ]/g, ' ')} FCFA`
@@ -12,7 +12,7 @@ const dateLongue = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'nu
 const telLisible = (t) => String(t).replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4')
 const heure = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-export const lienSuivi = (code) => `${location.origin}${location.pathname}#/suivi/${code}`
+export { lienSuivi }
 
 // Le logo SVG est converti en image pour le PDF ; sans lui, le nom s'écrit en texte
 function logoPng() {
@@ -111,12 +111,12 @@ export async function telechargerRecu(c) {
   if (qr) doc.addImage(qr, 'PNG', M + 5, y + 5, 40, 40)
   const x = M + 52
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...encre)
-  doc.text('Suivre ou récupérer votre commande', x, y + 10)
+  doc.text(retrait ? 'Votre QR code de retrait' : 'Suivre et recevoir votre commande', x, y + 10)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10)
   doc.text(doc.splitTextToSize(propre([
-    '1. Scannez ce QR code avec l’appareil photo : le suivi s’ouvre, sans compte ni code à saisir.',
-    '2. Ou, sur le site, « Suivre ma commande » : votre numéro de téléphone suffit.',
-    `3. ${retrait ? 'Au retrait à l’atelier' : 'À la livraison'}, montrez ce reçu (sur le téléphone ou imprimé).`,
+    `1. ${retrait ? 'À l’atelier, montrez ce QR code : nous le scannons et vous remettons votre commande. Rien à retenir.' : 'À la livraison, montrez ce QR code au livreur. Rien à retenir.'}`,
+    `2. Votre lien de suivi personnel vous a été envoyé par ${c.canal === 'sms' ? 'SMS' : 'WhatsApp'} : reçue, en fabrication, prête.`,
+    '3. Le même QR code, scanné avec l’appareil photo, ouvre aussi ce suivi.',
   ].join('\n')), L - M - x - 4), x, y + 18)
 
   // Pied

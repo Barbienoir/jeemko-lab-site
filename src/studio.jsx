@@ -169,7 +169,7 @@ export function Studio() {
         <Icone nom="ok" taille={20} className="mr-1 flex-none text-valide" />
       </div>
       <ol className="space-y-1.5 rounded-2xl bg-citron/60 p-3 text-[13px] font-semibold">
-        {['Choisir la couleur', 'Écrire le prénom', 'Ajouter un logo (facultatif)', 'Valider : coordonnées et paiement simulé', 'Recevoir le code et le QR de suivi'].map((t, i) => <li key={t} className="flex gap-2"><span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-encre text-[11px] text-ambre">{i + 1}</span>{t}</li>)}
+        {['Choisir la couleur', 'Écrire le prénom', 'Ajouter un logo (facultatif)', 'Valider : coordonnées et paiement simulé', 'Recevoir le reçu (QR code) et le lien de suivi'].map((t, i) => <li key={t} className="flex gap-2"><span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-encre text-[11px] text-ambre">{i + 1}</span>{t}</li>)}
       </ol>
       <a href="#/catalogue" className="inline-block text-sm font-bold text-olive underline underline-offset-4">Personnaliser un autre objet du catalogue</a>
     </div>,

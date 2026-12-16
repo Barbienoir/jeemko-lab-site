@@ -5,14 +5,15 @@ import { Studio } from './studio.jsx'
 import { Bienvenue, Contact, SurMesure } from './ecrans.jsx'
 import { PageAssistant, BoutonWhatsApp } from './assistant.jsx'
 import { Accueil, Catalogue, Fiche, Favoris, Realisations, Aide } from './pages1.jsx'
-import { Panier, Commande, Confirmation, Suivi, Pro } from './pages2.jsx'
+import { Panier, Commande, Confirmation, Pro } from './pages2.jsx'
+import { Suivi, SuiviPerso } from './suivi.jsx'
 import Admin from './admin.jsx'
 import { useApparitions } from './motion.js'
 import { ModaleCompte, Profil } from './compte.jsx'
 import { Conteneur } from './ui.jsx'
 import { Recherche, Categories, Connexion, DetailCommande } from './ecrans2.jsx'
 
-const PAGES = { accueil: Accueil, catalogue: Catalogue, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': SurMesure, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande }
+const PAGES = { accueil: Accueil, catalogue: Catalogue, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': SurMesure, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande }
 const PROTEGEES = [] // favoris et Studio 3D sont libres : le compte n'est proposé qu'après la commande
 
 // Favoris et Studio : compte demandé (popup), reconnexion automatique si un compte existe sur l'appareil

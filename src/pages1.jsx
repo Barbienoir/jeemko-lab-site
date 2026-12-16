@@ -132,7 +132,7 @@ export function Accueil() {
               {[
                 ['grille', 'Choisir', 'Parcourez le catalogue, ou partez de votre propre fichier 3D ou d’une photo.'],
                 ['cube', 'Personnaliser', 'Cliquez sur l’objet pour changer la couleur, le texte ou le logo. Vous voyez l’aperçu avant de payer.'],
-                ['camion', 'Commander et suivre', 'Acompte de 50 % par Wave, Orange Money ou carte, solde à la livraison. Reçu PDF téléchargeable, suivi avec votre numéro de téléphone.'],
+                ['camion', 'Commander et suivre', 'Acompte de 50 % par Wave, Orange Money ou carte, solde à la livraison. Reçu avec QR code, lien de suivi par SMS ou WhatsApp.'],
               ].map(([i, t, d], n) => (
                 <li key={t} className="carte flex gap-4 p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
                   <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-ambre shadow-lueur"><Icone nom={i} /></span>
@@ -162,7 +162,7 @@ export function Accueil() {
       {/* 7 · Garanties */}
       <Conteneur className="py-12">
         <ul className="carte grid gap-6 p-6 sm:grid-cols-2 md:p-8 lg:grid-cols-4">
-          {[['Qualité', 'Impression PLA+ contrôlée avant expédition.'], ['Matière PLA+', 'Plastique d’origine végétale, solide, finition soignée.'], ['Délais tenus', 'Affichés sur chaque objet, confirmés par l’atelier.'], ['Commande simple', 'Acompte mobile, reçu PDF, suivi par téléphone.']].map(([t, d]) => (
+          {[['Qualité', 'Impression PLA+ contrôlée avant expédition.'], ['Matière PLA+', 'Plastique d’origine végétale, solide, finition soignée.'], ['Délais tenus', 'Affichés sur chaque objet, confirmés par l’atelier.'], ['Commande simple', 'Acompte mobile, reçu avec QR code, suivi par lien.']].map(([t, d]) => (
             <li key={t} className="flex gap-3"><span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={18} /></span><span><b className="block">{t}</b><span className="text-[15px] text-gris">{d}</span></span></li>
           ))}
         </ul>
@@ -341,13 +341,13 @@ export function Fiche() {
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap xl:flex-nowrap">
             {p.forme ? <>
               <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
-              <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
+              <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
             </> : <>
-              <button type="button" onClick={() => commanderDirect({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} className="btn-primaire flex-1 whitespace-nowrap text-base">Commander <Icone nom="fleche" /></button>
+              <button type="button" onClick={() => commanderDirect({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })} className="btn-primaire flex-1 whitespace-nowrap text-base">Commander <Icone nom="fleche" /></button>
               <a href={lienWhatsApp(`Bonjour Jeemko Lab, je voudrais une variante de « ${p.nom} » (taille, couleur ou détail).`)} target="_blank" rel="noreferrer" className="btn-contour flex-1 whitespace-nowrap text-base"><IconeWhatsApp /> Demander une variante</a>
             </>}
             <div className="flex gap-3">
-              {!p.forme && <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'M', qte: 1 })} aria-label="Ajouter au panier" title="Ajouter au panier (pour commander plusieurs objets)" className="btn-contour flex-1 !px-3 sm:flex-none"><Icone nom="panier" /><span className="sm:sr-only">Ajouter au panier</span></button>}
+              {!p.forme && <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })} aria-label="Ajouter au panier" title="Ajouter au panier (pour commander plusieurs objets)" className="btn-contour flex-1 !px-3 sm:flex-none"><Icone nom="panier" /><span className="sm:sr-only">Ajouter au panier</span></button>}
               <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour btn-fav !px-3"><Icone nom="coeur" plein={fav} /></button>
             </div>
           </div>

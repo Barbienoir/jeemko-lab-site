@@ -85,14 +85,31 @@ export const ZONES = [
 // Zone connue, sinon Dakar (anciennes zones dk2, dk3 ou zone supprimée par l’atelier)
 export const zoneValide = (id) => (ZONES.some((z) => z.id === id) ? id : (ZONES[0] || {}).id)
 
-export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Contrôle qualité', 'Livrée']
+export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Prête', 'Livrée']
 export const STATUTS_DETAIL = [
   'Acompte reçu, votre commande est enregistrée.',
   "L'atelier a vérifié votre personnalisation ou votre fichier.",
   'Votre objet est en cours d’impression, couche par couche.',
-  'Nous vérifions finitions, solidité et lisibilité.',
+  'Contrôlée et emballée : prête à être livrée ou retirée à l’atelier.',
   'Livrée. Merci de votre confiance !',
 ]
+
+// Suivi côté client : 3 étapes simples (l'atelier garde le détail des 5 statuts)
+export const ETAPES_CLIENT = ['Reçue', 'En fabrication', 'Prête']
+export const etapeClient = (statut) => (statut <= 1 ? 0 : statut === 2 ? 1 : 2)
+
+// Lien de suivi personnel : un jeton propre à la commande, impossible à deviner à partir du numéro.
+// Prototype : jeton calculé dans le navigateur. En production, jeton aléatoire créé par le serveur.
+export function jetonSuivi(code) {
+  let h = 2166136261
+  for (const ch of `jeemko:${code}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789'
+  let j = ''
+  for (let i = 0; i < 7; i++) { j += a[h % a.length]; h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0 }
+  return j
+}
+export const cheminSuivi = (code) => `s/${jetonSuivi(code)}`
+export const lienSuivi = (code) => `${location.origin}${location.pathname}#/${cheminSuivi(code)}`
 
 // forme : sert au dessin de l'objet (visuel vectoriel)
 export const PRODUITS = [
