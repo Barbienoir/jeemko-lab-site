@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, TAILLES, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
+import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis } from './data.js'
 import { Icone, Visuel, Conteneur } from './ui.jsx'
 import { Visionneuse, analyserStl, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
@@ -107,7 +107,9 @@ export function Studio() {
 
   // Prix et chiffres affichés
   const f = (TAILLES.find((t) => t.id === taille) || TAILLES[1]).facteur
-  const unitaire = stl ? arrondi(TAUX.marge * (TAUX.parGramme * stl.g + TAUX.parHeure * stl.h)) : prixUnitaire(p, { taille: tailleOk ? taille : 'M', texte: !!texte, logo: !!logo })
+  // Fichier STL : devis détaillé (Matière + Temps machine + Options + Marge). Catalogue : prix validé.
+  const detail = stl ? devis({ g: stl.g, h: stl.h, cat: p.cat }) : null
+  const unitaire = detail ? detail.total : prixUnitaire(p, { taille: tailleOk ? taille : 'M', texte: !!texte, logo: !!logo })
   const total = unitaire * qte
   const grammes = stl ? stl.g : p.g * (tailleOk ? f : 1)
   const heures = stl ? stl.h : p.h * (tailleOk ? f : 1)
@@ -139,7 +141,7 @@ export function Studio() {
     try {
       const buf = await fichier.arrayBuffer()
       await new Promise((r) => setTimeout(r, 700)) // laisse voir l'analyse
-      const info = lireStl(buf); const est = analyserStl(buf)
+      const info = lireStl(buf); const est = analyserStl(buf, p.cat)
       setStl({ nom, ...info, g: est.g, h: est.h })
       setImp({ etat: 'ok', nom, taille })
     } catch (e) { setImp({ etat: 'illisible', nom, taille, detail: e.message }) }
@@ -167,7 +169,7 @@ export function Studio() {
         <Icone nom="ok" taille={20} className="mr-1 flex-none text-valide" />
       </div>
       <ol className="space-y-1.5 rounded-2xl bg-citron/60 p-3 text-[13px] font-semibold">
-        {['Choisir la couleur', 'Écrire le prénom', 'Ajouter un logo (facultatif)', 'Valider : coordonnées et paiement simulé', 'Recevoir le code et le QR de suivi'].map((t, i) => <li key={t} className="flex gap-2"><span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-encre text-[11px] text-ambre">{i + 1}</span>{t}</li>)}
+        {['Choisir la couleur', 'Écrire le prénom', 'Ajouter un logo (facultatif)', 'Valider : coordonnées et paiement simulé', 'Recevoir le reçu (QR code) et le lien de suivi'].map((t, i) => <li key={t} className="flex gap-2"><span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-encre text-[11px] text-ambre">{i + 1}</span>{t}</li>)}
       </ol>
       <a href="#/catalogue" className="inline-block text-sm font-bold text-olive underline underline-offset-4">Personnaliser un autre objet du catalogue</a>
     </div>,
@@ -288,6 +290,15 @@ export function Studio() {
             <p className="text-xs font-semibold text-gris">{estimatif ? 'Prix estimatif · confirmé par l’atelier' : 'Prix'}</p>
             <p key={total} className="valeur-maj text-3xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
             <p className="text-sm text-gris">Acompte {fcfa(total / 2)} · fabriqué en {p.delai}</p>
+            {detail && (
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer font-bold text-olive">Détail du devis (1 pièce)</summary>
+                <dl className="mt-2 space-y-1">
+                  {[['Matière (' + Math.round(grammes) + ' g)', detail.matiere], ['Temps machine (' + duree + ')', detail.machine], ['Options (incluses)', detail.options], ['Marge atelier', detail.marge]].map(([k, v]) => (<div key={k} className="flex justify-between gap-3"><dt className="text-gris">{k}</dt><dd className="font-bold">{fcfa(v)}</dd></div>))}
+                </dl>
+                <p className="mt-1 text-xs text-gris">Estimation arrondie au 500 FCFA supérieur, confirmée par l’atelier avant l’acompte.</p>
+              </details>
+            )}
           </div>
           <button type="button" onClick={valider} disabled={bloque} className="btn-primaire mt-4 w-full flex-col !gap-0 py-2 text-[15px] uppercase leading-tight">Valider et commander<span className="text-sm normal-case">{fcfa(total)}</span></button>
           <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour mt-2 w-full text-sm">Ajouter au panier et continuer</button>

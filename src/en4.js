@@ -221,7 +221,7 @@ export default {
   'Prix, zones et limites': 'Prices, zones and limits',
   'Les changements s’appliquent à tout le site dès l’enregistrement.': 'Changes apply to the whole site as soon as they are saved.',
   'Calcul des prix': 'Price calculation',
-  'Prix = marge × (matière × grammes + machine × heures), arrondi à 100 FCFA.': 'Price = margin × (material × grams + machine × hours), rounded to 100 FCFA.',
+  'Devis d’un fichier STL : Prix = Matière + Temps machine + Options + Marge, arrondi au 500 FCFA supérieur. La marge est la part du prix de vente gardée par l’atelier, selon la catégorie. Les produits du catalogue ont leur prix validé.': 'Quote for an STL file: Price = Material + Machine time + Options + Margin, rounded up to the next 500 FCFA. The margin is the share of the selling price kept by the workshop, depending on the category. Catalogue products have a validated price.',
   'Matière (F/g)': 'Material (F/g)',
   'Machine (F/h)': 'Machine (F/h)',
   'Marge (×)': 'Margin (×)',

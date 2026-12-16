@@ -6,7 +6,7 @@ import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.
 import { CarteAvis } from './avis.jsx'
 import {
   TOUS_PRODUITS, CATEGORIES, COULEURS, ZONES, TAUX, LIMITES, ADMIN, STATUTS, STATUTS_DETAIL,
-  fcfa, prixDepart, stockDe, origine,
+  fcfa, prixDepart, devis, stockDe, origine, lienSuivi,
 } from './data.js'
 
 /* ======================================================================
@@ -77,7 +77,7 @@ function Vide({ children }) {
 }
 
 /* Changement de statut commun : déduit le filament au lancement de l'impression */
-const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Contrôle qualité en cours', 'Commande livrée']
+const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Commande prête', 'Commande livrée']
 function useActions() {
   const { setCommandes, majConfig, notifier, signaler, config } = useApp()
   const changerStatut = (c, s, extra = {}) => {
@@ -449,7 +449,7 @@ function DetailCommande({ c }) {
   const { changerStatut } = useActions()
   const [choix, setChoix] = useState(c.statut)
   const [note, setNote] = useState(c.note || '')
-  const message = `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[choix]}. ${STATUTS_DETAIL[choix]}`
+  const message = `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[choix]}. ${STATUTS_DETAIL[choix]}\nVotre suivi : ${lienSuivi(c.code)}`
   return (
     <>
       <a href="#/admin/commandes" className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> Retour aux commandes</a>
@@ -573,7 +573,7 @@ function Production() {
                           <select id={`imp-${c.code}`} value={c.imprimante || libre} onChange={(e) => choisirImprimante(c, +e.target.value)} className="champ !min-h-[38px] text-sm">{Array.from({ length: n }, (_, i) => <option key={i} value={i + 1}>{`Imprimante #${i + 1}${occupees.includes(i + 1) ? ' (occupée)' : ''}`}</option>)}</select></div>
                       )}
                       <button type="button" onClick={() => changerStatut(c, s + 1, s === 1 ? { imprimante: c.imprimante || libre, debut: new Date().toISOString() } : {})} className={`${s === 1 ? 'btn-primaire' : 'btn-contour'} mt-3 !min-h-[38px] w-full !px-3 text-sm`}>
-                        {['Valider le fichier', 'Lancer l’impression', 'Passer en contrôle', 'Marquer livrée'][s]}
+                        {['Valider le fichier', 'Lancer l’impression', 'Marquer prête', 'Marquer livrée'][s]}
                       </button>
                     </li>
                   )
@@ -732,14 +732,17 @@ function EditionProduit({ p, setP, enregistrer, fermer, reinitialiser }) {
           <legend className="px-1 text-sm font-extrabold">Prix</legend>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => ch('prixFixe', fixe ? 0 : prixDepart(p))} aria-pressed={fixe} className={`puce ${fixe ? 'puce-on' : ''}`}>Prix fixe</button>
-            <button type="button" onClick={() => ch('prixFixe', 0)} aria-pressed={!fixe} className={`puce ${!fixe ? 'puce-on' : ''}`}>Calculé (matière + temps)</button>
+            <button type="button" onClick={() => ch('prixFixe', 0)} aria-pressed={!fixe} className={`puce ${!fixe ? 'puce-on' : ''}`}>Selon la taille</button>
           </div>
           {fixe
             ? <div className="mt-3 max-w-xs"><label htmlFor="e-prix" className="etiquette">Prix (FCFA)</label><input id="e-prix" type="number" min="0" step="100" value={p.prixFixe} onChange={(e) => ch('prixFixe', +e.target.value)} className="champ" /></div>
-            : <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            : <div className="mt-3 grid gap-3 sm:grid-cols-4">
+              <div><label htmlFor="e-pv" className="etiquette">Prix taille S (FCFA)</label><input id="e-pv" type="number" min="0" step="500" value={p.prix || 0} onChange={(e) => ch('prix', +e.target.value)} className="champ" /></div>
               <div><label htmlFor="e-g" className="etiquette">Matière (g)</label><input id="e-g" type="number" min="1" value={p.g} onChange={(e) => ch('g', +e.target.value)} className="champ" /></div>
               <div><label htmlFor="e-h" className="etiquette">Impression (h)</label><input id="e-h" type="number" min="0.1" step="0.1" value={p.h} onChange={(e) => ch('h', +e.target.value)} className="champ" /></div>
-              <div className="rounded-xl bg-citron/70 p-3"><p className="text-xs font-bold text-olive">Prix de base</p><p className="text-lg font-extrabold">{fcfa(prixDepart({ ...p, prixFixe: 0 }))}</p></div>
+              {(() => { const base = prixDepart({ ...p, prixFixe: 0 }); const cout = (TAUX.parGramme * p.g + TAUX.parHeure * p.h) * 0.7; const m = base ? Math.round(((base - cout) / base) * 100) : 0; return (
+                <div className="rounded-xl bg-citron/70 p-3"><p className="text-xs font-bold text-olive">Prix de base · marge</p><p className="text-lg font-extrabold">{fcfa(base)} · <span className={m < 66 ? 'text-alerte' : 'text-valide'}>{m} %</span></p></div>) })()}
+              <p className="text-xs text-gris sm:col-span-4">Prix à 0 : calculé depuis le poids et la durée (Matière + Temps machine + Marge de la catégorie). Poids et durée : valeurs du logiciel de tranchage.</p>
             </div>}
         </fieldset>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -884,16 +887,16 @@ function AvisClients() {
 /* ---------------------------------------------------------------- Réglages */
 function Reglages() {
   const { config, majConfig, notifier } = useApp()
-  const [taux, setTaux] = useState({ ...TAUX })
+  const [taux, setTaux] = useState(structuredClone(TAUX))
   const [zones, setZones] = useState(ZONES.map((z) => ({ ...z })))
   const [lim, setLim] = useState({ ...LIMITES })
   const [acces, setAcces] = useState({ ...ADMIN })
   const [raz, setRaz] = useState(false)
-  const exemples = ['support-tel', 'arche', 'vase-spirale', 'organiseur'].map((id) => TOUS_PRODUITS.find((p) => p.id === id)).filter(Boolean)
-  const prixAvec = (p, t) => (p.prixFixe ? p.prixFixe : Math.round((t.marge * (t.parGramme * p.g * 0.7 + t.parHeure * p.h * 0.7)) / 100) * 100)
+  // Champs du formulaire (texte) → nombres
+  const nombres = (t) => ({ parGramme: +t.parGramme, parHeure: +t.parHeure, options: { texte: +t.options.texte, logo: +t.options.logo }, categories: Object.fromEntries(Object.entries(t.categories).map(([k, v]) => [k, { marge: +v.marge, remplissage: +v.remplissage, gParHeure: +v.gParHeure || 1 }])) })
   const enregistrer = (e) => {
     e.preventDefault()
-    majConfig((c) => ({ ...c, taux: { parGramme: +taux.parGramme, parHeure: +taux.parHeure, marge: +taux.marge }, zones: zones.filter((z) => z.nom.trim()).map((z) => ({ ...z, frais: +z.frais || 0 })), limites: { ...lim, logoMo: +lim.logoMo, stlMo: +lim.stlMo, objectifPilote: +lim.objectifPilote, seuilBas: +lim.seuilBas, imprimantes: +lim.imprimantes || 1, bobine: +lim.bobine }, admin: acces.motDePasse.length >= 6 ? acces : c.admin }))
+    majConfig((c) => ({ ...c, taux: nombres(taux), zones: zones.filter((z) => z.nom.trim()).map((z) => ({ ...z, frais: +z.frais || 0 })), limites: { ...lim, logoMo: +lim.logoMo, stlMo: +lim.stlMo, objectifPilote: +lim.objectifPilote, seuilBas: +lim.seuilBas, imprimantes: +lim.imprimantes || 1, bobine: +lim.bobine }, admin: acces.motDePasse.length >= 6 ? acces : c.admin }))
     notifier('Réglages enregistrés')
   }
   const Champ = ({ id, label, children, aide }) => (<div><label htmlFor={id} className="etiquette">{label}</label>{children}{aide && <p className="mt-1 text-xs text-gris">{aide}</p>}</div>)
@@ -905,16 +908,31 @@ function Reglages() {
       <div className="grid gap-5 xl:grid-cols-2">
         <section className="carte p-5 sm:p-6">
           <h2 className="text-xl font-extrabold">Calcul des prix</h2>
-          <p className="mt-1 text-sm text-gris">Prix = marge × (matière × grammes + machine × heures), arrondi à 100 FCFA.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <p className="mt-1 text-sm text-gris">Devis d’un fichier STL : Prix = Matière + Temps machine + Options + Marge, arrondi au 500 FCFA supérieur. La marge est la part du prix de vente gardée par l’atelier, selon la catégorie. Les produits du catalogue ont leur prix validé.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {Champ({ id: 'r-g', label: 'Matière (F/g)', children: <input id="r-g" type="number" min="1" value={taux.parGramme} onChange={(e) => setTaux({ ...taux, parGramme: e.target.value })} className="champ" /> })}
-            {Champ({ id: 'r-h', label: 'Machine (F/h)', children: <input id="r-h" type="number" min="0" step="10" value={taux.parHeure} onChange={(e) => setTaux({ ...taux, parHeure: e.target.value })} className="champ" /> })}
-            {Champ({ id: 'r-m', label: 'Marge (×)', children: <input id="r-m" type="number" min="1" step="0.1" value={taux.marge} onChange={(e) => setTaux({ ...taux, marge: e.target.value })} className="champ" /> })}
+            {Champ({ id: 'r-h', label: 'Temps machine (F/h)', children: <input id="r-h" type="number" min="0" step="10" value={taux.parHeure} onChange={(e) => setTaux({ ...taux, parHeure: e.target.value })} className="champ" /> })}
+            {Champ({ id: 'r-ot', label: 'Option texte ou prénom (F, 0 = inclus)', children: <input id="r-ot" type="number" min="0" step="10" value={taux.options.texte} onChange={(e) => setTaux({ ...taux, options: { ...taux.options, texte: e.target.value } })} className="champ" /> })}
+            {Champ({ id: 'r-ol', label: 'Option logo (F, 0 = inclus)', children: <input id="r-ol" type="number" min="0" step="10" value={taux.options.logo} onChange={(e) => setTaux({ ...taux, options: { ...taux.options, logo: e.target.value } })} className="champ" /> })}
+          </div>
+          <h3 className="mt-5 text-sm font-extrabold">Profil d’impression et marge par catégorie</h3>
+          <p className="mt-1 text-xs text-gris">Remplissage et vitesse servent à estimer un fichier STL client ; reprenez les réglages de votre logiciel de tranchage. Les produits du catalogue utilisent leur poids et leur durée tranchés.</p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wider text-gris"><tr><th className="py-2 font-bold">Catégorie</th><th className="py-2 font-bold">Marge (% du prix)</th><th className="py-2 font-bold">Remplissage (%)</th><th className="py-2 font-bold">Vitesse (g/h)</th></tr></thead>
+              <tbody>{CATEGORIES.filter((c) => taux.categories[c.id]).map((c) => { const v = taux.categories[c.id]; const maj = (k, x) => setTaux({ ...taux, categories: { ...taux.categories, [c.id]: { ...v, [k]: x } } }); return (
+                <tr key={c.id} className="border-t border-pierre">
+                  <td className="py-2 pr-2">{c.nom}</td>
+                  <td className="py-1 pr-2"><label className="sr-only" htmlFor={`m-${c.id}`}>Marge {c.nom}</label><input id={`m-${c.id}`} type="number" min="0" max="95" step="1" value={Math.round(v.marge * 100)} onChange={(e) => maj('marge', e.target.value / 100)} className="champ !min-h-[38px] w-24 text-sm" /></td>
+                  <td className="py-1 pr-2"><label className="sr-only" htmlFor={`r-${c.id}`}>Remplissage {c.nom}</label><input id={`r-${c.id}`} type="number" min="5" max="100" step="5" value={Math.round(v.remplissage * 100)} onChange={(e) => maj('remplissage', e.target.value / 100)} className="champ !min-h-[38px] w-24 text-sm" /></td>
+                  <td className="py-1"><label className="sr-only" htmlFor={`v-${c.id}`}>Vitesse {c.nom}</label><input id={`v-${c.id}`} type="number" min="1" step="1" value={v.gParHeure} onChange={(e) => maj('gParHeure', e.target.value)} className="champ !min-h-[38px] w-24 text-sm" /></td>
+                </tr>) })}</tbody>
+            </table>
           </div>
           <table className="mt-4 w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-gris"><tr><th className="py-2 font-bold">Aperçu (taille S)</th><th className="py-2 text-right font-bold">Actuel</th><th className="py-2 text-right font-bold">Nouveau</th></tr></thead>
-            <tbody>{exemples.map((p) => { const a = prixAvec(p, TAUX), n = prixAvec(p, { parGramme: +taux.parGramme, parHeure: +taux.parHeure, marge: +taux.marge }); return (
-              <tr key={p.id} className="border-t border-pierre"><td className="py-2">{p.nom}</td><td className="py-2 text-right">{fcfa(a)}</td><td className={`py-2 text-right font-extrabold ${n > a ? 'text-alerte' : n < a ? 'text-valide' : ''}`}>{fcfa(n)}</td></tr>) })}</tbody>
+            <thead className="text-xs uppercase tracking-wider text-gris"><tr><th className="py-2 font-bold">Aperçu devis STL (supports)</th><th className="py-2 text-right font-bold">Actuel</th><th className="py-2 text-right font-bold">Nouveau</th></tr></thead>
+            <tbody>{[20, 50, 120].map((g) => { const t = nombres(taux), h0 = g / (TAUX.categories.supports?.gParHeure || 10), h1 = g / (t.categories.supports?.gParHeure || 10); const a = devis({ g, h: h0, cat: 'supports' }).total, n = devis({ g, h: h1, cat: 'supports' }, t).total; return (
+              <tr key={g} className="border-t border-pierre"><td className="py-2">Fichier de {g} g</td><td className="py-2 text-right">{fcfa(a)}</td><td className={`py-2 text-right font-extrabold ${n > a ? 'text-alerte' : n < a ? 'text-valide' : ''}`}>{fcfa(n)}</td></tr>) })}</tbody>
           </table>
         </section>
 

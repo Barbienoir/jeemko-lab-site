@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from './store.jsx'
+import { cheminSuivi } from './data.js'
 
 /* ======================================================================
    Notifications : cloche, compteur et panneau, côté client et côté atelier.
@@ -132,7 +133,7 @@ export function ClocheClient() {
   const fermer = () => setOuvert(false)
   const ouvrir = (a) => {
     marquerLues([a.id])
-    if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : `suivi/${a.code}`) }
+    if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a.code)) }
   }
   return (
     <>

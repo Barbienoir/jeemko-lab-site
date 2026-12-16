@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import QRCode from 'qrcode'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, STATUTS, STATUTS_DETAIL, TAUX, LIMITES, arrondi, fcfa, prixUnitaire } from './data.js'
-import { Icone, Visuel, TitrePage, Conteneur, Pastille, Fil, lienWhatsApp, IconeWhatsApp, TimelineCommande } from './ui.jsx'
+import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, LIMITES, MINIMUM_COMMANDE, arrondi, fcfa, prixUnitaire, profil, devis } from './data.js'
+import { BoutonRecu, QrSuivi, LienSuivi, estRetrait } from './suivi.jsx'
+import { Icone, Visuel, TitrePage, Conteneur, Pastille, IconeWhatsApp, TimelineCommande } from './ui.jsx'
 
 /* ---------- Visionneuse 3D légère (CSS 3D, glisser pour tourner) ---------- */
 export function Visionneuse({ produit, couleur, texte, police, logo, angle, setAngle }) {
@@ -46,8 +45,8 @@ export function Visionneuse({ produit, couleur, texte, police, logo, angle, setA
   )
 }
 
-/* Estimation depuis un fichier .STL : volume → grammes → heures */
-export function analyserStl(buffer) {
+/* Estimation depuis un fichier .STL : volume → grammes → heures, avec le profil d'impression de la catégorie */
+export function analyserStl(buffer, cat) {
   const dv = new DataView(buffer)
   let vol = 0
   const tri = (a, b, c) => { vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 }
@@ -64,8 +63,9 @@ export function analyserStl(buffer) {
     for (let i = 0; i + 2 < pts.length; i += 3) tri(pts[i], pts[i + 1], pts[i + 2])
   }
   const cm3 = Math.abs(vol) / 1000
-  const g = Math.max(3, cm3 * 1.24 * 0.35) // densité PLA, remplissage moyen
-  const h = Math.max(0.3, g / 10)
+  const { remplissage, gParHeure } = profil(cat)
+  const g = Math.max(3, cm3 * 1.24 * remplissage) // densité PLA × remplissage du profil
+  const h = Math.max(0.3, g / gParHeure)
   return { cm3, g, h }
 }
 
@@ -85,7 +85,7 @@ export function Studio() {
   const [ajoute, setAjoute] = useState(false)
   useEffect(() => { setTexte(''); setLogo(null); setStl(null); setErreur(''); setAjoute(false) }, [p.id])
 
-  const unitaire = stl ? arrondi(TAUX.marge * (TAUX.parGramme * stl.g + TAUX.parHeure * stl.h)) : prixUnitaire(p, { taille, texte: !!texte, logo: !!logo })
+  const unitaire = stl ? devis({ g: stl.g, h: stl.h, cat: p.cat }).total : prixUnitaire(p, { taille, texte: !!texte, logo: !!logo })
   const total = unitaire * qte
 
   const lireLogo = (f) => {
@@ -100,7 +100,7 @@ export function Studio() {
     if (!f) return
     if (!/\.stl$/i.test(f.name)) return setErreur('Fichier refusé : seul le format .STL est accepté.')
     if (f.size > LIMITES.stlMo * 1024 * 1024) return setErreur('trop-lourd')
-    const r = new FileReader(); r.onload = () => { try { setStl({ nom: f.name, ...analyserStl(r.result) }) } catch { setErreur('Fichier illisible. Vérifiez l’export .STL.') } }; r.readAsArrayBuffer(f)
+    const r = new FileReader(); r.onload = () => { try { setStl({ nom: f.name, ...analyserStl(r.result, p.cat) }) } catch { setErreur('Fichier illisible. Vérifiez l’export .STL.') } }; r.readAsArrayBuffer(f)
   }
   const ajouter = () => {
     ajouterAuPanier({ id: p.id, couleur, texte, police, taille, relief, logo, qte, stl: stl ? { nom: stl.nom, g: stl.g, h: stl.h } : null, prix: unitaire })
@@ -227,7 +227,7 @@ export function Panier() {
       <div className="givre overflow-hidden rounded-[2rem] p-8 text-center md:p-12">
         <div className="mx-auto flex w-fit -space-x-6">{['pc-prenoms-3d', 'support-vague', 'vase-spirale'].map((f, k) => (<img key={f} src={`photos/${f}.jpg`} alt="" className={`h-24 w-24 rounded-3xl border-4 border-white object-cover shadow-verre md:h-28 md:w-28 ${k === 1 ? '-translate-y-3' : ''}`} />))}</div>
         <h2 className="mt-6 text-3xl font-extrabold md:text-4xl">Une création vous attend.</h2>
-        <p className="mx-auto mt-2 max-w-md text-gris">Découvrez les créations Jeemko Lab et personnalisez votre prochain objet. Porte-clés dès {fcfa(2000)}.</p>
+        <p className="mx-auto mt-2 max-w-md text-gris">Découvrez les créations Jeemko Lab et personnalisez votre prochain objet. Porte-clés dès {fcfa(1500)}.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2"><a href="#/catalogue" className="btn-primaire">Découvrir les créations</a><a href="#/studio/porte-cles" className="btn-contour">Personnaliser un objet</a></div>
       </div>
     </Conteneur>
@@ -267,7 +267,8 @@ export function Panier() {
             <div className="flex justify-between gap-3 font-extrabold"><span>Acompte aujourd'hui <span className="font-bold opacity-70">50 %</span></span><span className="whitespace-nowrap">{fcfa(arrondi(total / 2))}</span></div>
             <p className="mt-1 text-sm">Solde de {fcfa(total - arrondi(total / 2))} à la livraison. Fabrication lancée à réception de l'acompte.</p>
           </div>
-          <button type="button" onClick={() => aller('commande')} className="btn-primaire w-full text-base">Passer la commande <Icone nom="fleche" /></button>
+          {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). Ajoutez encore {fcfa(MINIMUM_COMMANDE - sous)}, par exemple un deuxième objet.</p>}
+          <button type="button" onClick={() => aller('commande')} disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Passer la commande <Icone nom="fleche" /></button>
           <div className="flex items-center gap-2 text-xs font-semibold text-gris"><Icone nom="bouclier" taille={16} /> Acompte par{Object.keys(MOYENS).map((id) => <LogoPaiement key={id} id={id} taille="h-7 w-7" />)}</div>
         </aside>
       </div>
@@ -277,7 +278,10 @@ export function Panier() {
 
 /* ---------- Commande : livraison puis acompte ---------- */
 export function Commande() {
-  const { panier, setPanier, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
+  const { panier: lePanier, setPanier, achatDirect, setAchatDirect, route, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
+  // « Commander » depuis la fiche produit : seul cet objet est commandé, le panier n'est pas touché
+  const direct = route.query.get('direct') === '1' && !!achatDirect?.length
+  const panier = direct ? achatDirect : lePanier
   const [etape, setEtape] = useState(1)
   const [zone, setZone] = useState(() => zoneValide(utilisateur?.zone || localStorage.getItem('jeemko.zone') || (utilisateur && utilisateur.region !== 'Dakar' ? 'reg' : 'dk1')))
   const [f, setF] = useState({ nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', adresse: [utilisateur?.quartier, utilisateur?.repere].filter(Boolean).join(', ') })
@@ -291,6 +295,7 @@ export function Commande() {
   const adresseConnue = !!(utilisateur && (utilisateur.quartier || utilisateur.zone === 'atelier'))
   const [edition, setEdition] = useState(false)
   const [garder, setGarder] = useState(true)
+  const [canal, setCanal] = useState(() => localStorage.getItem('jeemko.canal') || 'whatsapp') // lien de suivi par WhatsApp ou SMS
   const [mode, setMode] = useState(MOYENS[utilisateur?.paiement] ? utilisateur.paiement : 'wave')
   const [echec, setEchec] = useState(false)
   const [simulerEchec, setSimulerEchec] = useState(false)
@@ -301,6 +306,7 @@ export function Commande() {
   const fraisZ = zoneChoisie.frais
   const total = sous + fraisZ
   const acompte = arrondi(total / 2)
+  const majQte = (qte) => setAchatDirect((l) => l.map((x) => ({ ...x, qte: Math.max(1, qte) })))
   if (!panier.length) return <Conteneur className="py-10"><p className="text-lg">Votre panier est vide. <a href="#/catalogue" className="font-bold underline">Voir le catalogue</a></p></Conteneur>
   const valider = (e) => {
     e.preventDefault()
@@ -328,7 +334,8 @@ export function Commande() {
     const max = Math.max(1041, ...commandes.map((c) => +c.code.split('-')[1]))
     const code = `JKL-${max + 1}`
     const lignes = panier.map((l) => { const p = PRODUITS.find((x) => x.id === l.id); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, details: `${l.police || ''} ${l.relief || ''} ${l.taille || ''}`.trim(), g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h } })
-    setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, statut: 0, date: new Date().toISOString() }, ...c])
+    setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, canal, statut: 0, date: new Date().toISOString() }, ...c])
+    try { localStorage.setItem('jeemko.canal', canal) } catch { /* rien */ }
     const nom = f.nom.trim(), moyen = MOYENS[mode].nom
     signaler(
       { pour: 'client', tel: f.tel, type: 'paiement', titre: 'Acompte reçu', texte: `Commande ${code} confirmée : ${fcfa(acompte)} payés via ${moyen}.`, code },
@@ -336,13 +343,24 @@ export function Commande() {
       { pour: 'atelier', type: 'commande', titre: lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${code} · ${nom} · ${fcfa(total)}`, lien: `admin/commandes?code=${code}` },
     )
     retenirTel(f.tel)
-    setPanier([])
+    if (direct) setAchatDirect(null)
+    else setPanier([])
     aller(`confirmation/${code}`)
   }
   return (
     <Conteneur className="max-w-3xl py-8">
       <TitrePage surtitre="Commande" titre={etape === 1 ? 'Où livrer votre création ?' : etape === 2 ? (echec ? 'Le paiement a échoué' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : `Payer avec ${MOYENS[mode].nom}`} />
-      <TimelineCommande etape={reussi ? 4 : etape} />
+      <TimelineCommande etape={reussi ? 4 : etape} direct={direct} />
+      {direct && etape < 3 && (() => {
+        const l = panier[0], p = PRODUITS.find((x) => x.id === l.id)
+        return (
+          <section aria-label="Votre objet" className="carte mb-5 flex items-center gap-4 p-3">
+            <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-gradient-to-br from-white to-glace/70 p-1"><Visuel produit={p} couleur={l.couleur} className="h-full w-full" /></div>
+            <div className="min-w-0 flex-1"><b className="block truncate">{p.nom}</b><span className="text-sm text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom} · {fcfa(prixLigne(l))}{fraisZ ? ` + livraison ${fcfa(fraisZ)}` : ''}</span></div>
+            {etape === 1 ? <Compteur v={l.qte} set={majQte} /> : <b className="whitespace-nowrap">× {l.qte}</b>}
+          </section>
+        )
+      })()}
       {etape === 1 ? (
         <form onSubmit={valider} noValidate className="space-y-5">
           {adresseConnue && !edition ? (
@@ -389,7 +407,18 @@ export function Commande() {
               </fieldset>
             </>
           )}
-          <button type="submit" className="btn-primaire w-full text-base">Continuer vers le paiement <Icone nom="fleche" /></button>
+          <fieldset className="carte min-w-0 p-4 md:p-5">
+            <legend className="sr-only">Lien de suivi</legend>
+            <p className="flex items-center gap-2 font-extrabold"><span className="grid h-7 w-7 place-items-center rounded-full bg-ambre text-sm">{adresseConnue && !edition ? 1 : 3}</span>Recevoir mon lien de suivi par</p>
+            <p className="mb-3 mt-1 text-sm text-gris">Un lien personnel pour suivre votre commande : reçue, en fabrication, prête. Rien à retenir.</p>
+            <div className="grid grid-cols-2 gap-2">{[['whatsapp', 'WhatsApp'], ['sms', 'SMS']].map(([v, t]) => (
+              <label key={v} className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border bg-white/70 px-3.5 transition ${canal === v ? 'border-2 border-encre shadow-verre' : 'border-white/90 hover:bg-white'}`}>
+                <input type="radio" name="canal" value={v} checked={canal === v} onChange={() => setCanal(v)} className="h-5 w-5 flex-none accent-encre" />
+                {v === 'whatsapp' ? <IconeWhatsApp /> : <Icone nom="bulle" taille={20} />}<b>{t}</b>
+              </label>))}</div>
+          </fieldset>
+          {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). {direct ? <button type="button" onClick={() => majQte(panier[0].qte + 1)} className="font-bold underline">Ajouter un exemplaire</button> : <a href="#/panier" className="font-bold underline">Compléter le panier</a>}</p>}
+          <button type="submit" disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Continuer vers le paiement <Icone nom="fleche" /></button>
         </form>
       ) : etape === 3 ? (
         <AttentePaiement mode={mode} acompte={acompte} tel={f.tel} encours={encours} reussi={reussi} confirmer={confirmerPaiement} changer={() => { setEtape(2); setEncours(false) }} />
@@ -437,7 +466,7 @@ function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, chang
     <div role="status" className="givre rounded-[2rem] p-8 text-center">
       <span className="apparait-doux mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
       <p className="mt-4 text-2xl font-extrabold">Acompte de {fcfa(acompte)} reçu</p>
-      <p className="mt-1 text-gris">Paiement {MOYENS[mode].nom} confirmé. Préparation de votre code de suivi…</p>
+      <p className="mt-1 text-gris">Paiement {MOYENS[mode].nom} confirmé. Préparation de votre reçu…</p>
     </div>
   )
   const etapes = carte
@@ -468,175 +497,48 @@ function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, chang
 }
 
 export function Confirmation() {
-  const { route, commandes, notifier, utilisateur, setModaleCompte } = useApp()
+  const { route, commandes, utilisateur, setModaleCompte } = useApp()
   const c = commandes.find((x) => x.code === route.id)
   if (!c) return <Conteneur className="py-10"><p>Commande introuvable. <a href="#/suivi" className="font-bold underline">Suivre une commande</a></p></Conteneur>
-  const copier = () => { navigator.clipboard?.writeText(c.code); notifier('Code copié') }
+  const retrait = estRetrait(c)
   return (
     <Conteneur className="max-w-xl py-10 text-center">
       <div className="text-left"><TimelineCommande etape={4} /></div>
       <span className="coche-pop mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
       <h1 className="mt-5 text-4xl font-extrabold">Commande reçue !</h1>
       <p className="mt-2 text-lg text-gris">Acompte de {fcfa(c.acompte)} reçu par {c.paiement}. Nous lançons la fabrication.</p>
-      <div className="carte mt-6 p-6">
-        <p className="text-sm font-semibold text-gris">Votre code de suivi</p>
-        <p className="mt-1 font-titre text-5xl font-extrabold tracking-wide">{c.code}</p>
-        <button type="button" onClick={copier} className="puce mt-3"><Icone nom="copie" taille={16} /> Copier</button>
-        <div className="mt-5 flex items-center gap-4 rounded-2xl bg-creme p-3 text-left"><QrSuivi code={c.code} taille={96} /><p className="text-sm"><b>Votre QR code de suivi.</b> Scannez-le ou faites une capture : il ouvre le suivi de cette commande, sans compte.</p></div>
-        <dl className="mt-5 space-y-1.5 text-left text-[15px]">
-          <div className="flex justify-between"><dt>Livraison</dt><dd className="font-bold">{c.zone.split(' (')[0]}</dd></div>
-          <div className="flex justify-between"><dt>Solde à la livraison</dt><dd className="font-bold">{fcfa(c.total - c.acompte)}</dd></div>
+      <div className="carte mt-6 overflow-hidden text-left">
+        <div className="flex items-center gap-4 p-5">
+          <QrSuivi code={c.code} taille={96} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-gris">Votre reçu</p>
+            <p className="font-titre text-2xl font-extrabold leading-tight">Commande {c.code}</p>
+            <p className="text-sm text-gris">{c.lignes.length} objet{c.lignes.length > 1 ? 's' : ''} · total {fcfa(c.total)}</p>
+          </div>
+        </div>
+        <dl className="space-y-1.5 border-t border-pierre/70 px-5 py-4 text-[15px]">
+          <div className="flex justify-between"><dt>Acompte payé</dt><dd className="font-bold text-valide">{fcfa(c.acompte)}</dd></div>
+          <div className="flex justify-between"><dt>{retrait ? 'Retrait' : 'Livraison'}</dt><dd className="font-bold">{retrait ? 'Atelier, Yeumbeul' : c.zone.split(' (')[0]}</dd></div>
+          <div className="flex justify-between"><dt>{retrait ? 'Reste à payer au retrait' : 'Solde à la livraison'}</dt><dd className="font-bold">{fcfa(c.total - c.acompte)}</dd></div>
         </dl>
+        <div className="space-y-3 bg-creme p-5">
+          <BoutonRecu commande={c} className="btn-primaire w-full text-base" />
+          <p className="text-sm text-gris">{retrait ? 'Pour récupérer votre commande à l’atelier, montrez le QR code du reçu (sur le téléphone ou imprimé).' : 'À la livraison, montrez le QR code du reçu au livreur.'} Rien à retenir.</p>
+        </div>
       </div>
-      <div className="mt-6 grid gap-2 sm:grid-cols-2">
-        <a href={`#/suivi/${c.code}`} className="btn-primaire">Suivre ma commande</a>
-        <a href={lienWhatsApp(`Ma commande Jeemko Lab : ${c.code}`)} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Garder sur WhatsApp</a>
-      </div>
+      <div className="mt-4"><LienSuivi commande={c} /></div>
       {utilisateur ? (
         <p className="mt-6 text-sm text-gris">Retrouvez toutes vos commandes dans <a href="#/profil" className="font-bold text-olive underline">votre profil</a>.</p>
       ) : (
         <section className="carte mt-6 flex flex-col items-center gap-3 p-5 text-left sm:flex-row sm:gap-4" aria-labelledby="compte-apres">
           <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-ambre text-[#0E1621]"><Icone nom="profil" /></span>
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <h2 id="compte-apres" className="font-extrabold">Créer un compte ? C’est facultatif.</h2>
+            <h2 id="compte-apres" className="font-extrabold">Créer un compte ? C’est facultatif.</h2>
             <p className="text-sm text-gris">Retrouvez cette commande, vos favoris et vos adresses à la prochaine visite.</p>
           </div>
           <button type="button" onClick={() => { const [prenom, ...nom] = c.nom.split(' '); setModaleCompte({ initial: { prenom, nom: nom.join(' '), tel: c.tel, quartier: c.adresse || '', zone: ZONES.find((z) => z.nom.startsWith(c.zone))?.id || 'dk1' } }) }} className="btn-contour flex-none !min-h-[44px] text-sm">Créer mon compte</button>
         </section>
       )}
-    </Conteneur>
-  )
-}
-
-/* QR code d'une commande : il ouvre directement la page de suivi */
-export function QrSuivi({ code, taille = 132 }) {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    const url = `${location.origin}${location.pathname}#/suivi/${code}`
-    QRCode.toDataURL(url, { margin: 1, width: taille * 2, color: { dark: '#0E1621', light: '#FFFFFF' } }).then(setSrc).catch(() => setSrc(''))
-  }, [code, taille])
-  return src ? <img src={src} width={taille} height={taille} alt={`QR code de suivi de la commande ${code}`} className="rounded-xl bg-white p-1.5 shadow-verre" /> : <span style={{ width: taille, height: taille }} className="block rounded-xl bg-pierre" />
-}
-
-// Ce qui se passe après chaque étape : le client sait toujours quelle est la suite
-const SUITE = [
-  { titre: 'L’atelier vérifie votre commande', texte: 'Sous 2 h ouvrées, nous contrôlons votre personnalisation et vous écrivons sur WhatsApp.', quand: 'Aujourd’hui' },
-  { titre: 'Lancement de l’impression', texte: 'Votre objet passe sur l’imprimante 3D dans les 24 h, couche par couche.', quand: 'Sous 24 h' },
-  { titre: 'Contrôle qualité et photo', texte: 'Nous vérifions les finitions et vous envoyons une photo de l’objet avant la livraison.', quand: 'Sous 24 à 48 h' },
-  { titre: 'Livraison', texte: 'Le livreur vous appelle avant de passer. Vous réglez le solde à la réception (Wave, Orange Money ou espèces).', quand: 'Sous 24 h' },
-  { titre: 'C’est livré, merci !', texte: 'Votre avis aide d’autres clients à choisir. Vous pouvez aussi recommander le même objet.', quand: 'Terminé' },
-]
-
-/* Lecture d'un QR code avec la caméra (BarcodeDetector), sinon simulation pour la démo */
-function ScanQr({ fermer, trouve }) {
-  const video = useRef(null)
-  const rappel = useRef(trouve)
-  useEffect(() => { rappel.current = trouve })
-  const [etat, setEtat] = useState('demarrage')
-  useEffect(() => {
-    let flux, minuterie, actif = true
-    const lancer = async () => {
-      if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { setEtat('indisponible'); return }
-      try {
-        flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-        if (!actif) return
-        video.current.srcObject = flux; await video.current.play(); setEtat('scan')
-        const detecteur = new window.BarcodeDetector({ formats: ['qr_code'] })
-        const boucle = async () => {
-          if (!actif) return
-          try { const r = await detecteur.detect(video.current); const m = r[0]?.rawValue?.match(/JKL-\d{4}/i); if (m) { rappel.current(m[0].toUpperCase()); return } } catch { /* image pas prête */ }
-          minuterie = setTimeout(boucle, 300)
-        }
-        boucle()
-      } catch { setEtat('refuse') }
-    }
-    lancer()
-    return () => { actif = false; clearTimeout(minuterie); flux?.getTracks().forEach((t) => t.stop()) }
-  }, [])
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-encre/60 p-0 sm:items-center sm:p-4" onClick={fermer}>
-      <section role="dialog" aria-modal="true" aria-labelledby="titre-scan" onClick={(e) => e.stopPropagation()} className="apparait-doux w-full max-w-md rounded-t-[2rem] bg-creme p-5 pb-8 sm:rounded-[2rem]">
-        <div className="mb-3 flex items-center justify-between"><h2 id="titre-scan" className="text-2xl font-extrabold">Scanner le QR code</h2><button type="button" onClick={fermer} className="grid h-11 w-11 place-items-center rounded-full hover:bg-pierre" aria-label="Fermer"><Icone nom="croix" /></button></div>
-        <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl bg-[#0E1621] text-creme">
-          <video ref={video} muted playsInline className={`absolute inset-0 h-full w-full object-cover ${etat === 'scan' ? '' : 'hidden'}`} />
-          {etat === 'scan' && <span className="pointer-events-none absolute inset-[18%] rounded-2xl border-4 border-ambre/90" aria-hidden="true" />}
-          {etat !== 'scan' && <p className="relative max-w-[80%] text-center text-sm font-semibold">{etat === 'demarrage' ? 'Ouverture de la caméra…' : etat === 'refuse' ? 'Caméra non autorisée sur cet appareil.' : 'Ce navigateur ne lit pas les QR codes : visez-le avec l’appareil photo du téléphone, il ouvre directement cette page.'}</p>}
-        </div>
-        <p className="mt-3 text-sm text-gris">Le QR code figure sur votre confirmation de commande et dans le message WhatsApp de l’atelier.</p>
-        <button type="button" onClick={() => trouve('JKL-1047')} className="btn-contour mt-3 w-full">Simuler le scan (démo JKL-1047)</button>
-      </section>
-    </div>,
-    document.body,
-  )
-}
-
-export function Suivi() {
-  const { route, commandes, aller } = useApp()
-  const [code, setCode] = useState(route.id || '')
-  const [res, setRes] = useState(null)
-  const [err, setErr] = useState('')
-  const [scan, setScan] = useState(false)
-  const afficher = (valeur) => {
-    const v = valeur.trim().toUpperCase().replace(/^JKL-?/, 'JKL-')
-    const cmd = commandes.find((x) => x.code === v || x.code === `JKL-${v.replace(/\D/g, '')}`)
-    if (!cmd) { setRes(null); setErr('Aucune commande ne correspond à ce code. Il commence par JKL suivi de 4 chiffres.'); return }
-    setErr(''); setCode(cmd.code); setRes(cmd.code)
-    if (route.id !== cmd.code) history.replaceState(null, '', `#/suivi/${cmd.code}`)
-  }
-  // Arrivée par le QR code ou par le lien de confirmation : la commande s'affiche tout de suite
-  useEffect(() => { if (route.id) afficher(route.id) }, [route.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const trouve = (v) => { setScan(false); afficher(v) }
-  const c = commandes.find((x) => x.code === res)
-  const suite = c && SUITE[c.statut]
-  return (
-    <Conteneur className="max-w-3xl py-8">
-      <TitrePage surtitre="Sans compte" titre="Suivre ma commande">Saisissez votre code de suivi ou scannez le QR code reçu à la commande.</TitrePage>
-      <form onSubmit={(e) => { e.preventDefault(); afficher(code) }} className="carte p-5">
-        <label htmlFor="code" className="etiquette">Code de suivi</label>
-        <div className="flex gap-2">
-          <input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="JKL-1047" autoComplete="off" autoCapitalize="characters" className="champ min-w-0 flex-1 uppercase tracking-wider" />
-          <button type="submit" className="btn-noir flex-none">Afficher</button>
-        </div>
-        <div className="my-4 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gris"><span className="h-px flex-1 bg-pierre" />ou<span className="h-px flex-1 bg-pierre" /></div>
-        <button type="button" onClick={() => setScan(true)} className="btn-contour w-full"><Icone nom="qr" /> Scanner le QR code</button>
-      </form>
-      {err && <p role="alert" className="mt-4 rounded-xl border border-alerte bg-[#FBEBEB] p-3 font-semibold text-alerte">{err} <a href={lienWhatsApp('Je ne retrouve pas ma commande')} className="underline" target="_blank" rel="noreferrer">Aide WhatsApp</a></p>}
-      {c && (
-        <section className="mt-6 space-y-6" aria-live="polite">
-          <div className="carte overflow-hidden">
-            <div className="nuit flex items-center gap-4 p-5 text-creme">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-ambre text-[#0E1621]"><Icone nom={c.statut === 4 ? 'ok' : 'fleche'} /></span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-extrabold uppercase tracking-widest text-ambre">{c.statut === 4 ? 'Commande terminée' : 'Et ensuite ?'}</p>
-                <h2 className="text-xl font-extrabold leading-tight">{suite.titre}</h2>
-              </div>
-              <span className="hidden flex-none rounded-full bg-white/10 px-3 py-1 text-sm font-bold sm:block">{suite.quand}</span>
-            </div>
-            <div className="p-5">
-              <p>{suite.texte}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {c.statut === 4
-                  ? c.lignes.map((l) => PRODUITS.find((p) => l.nom.startsWith(p.nom))).filter((p, i, t) => p && t.indexOf(p) === i).slice(0, 1).map((p) => (
-                    <a key={p.id} href={`#/produit/${p.id}?avis=1`} className="btn-primaire !min-h-[44px] text-sm"><Icone nom="etoile" taille={18} /> Donner mon avis</a>))
-                  : <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-primaire !min-h-[44px] text-sm"><IconeWhatsApp /> Une question ? WhatsApp</a>}
-                <button type="button" onClick={() => aller('catalogue')} className="btn-contour !min-h-[44px] text-sm">Continuer mes achats</button>
-              </div>
-            </div>
-          </div>
-          <div className="grid gap-6 md:grid-cols-[1fr_280px]">
-            <div className="carte p-6"><div className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-extrabold">{c.code}</h2><Pastille ton="ambre">{STATUTS[c.statut]}</Pastille></div><Fil etape={c.statut} /><p className="mt-5 rounded-xl bg-creme p-3 text-sm">{STATUTS_DETAIL[c.statut]}</p></div>
-            <aside className="carte h-fit space-y-2 p-5 text-sm">
-              <h3 className="font-sans text-base font-extrabold">Votre commande</h3>
-              {c.lignes.map((l, i) => (<p key={i}>{l.qte} × {l.nom} <span className="text-gris">({l.couleur})</span></p>))}
-              <p className="border-t border-pierre pt-2">Livraison : {c.zone.split(' (')[0]}</p>
-              <p>Acompte payé : <b>{fcfa(c.acompte)}</b></p><p>Solde à la livraison : <b>{fcfa(c.total - c.acompte)}</b></p>
-              <div className="flex items-center gap-3 border-t border-pierre pt-3"><QrSuivi code={c.code} taille={72} /><p className="text-xs text-gris">Gardez ce QR code : il rouvre ce suivi en un geste.</p></div>
-            </aside>
-          </div>
-        </section>
-      )}
-      {!c && <p className="mt-6 text-sm text-gris">Pour la démo : saisissez <b>JKL-1047</b> (en fabrication) ou <b>JKL-1041</b> (livrée).</p>}
-      {scan && <ScanQr fermer={() => setScan(false)} trouve={trouve} />}
     </Conteneur>
   )
 }
