@@ -50,7 +50,7 @@ const DEMO_ALERTES = [
   { id: 'n-vert', pour: 'atelier', type: 'stock', titre: 'Stock bas', texte: 'Vert : 180 g restants', lien: 'admin/filaments', date: '2026-12-06T17:10:00Z', lu: false },
   { id: 'n-1046p', pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: '6 500 FCFA via Orange Money · JKL-1046', lien: 'admin/commandes?code=JKL-1046', date: '2026-12-06T16:06:00Z', lu: true },
   { id: 'n-1046', pour: 'atelier', type: 'commande', titre: 'Fichier client à vérifier', texte: 'JKL-1046 · Fatou Ndiaye · boitier-capteur.stl', lien: 'admin/commandes?code=JKL-1046', date: '2026-12-06T16:05:00Z', lu: true },
-  { id: 'n-rouge', pour: 'atelier', type: 'stock', titre: 'Couleur épuisée', texte: 'Rouge est masqué du Studio 3D.', lien: 'admin/filaments', date: '2026-12-06T09:30:00Z', lu: true },
+  { id: 'n-rouge', pour: 'atelier', type: 'stock', titre: 'Stock reçu', texte: 'Rouge : bobines reçues pour la collection Noël.', lien: 'admin/filaments', date: '2026-12-06T09:30:00Z', lu: true },
   { id: 'n-dev1', pour: 'atelier', type: 'devis', titre: 'Nouvelle demande sur mesure', texte: 'DEV-001 · Abdoulaye Sarr · Pièce de remplacement : charnière de placard (croquis)', lien: 'admin/devis', date: '2026-12-05T19:30:00Z', lu: true },
 ]
 export const telPropre = (t) => String(t || '').replace(/\D/g, '').replace(/^221/, '')

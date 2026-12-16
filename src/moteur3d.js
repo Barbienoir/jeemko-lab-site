@@ -7,6 +7,9 @@ import GLYPHES from './glyphes.json'
 export const MODELES_3D = {
   'support-tel': 'stand', 'porte-cles': 'key', 'etiquette-bagage': 'plate', aimant: 'aimant',
   'marque-page': 'marque', arche: 'arche', chiffre: 'chiffre', topper: 'topper', pot: 'pot', 'porte-cles-coeur': 'key',
+  // Objets des packs (V1 améliorée)
+  'pot-ondule': 'pot', 'pot-stylos-fleuri': 'pot', 'boule-noel': 'boule', 'etoile-cime': 'etoile', flocon: 'flocon', 'couronne-noel': 'couronne',
+  'etiquette-cadeau': 'key', 'marque-place': 'plate', 'plaque-porte': 'plate', 'centre-table-noel': 'plate', 'carte-message': 'plate', 'numero-table': 'chiffre',
 }
 export const caracteresOk = (c) => c === ' ' || !!GLYPHES.bric.g[c]
 const CFG = { plateau: [220, 220, 250], pla: 1.24, remplissage: 0.28, grammesParHeure: 14 }
@@ -292,6 +295,38 @@ export class Scene3D {
       const fond = new THREE.Mesh(new THREE.CylinderGeometry(38, 38, 4, 6), this.mats.corps); fond.rotation.y = Math.PI / 6; fond.position.y = 2; fond.userData.partie = 'corps'; g.add(fond)
       ajTexte(g, 0, 52, 39, 40, 9)
       ajLogo(g, 0, 30, 39, 26)
+    } else if (m === 'boule') {
+      // Boule de Noël plate : disque, liseré et attache dans la couleur du texte, prénom en relief
+      const piece = new THREE.Group(), R = 40
+      const disque = new THREE.Shape(); disque.absarc(0, 0, R, 0, Math.PI * 2, false)
+      piece.add(this.mesh(extr(disque, 6, 0.6), 'corps'))
+      const lisere = new THREE.Mesh(new THREE.TorusGeometry(R - 1.5, 2.4, 12, 64), this.mats.texte); lisere.position.z = 6.2; lisere.castShadow = true; lisere.userData.partie = 'texte'; piece.add(lisere)
+      const attache = new THREE.Mesh(new THREE.TorusGeometry(5, 1.6, 10, 24), this.mats.texte); attache.position.set(0, R + 5, 3); attache.userData.partie = 'texte'; piece.add(attache)
+      ajTexte(piece, 0, 0, 6.5, 2 * R - 16, 15, 2)
+      piece.position.y = R + 6; piece.rotation.y = -0.25; g.add(piece)
+    } else if (m === 'etoile') {
+      const piece = new THREE.Group(), etoile = new THREE.Shape()
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 26 : 60, a = Math.PI / 2 + (i * Math.PI) / 5; const p = [r * Math.cos(a), r * Math.sin(a)]; i ? etoile.lineTo(...p) : etoile.moveTo(...p) }
+      etoile.closePath(); piece.add(this.mesh(extr(etoile, 10, 1.2), 'corps'))
+      ajTexte(piece, 0, -2, 11.5, 30, 26, 2)
+      piece.position.y = 62; piece.rotation.y = -0.25; g.add(piece)
+    } else if (m === 'flocon') {
+      const piece = new THREE.Group()
+      for (let i = 0; i < 6; i++) {
+        const bras = new THREE.Group(); bras.rotation.z = (i * Math.PI) / 3
+        const tige = extr(roundRect(6, 70, 3), 4, 0); tige.translate(0, 35, 0); bras.add(this.mesh(tige, 'corps'))
+        ;[[22, 16], [40, 11]].forEach(([y, l]) => [-1, 1].forEach((sgn) => { const b = extr(roundRect(5, l, 2.5), 4, 0); b.rotateZ(sgn * 0.8); b.translate(sgn * l * 0.33, y + l * 0.25, 0); bras.add(this.mesh(b, 'corps')) }))
+        piece.add(bras)
+      }
+      const coeur = new THREE.Shape(); coeur.absarc(0, 0, 9, 0, Math.PI * 2, false); piece.add(this.mesh(extr(coeur, 4.5, 0), 'texte'))
+      piece.position.y = 78; piece.rotation.y = -0.25; g.add(piece)
+    } else if (m === 'couronne') {
+      const piece = new THREE.Group()
+      const tore = new THREE.Mesh(new THREE.TorusGeometry(52, 13, 18, 72), this.mats.corps); tore.castShadow = true; tore.userData.partie = 'corps'; piece.add(tore)
+      for (let i = 0; i < 14; i++) { const a = (i * Math.PI * 2) / 14, b = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 10), this.mats.texte); b.position.set(Math.cos(a) * 52, Math.sin(a) * 52, 11); b.userData.partie = 'texte'; piece.add(b) }
+      const bandeau = extr(roundRect(86, 20, 4), 3, 0); bandeau.translate(0, 0, -1.5); piece.add(this.mesh(bandeau, 'corps'))
+      ajTexte(piece, 0, 0, 2, 76, 11, 1.6)
+      piece.position.y = 72; piece.rotation.y = -0.25; g.add(piece)
     }
     if (etat.echelle && etat.echelle !== 1) g.scale.setScalar(etat.echelle)
     this.aRendre = true

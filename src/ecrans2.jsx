@@ -1,3 +1,4 @@
+import { packsVisibles } from './packs.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Icone, Conteneur, TitrePage, Pastille, CarteProduit, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
@@ -95,12 +96,21 @@ const VISUELS_CAT = { accessoires: 'photos/pc-prenoms-3d.jpg', supports: 'photos
 const ACCROCHES = { accessoires: 'Porte-clés, médailles, petits cadeaux.', supports: 'Téléphone, tablette, ordinateur.', deco: 'Vases, cache-pots, horloges.', bureau: 'Organiseurs, pots, plaques.', evenements: 'Fêtes, mariages, cadeaux d’équipe.', education: 'Braille, chiffres, jeux et formes.' }
 
 export function Categories() {
+  const { config } = useApp()
   const n = (c) => PRODUITS.filter((p) => p.cat === c).length
   const des = (c) => { const l = PRODUITS.filter((p) => p.cat === c); return l.length ? Math.min(...l.map(prixDepart)) : null }
   return (
     <Conteneur className="py-8">
       <TitrePage surtitre="Catalogue" titre="Toutes les catégories">Des objets utiles, à votre façon. Choisissez un univers pour voir ses créations.</TitrePage>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <a href="#/packs" className="carte group flex items-center gap-4 p-3 ring-2 ring-ambre transition hover:-translate-y-0.5 sm:flex-col sm:items-stretch sm:p-2.5">
+          <span className="block h-24 w-24 flex-none overflow-hidden rounded-2xl sm:h-auto sm:w-auto"><img src="packs/bureau-noir.jpg" alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/3]" /></span>
+          <span className="min-w-0 flex-1 sm:px-2 sm:pb-2">
+            <span className="flex items-center justify-between gap-2"><b className="text-lg leading-tight">Packs personnalisables</b><Icone nom="fleche" taille={18} className="flex-none text-gris transition group-hover:translate-x-0.5 group-hover:text-encre" /></span>
+            <span className="mt-0.5 block text-sm text-gris">Bureau, cadeaux, étudiant, entreprise, décoration, Noël : plusieurs objets assortis, −10 %.</span>
+            <span className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold"><Pastille>{packsVisibles(config).length} packs</Pastille><Pastille ton="ambre">Nouveau</Pastille></span>
+          </span>
+        </a>
         {CATEGORIES.map((c) => (
           <a key={c.id} href={`#/catalogue?cat=${c.id}`} className="carte group flex items-center gap-4 p-3 transition hover:-translate-y-0.5 sm:flex-col sm:items-stretch sm:p-2.5">
             <span className="block h-24 w-24 flex-none overflow-hidden rounded-2xl sm:h-auto sm:w-auto"><img src={VISUELS_CAT[c.id]} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/3]" /></span>

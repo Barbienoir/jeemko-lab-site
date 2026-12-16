@@ -43,6 +43,7 @@ export function Preferences({ grand = false }) {
 
 const NAV = [
   ['catalogue', 'Catalogue'],
+  ['packs', 'Packs'],
   ['studio', 'Studio 3D'],
   ['realisations', 'Réalisations'],
   ['assistant', 'Assistant'],
@@ -72,7 +73,7 @@ export function EnTete() {
         <a href="#/" aria-label="Jeemko Lab, accueil" className="flex-none"><img src={theme === 'sombre' ? 'logo-dark.svg' : 'logo-light.svg'} alt="Jeemko Lab, fabriquer autrement" className="h-9 w-auto sm:h-11 md:h-12" /></a>
         <nav aria-label="Navigation principale" className="ml-2 hidden gap-0.5 lg:flex xl:ml-3">
           {NAV.map(([id, t]) => (
-            <a key={id} href={`#/${id}`} aria-current={route.page === id ? 'page' : undefined} className={`whitespace-nowrap rounded-lg px-2 py-2 text-[15px] font-bold hover:bg-pierre xl:px-2.5 ${route.page === id ? 'underline decoration-ambre decoration-[3px] underline-offset-8' : ''}`}>{t}</a>
+            <a key={id} href={`#/${id}`} aria-current={route.page === id || (id === 'packs' && ['pack', 'composer', 'noel'].includes(route.page)) ? 'page' : undefined} className={`whitespace-nowrap rounded-lg px-2 py-2 text-[15px] font-bold hover:bg-pierre xl:px-2.5 ${route.page === id || (id === 'packs' && ['pack', 'composer', 'noel'].includes(route.page)) ? 'underline decoration-ambre decoration-[3px] underline-offset-8' : ''}`}>{t}</a>
           ))}
         </nav>
         <form onSubmit={chercher} role="search" className="ml-auto hidden md:block lg:hidden xl:block">
@@ -147,11 +148,11 @@ export function PiedDePage() {
         </div>
         <div>
           <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Commander</h2>
-          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/catalogue">Catalogue</a></li><li><a className="hover:text-ambre" href="#/categories">Toutes les catégories</a></li><li><a className="hover:text-ambre" href="#/studio">Studio 3D</a></li><li><a className="hover:text-ambre" href="#/pro">Commandes en lot</a></li><li><a className="hover:text-ambre" href="#/sur-mesure">Sur mesure</a></li></ul>
+          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/catalogue">Catalogue</a></li><li><a className="hover:text-ambre" href="#/categories">Toutes les catégories</a></li><li><a className="hover:text-ambre" href="#/packs">Packs personnalisables</a></li><li><a className="hover:text-ambre" href="#/studio">Studio 3D</a></li><li><a className="hover:text-ambre" href="#/pro">Commandes en lot</a></li><li><a className="hover:text-ambre" href="#/sur-mesure">Sur mesure</a></li></ul>
         </div>
         <div>
           <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Vous aider</h2>
-          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/suivi">Suivre ma commande</a></li><li><a className="hover:text-ambre" href="#/connexion">Mon compte</a></li><li><a className="hover:text-ambre" href="#/aide">Questions fréquentes</a></li><li><a className="hover:text-ambre" href="#/contact">Contact</a></li><li><a className="hover:text-ambre" href={lienWhatsApp()} target="_blank" rel="noreferrer">WhatsApp</a></li><li><a className="font-bold text-ambre underline underline-offset-4" href={lienWhatsApp('Bonjour Jeemko Lab, je souhaite recevoir vos nouveautés.')} target="_blank" rel="noreferrer">Recevoir les nouveautés</a></li><li><a className="hover:text-ambre" href="#/realisations">Nos réalisations</a></li></ul>
+          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/suivi">Suivre ma commande</a></li><li><a className="hover:text-ambre" href="#/connexion">Mon compte</a></li><li><a className="hover:text-ambre" href="#/creations">Mes créations</a></li><li><a className="hover:text-ambre" href="#/aide">Questions fréquentes</a></li><li><a className="hover:text-ambre" href="#/contact">Contact</a></li><li><a className="hover:text-ambre" href={lienWhatsApp()} target="_blank" rel="noreferrer">WhatsApp</a></li><li><a className="font-bold text-ambre underline underline-offset-4" href={lienWhatsApp('Bonjour Jeemko Lab, je souhaite recevoir vos nouveautés.')} target="_blank" rel="noreferrer">Recevoir les nouveautés</a></li><li><a className="hover:text-ambre" href="#/realisations">Nos réalisations</a></li></ul>
         </div>
         <div>
           <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Jeemko Lab</h2>

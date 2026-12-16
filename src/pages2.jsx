@@ -1,3 +1,4 @@
+import { produitDe } from './packs.js'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, LIMITES, MINIMUM_COMMANDE, arrondi, fcfa, prixUnitaire, profil, devis } from './data.js'
@@ -190,7 +191,12 @@ export function Compteur({ v, set, min = 1 }) {
   )
 }
 
-const prixLigne = (l) => (l.prix ?? prixUnitaire(PRODUITS.find((x) => x.id === l.id), l)) * l.qte
+// Une ligne de panier est un objet du catalogue ou un pack (l.pack) : le pack se présente comme un objet à prix fixe
+const produitLigne = (l) => (l.pack
+  ? { id: l.id, nom: l.pack.nom, photo: l.pack.image, tailles: false, prixFixe: l.prix, delai: l.pack.delai, g: l.pack.objets.reduce((s, o) => s + (produitDe(o.produit)?.g || 0) * o.qte, 0), h: l.pack.objets.reduce((s, o) => s + (produitDe(o.produit)?.h || 0) * o.qte, 0) }
+  : PRODUITS.find((x) => x.id === l.id))
+const detailPack = (l) => l.pack.objets.map((o) => `${o.nom}${o.qte > 1 ? ` × ${o.qte}` : ''} (${o.couleur}${o.couleurTexte ? ` / ${o.couleurTexte}` : ''})${o.texte ? ` « ${o.texte} »${o.finition === 'grave' ? ' gravé' : ''}` : ''}`).join(' ; ') + (l.pack.options?.length ? ` ; options : ${l.pack.options.join(', ')}` : '')
+const prixLigne = (l) => (l.prix ?? prixUnitaire(produitLigne(l), l)) * l.qte
 
 /* Moyens de paiement de l'acompte, avec leur logo */
 export const MOYENS = {
@@ -212,7 +218,7 @@ export function Panier() {
   const frais = (ZONES.find((z) => z.id === zone) || ZONES[0]).frais
   const total = sous + frais
   const maj = (cle, qte) => setPanier((p) => p.map((l) => (l.cle === cle ? { ...l, qte: Math.max(1, qte) } : l)))
-  const nomLigne = (l) => (l.stl ? `Fichier ${l.stl.nom}` : PRODUITS.find((x) => x.id === l.id)?.nom || 'Objet')
+  const nomLigne = (l) => (l.stl ? `Fichier ${l.stl.nom}` : produitLigne(l)?.nom || 'Objet')
   // Suppression avec possibilité d'annuler (la ligne revient à sa place)
   const retirer = (l) => {
     const i = panier.findIndex((y) => y.cle === l.cle)
@@ -240,7 +246,7 @@ export function Panier() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <ul className="space-y-3">
           {panier.map((l) => {
-            const p = PRODUITS.find((x) => x.id === l.id)
+            const p = produitLigne(l)
             return (
               <li key={l.cle} className="carte flex gap-4 p-3">
                 <div className="h-20 w-20 flex-none overflow-hidden rounded-xl bg-gradient-to-br from-white to-glace/70 p-1.5 sm:h-24 sm:w-24"><Visuel produit={p} couleur={l.couleur} texte={l.texte} police={l.police} logo={l.logo} className="h-full w-full" /></div>
@@ -249,6 +255,8 @@ export function Panier() {
                     <button type="button" onClick={() => retirer(l)} className="grid h-11 w-11 flex-none place-items-center rounded-full hover:bg-pierre" aria-label="Retirer du panier"><Icone nom="poubelle" taille={18} /></button></div>
                   <p className="text-sm text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom}{!p.prixFixe && p.tailles !== false ? ` · taille ${l.taille}` : ''}{l.texte ? ` · ${l.relief === 'grave' ? 'gravé' : 'relief'}` : ''}{l.logo ? ' · logo' : ''}</p>
                   {l.stl && <Pastille ton="ambre">Prix estimé, confirmé par l'atelier</Pastille>}
+                  {l.pack && <p className="line-clamp-3 text-xs text-gris">{detailPack(l)}</p>}
+                  {l.pack?.remise > 0 && <span><Pastille ton="vert">Remise pack incluse : −{fcfa(l.pack.remise)}</Pastille></span>}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2"><Compteur v={l.qte} set={(v) => maj(l.cle, v)} /><b className="whitespace-nowrap text-lg">{fcfa(prixLigne(l))}</b></div>
                 </div>
               </li>
@@ -333,7 +341,7 @@ export function Commande() {
   const finaliser = () => {
     const max = Math.max(1041, ...commandes.map((c) => +c.code.split('-')[1]))
     const code = `JKL-${max + 1}`
-    const lignes = panier.map((l) => { const p = PRODUITS.find((x) => x.id === l.id); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, details: `${l.police || ''} ${l.relief || ''} ${l.taille || ''}`.trim(), g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h } })
+    const lignes = panier.map((l) => { const p = produitLigne(l); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, details: l.pack ? detailPack(l) : `${l.police || ''} ${l.relief || ''} ${l.taille || ''}`.trim(), g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h, ...(l.pack ? { pack: l.pack.id } : {}) } })
     setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, canal, statut: 0, date: new Date().toISOString() }, ...c])
     try { localStorage.setItem('jeemko.canal', canal) } catch { /* rien */ }
     const nom = f.nom.trim(), moyen = MOYENS[mode].nom
@@ -352,7 +360,7 @@ export function Commande() {
       <TitrePage surtitre="Commande" titre={etape === 1 ? 'Où livrer votre création ?' : etape === 2 ? (echec ? 'Le paiement a échoué' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : `Payer avec ${MOYENS[mode].nom}`} />
       <TimelineCommande etape={reussi ? 4 : etape} direct={direct} />
       {direct && etape < 3 && (() => {
-        const l = panier[0], p = PRODUITS.find((x) => x.id === l.id)
+        const l = panier[0], p = produitLigne(l)
         return (
           <section aria-label="Votre objet" className="carte mb-5 flex items-center gap-4 p-3">
             <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-gradient-to-br from-white to-glace/70 p-1"><Visuel produit={p} couleur={l.couleur} className="h-full w-full" /></div>

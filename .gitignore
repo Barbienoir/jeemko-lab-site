@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Données du serveur local (créations, fichiers STL)
+server/donnees/
