@@ -43,7 +43,11 @@ export const OPTIONS = { emballage: { id: 'emballage', nom: 'Emballage cadeau + 
    texte     'prenom' (max caractères) | 'message' (mots) | 'initiale' | null
    max       nombre de caractères (prénom, initiale) ou de mots (message)
    libelle   nom affiché dans le pack si différent du catalogue
-   exemples  textes de départ (prénoms d'exemple) */
+   exemples  textes de départ (prénoms d'exemple)
+   Pack avec `catalogue` : le client ajoute des pièces du catalogue en plus des objets de départ
+     catalogue.categories  catégories proposées en premier (« Éducation et jeux »)
+     catalogue.suggestions pièces mises en avant
+   Les pièces ajoutées sont dans choix.ajouts = [{ produit, qte }], au prix catalogue, et profitent de la remise du pack. */
 const P = [
   // ---------- Bureau & études ----------
   { id: 'bureau', nom: 'Pack Bureau', collection: 'bureau', type: 'bureau', etiquette: 'Le plus demandé', surtitre: 'Bureau',
@@ -66,7 +70,9 @@ const P = [
     ] },
   { id: 'kit-educatif', nom: 'Kit Éducatif', collection: 'bureau', type: 'education', etiquette: 'Écoles & familles', surtitre: 'Kit éducatif',
     desc: 'Chiffres tactiles 0–9 + lettres aimantées A–Z + puzzle de formes', puces: ['3 objets', 'Dès 3 ans'],
+    long: 'Trois objets de départ, puis ajoutez les pièces du catalogue que vous voulez : carte du monde, trieur de formes, T-Rex à assembler, circuit à billes… Le total du kit se met à jour à chaque pièce.',
     images: ['packs/edu-chiffres-pastel.jpg', 'packs/edu-plateau-formes.jpg', 'packs/edu-puzzle-formes.jpg', 'packs/edu-lettres.jpg', 'packs/edu-calcul.jpg'], remise: 0.1, delai: '72 h',
+    catalogue: { categories: ['education'], suggestions: ['carte-monde', 'trieur-formes', 'plateau-chiffres-formes', 'trex-squelette', 'circuit-billes', 'avion-assembler'] },
     objets: [
       { produit: 'chiffres-aimantes', qte: 1, texte: null },
       { produit: 'lettres', qte: 1, texte: null },
@@ -195,13 +201,33 @@ export const produitDe = (id) => TOUS_PRODUITS.find((p) => p.id === id)
 export const prixObjet = (o) => (o.prix ?? (produitDe(o.produit) ? prixDepart(produitDe(o.produit)) : 0))
 export const nomObjet = (o) => o.libelle || produitDe(o.produit)?.nom || o.produit
 
-/* choix : { qtes: { [index]: n }, coches: { [index]: bool }, options: [ids] } (facultatif)
+/* ---------- Pièces du catalogue ajoutées au pack ---------- */
+export const MAX_AJOUT = 50
+// Pièces que le client peut ajouter : tout le catalogue actif, sauf les kits complets et les objets déjà dans le pack
+export function piecesAjoutables(pack) {
+  if (!pack?.catalogue) return []
+  const dejaLa = new Set(pack.objets.map((o) => o.produit))
+  return TOUS_PRODUITS.filter((p) => p.actif !== false && !p.saison && !dejaLa.has(p.id) && !/^kit-/.test(p.id))
+}
+// Ajouts valides uniquement (produit connu, quantité entre 1 et 50) : le serveur recalcule avec la même règle
+export function ajoutsValides(pack, ajouts = []) {
+  if (!pack?.catalogue || !Array.isArray(ajouts)) return []
+  const permis = new Set(piecesAjoutables(pack).map((p) => p.id)), vus = new Set()
+  return ajouts.filter((a) => a && permis.has(a.produit) && !vus.has(a.produit) && vus.add(a.produit))
+    .map((a) => ({ produit: a.produit, qte: Math.max(1, Math.min(MAX_AJOUT, Math.round(+a.qte) || 1)) }))
+}
+// Objets du pack + pièces ajoutées (clé stable « a:<id> » pour garder les couleurs quand on retire une pièce)
+export function objetsDe(pack, choix = {}) {
+  return [...pack.objets, ...ajoutsValides(pack, choix.ajouts).map((a) => ({ produit: a.produit, qte: a.qte, texte: null, ajout: true, cle: `a:${a.produit}` }))]
+}
+
+/* choix : { qtes: { [index]: n }, coches: { [index]: bool }, options: [ids], ajouts: [{ produit, qte }] } (facultatif)
    Renvoie le détail affiché dans le récapitulatif (écrans 31 et 34). */
 export function prixPack(pack, choix = {}) {
-  const lignes = pack.objets.map((o, i) => {
-    const qte = choix.qtes?.[i] ?? o.qte
-    const actif = choix.coches?.[i] ?? !o.option
-    return { i, nom: nomObjet(o), qte, unitaire: prixObjet(o), actif, total: actif ? prixObjet(o) * qte : 0 }
+  const lignes = objetsDe(pack, choix).map((o, i) => {
+    const qte = o.ajout ? o.qte : choix.qtes?.[i] ?? o.qte
+    const actif = o.ajout || (choix.coches?.[i] ?? !o.option)
+    return { i, nom: nomObjet(o), qte, unitaire: prixObjet(o), actif, ajout: !!o.ajout, total: actif ? prixObjet(o) * qte : 0 }
   })
   const somme = lignes.reduce((s, l) => s + l.total, 0)
   const brut = pack.remiseMontant ? somme - pack.remiseMontant : somme * (1 - (pack.remise || 0))
@@ -243,11 +269,11 @@ export function verifierTexte(o, texte = '') {
 /* Exemplaires à personnaliser : un objet « parUnite » donne un exemplaire par unité (Boule 1, Boule 2…) */
 export function exemplaires(pack, choix = {}) {
   const res = []
-  pack.objets.forEach((o, i) => {
-    if (!(choix.coches?.[i] ?? !o.option)) return
-    const qte = choix.qtes?.[i] ?? o.qte
+  objetsDe(pack, choix).forEach((o, i) => {
+    if (!o.ajout && !(choix.coches?.[i] ?? !o.option)) return
+    const qte = o.ajout ? o.qte : choix.qtes?.[i] ?? o.qte
     const n = o.parUnite ? qte : 1
-    for (let k = 0; k < n; k++) res.push({ cle: `${i}-${k}`, i, k, objet: o, nom: o.parUnite ? `${(nomObjet(o).split(' · ')[0]).replace(/ au prénom$/, '')} ${k + 1}` : nomObjet(o), qte: o.parUnite ? 1 : qte })
+    for (let k = 0; k < n; k++) res.push({ cle: `${o.cle ?? i}-${k}`, i, k, objet: o, nom: o.parUnite ? `${(nomObjet(o).split(' · ')[0]).replace(/ au prénom$/, '')} ${k + 1}` : nomObjet(o), qte: o.parUnite ? 1 : qte })
   })
   return res
 }
