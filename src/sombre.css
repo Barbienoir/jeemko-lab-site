@@ -35,3 +35,11 @@ html.sombre header { background-color: rgba(10,17,25,.7); border-color: rgba(255
 html.sombre img[src$=".svg"][src*="logo-light"]:not(.nuit img) { content: url(/logo-dark.svg); }
 html.sombre ::selection { background: rgba(248,190,61,.45); }
 html.sombre img[src$=".svg"][src*="logo-mark"]:not([src*="dark"]) { content: url(/logo-mark-dark.svg); }
+/* Boutons Ajouter / Retirer et compteurs */
+html.sombre .compteur { background-color: #172231; border-color: rgba(236,241,246,.55); }
+html.sombre .btn-ajouter:hover { background-color: #FFFFFF; }
+html.sombre .btn-retirer { background-color: transparent; border-color: #F2867E; color: #F2867E; }
+html.sombre .btn-retirer:hover, html.sombre .pas-retirer:hover { background-color: #B3261E; color: #FFFFFF; }
+html.sombre .pas-retirer { color: #F2867E; }
+html.sombre .inclus { background-color: rgba(31,122,77,.25); color: #7FD3A6; }
+html.sombre .cadre-entier { background-color: #142030; }

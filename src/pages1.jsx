@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Imprimante, CarrouselDeco } from './accueil.jsx'
 import { PRODUITS, CATEGORIES, COULEURS, REALISATIONS, INSPIRATIONS, FAQ, fcfa, prixDepart, TELEPHONE, EMAIL } from './data.js'
-import { Icone, Visuel, CarteProduit, Reassurance, TitrePage, Conteneur, Pastille, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
+import { Icone, Visuel, CarteProduit, ImageCarte, Reassurance, TitrePage, Conteneur, Pastille, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
 import { AvisProduit, NoteProduit, Temoignages } from './avis.jsx'
 
 const HERO = [
@@ -103,7 +103,7 @@ export function Accueil() {
           {FILTRES.map(([id, t]) => (<button key={id} role="tab" type="button" aria-selected={filtre === id} onClick={() => setFiltre(id)} className={`puce flex-none !min-h-[44px] !px-4 !text-[15px] ${filtre === id ? 'puce-on' : ''}`}>{t}</button>))}
           <a href="#/sur-mesure" className="puce flex-none !min-h-[44px] !px-4 !text-[15px]">Sur mesure</a>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{creations.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+        <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{creations.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
         <p className="mt-4 text-sm text-gris">Prix affichés pour la plus petite taille. Le délai démarre au paiement de l’acompte.</p>
       </Conteneur>
 
@@ -144,11 +144,11 @@ export function Accueil() {
 
           <div className="mt-12">
             <div className="mb-4 flex items-end justify-between"><h2 className="text-2xl font-extrabold md:text-3xl">Réalisations</h2><a href="#/realisations" className="whitespace-nowrap text-sm font-bold text-olive underline underline-offset-4">Tout voir</a></div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4">
               {REALISATIONS.slice(0, 4).map((r) => (
-                <a key={r.src} href="#/realisations" className="carte group overflow-hidden transition duration-300 hover:-translate-y-1">
-                  <img src={r.src} alt={r.titre} className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-                  <span className="block p-2.5 text-sm font-bold leading-tight">{r.titre}</span>
+                <a key={r.src} href="#/realisations" className="carte group flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1">
+                  <ImageCarte src={r.src} alt={r.titre} ratio="aspect-square" />
+                  <span className="line-clamp-2 block p-2.5 text-sm font-bold leading-tight">{r.titre}</span>
                 </a>
               ))}
             </div>
@@ -175,7 +175,7 @@ export function Accueil() {
             <div><p className="surtitre mb-1">Petit budget</p><h2 className="text-2xl font-extrabold md:text-3xl">À 2 500 FCFA ou moins</h2></div>
             <a href="#/catalogue?prix=2500" className="flex items-center gap-1 whitespace-nowrap text-sm font-bold text-olive underline underline-offset-4">Tout voir <Icone nom="fleche" taille={16} /></a>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{petits.slice(0, 4).map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+          <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{petits.slice(0, 4).map((p) => <CarteProduit key={p.id} p={p} />)}</div>
           <a href="#/assistant" className="givre verre mt-6 flex items-center gap-4 rounded-3xl p-4 transition hover:-translate-y-0.5 hover:bg-white/80 md:p-5">
             <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-ambre shadow-lueur"><Icone nom="etincelle" /></span>
             <span className="flex-1"><span className="block text-lg font-extrabold">Vous ne savez pas quoi choisir ?</span><span className="text-[15px] text-gris">Décrivez votre idée à l’assistant, à l’écrit ou en vocal. Il vous propose des objets.</span></span>
@@ -283,7 +283,7 @@ export function Catalogue() {
             </label>
           </div>
           {liste.length ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">{liste.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+            <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">{liste.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
           ) : (
             <div className="givre rounded-[2rem] p-8 text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white shadow-verre"><Icone nom="recherche" taille={26} className="text-gris" /></span><p className="mt-3 text-2xl font-extrabold">Aucun résultat</p><p className="mt-1 text-gris">Aucun objet ne correspond{q ? ` à « ${q} »` : ' à ces filtres'}. Votre idée n'existe pas encore ? Nous la fabriquons sur mesure.</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button type="button" onClick={reinitialiser} className="btn-primaire">Effacer la recherche</button><a href="#/sur-mesure" className="btn-contour">Demande sur mesure</a></div></div>
           )}
@@ -372,7 +372,7 @@ export function Fiche() {
           {onglet === 'avis' && <AvisProduit key={p.id} p={p} formulaireOuvert={demandeAvis} />}
         </div>
       </section>
-      {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Dans la même catégorie</h2><div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
+      {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Dans la même catégorie</h2><div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
     </Conteneur>
   )
 }
@@ -383,7 +383,7 @@ export function Favoris() {
   return (
     <Conteneur className="py-8">
       <TitrePage surtitre="Mes envies" titre="Mes favoris">Enregistrés dans votre compte. Retrouvez-les quand vous voulez.</TitrePage>
-      {l.length ? <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{l.map((p) => <CarteProduit key={p.id} p={p} />)}</div> : (
+      {l.length ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{l.map((p) => <CarteProduit key={p.id} p={p} />)}</div> : (
         <div className="carte p-10 text-center"><Icone nom="coeur" taille={40} className="mx-auto text-gris" /><p className="mt-3 text-lg font-bold">Aucun favori pour l'instant.</p><p className="text-gris">Touchez le cœur d'un objet pour le garder ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Parcourir le catalogue</a></div>
       )}
     </Conteneur>
@@ -395,21 +395,21 @@ export function Realisations() {
     <>
     <Conteneur className="py-8">
       <TitrePage surtitre="Réalisations" titre="Déjà imprimé à Dakar">De vraies photos de nos impressions, non retouchées. PLA+, couches de 0,2 mm, contrôle qualité avant envoi.</TitrePage>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
         {REALISATIONS.map((r) => (
-          <figure key={r.src} className="carte overflow-hidden">
-            <img src={r.src} alt={r.titre} className="aspect-[3/4] w-full object-cover" loading="lazy" />
-            <figcaption className="p-3"><b className="block text-[15px]">{r.titre}</b><span className="text-sm text-gris">{r.legende}</span></figcaption>
+          <figure key={r.src} className="carte flex h-full flex-col overflow-hidden">
+            <ImageCarte src={r.src} alt={r.titre} />
+            <figcaption className="p-3"><b className="block truncate text-[15px]">{r.titre}</b><span className="line-clamp-2 text-sm text-gris">{r.legende}</span></figcaption>
           </figure>
         ))}
       </div>
       <section className="mt-12" aria-labelledby="idees">
         <h2 id="idees" className="text-2xl font-extrabold md:text-3xl">Idées que l’atelier peut imprimer</h2>
         <p className="mt-1 text-gris">Photos d’illustration : votre objet est fabriqué à Dakar dans la couleur de votre choix.</p>
-        <div className="mt-5 columns-2 gap-3 md:columns-3 md:gap-5 lg:columns-4">
+        <div className="mt-5 grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
           {INSPIRATIONS.map((r) => (
-            <a key={r.src} href={`#/catalogue?cat=${r.cat}`} className="carte group mb-3 block break-inside-avoid overflow-hidden md:mb-5">
-              <img src={r.src} alt={r.titre} className="w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+            <a key={r.src} href={`#/catalogue?cat=${r.cat}`} className="carte group flex h-full flex-col overflow-hidden">
+              <ImageCarte src={r.src} alt={r.titre} />
               <span className="flex items-center justify-between gap-2 p-3 text-[15px] font-bold">{r.titre}<Icone nom="fleche" taille={16} /></span>
             </a>
           ))}

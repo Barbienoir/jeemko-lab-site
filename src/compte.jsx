@@ -288,7 +288,7 @@ export function Profil() {
       )}
 
       {onglet === 'favoris' && (
-        favs.length ? <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{favs.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+        favs.length ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{favs.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
           : <div className="carte p-8 text-center"><p className="text-lg font-bold">Pas encore de favoris</p><p className="mt-1 text-gris">Touchez le cœur d’un objet pour le retrouver ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Voir le catalogue</a></div>
       )}
     </Conteneur>
