@@ -1,7 +1,7 @@
 import { packsVisibles } from './packs.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { Icone, Conteneur, TitrePage, Pastille, CarteProduit, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
+import { Icone, Conteneur, TitrePage, Pastille, CarteProduit, ImageCarte, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
 import { PRODUITS, CATEGORIES, STATUTS, STATUTS_DETAIL, fcfa, prixDepart, cheminSuivi } from './data.js'
 import { FormCompte, FormConnexion } from './compte.jsx'
 import { BoutonRecu } from './suivi.jsx'
@@ -67,13 +67,13 @@ export function Recherche() {
           </div>
           <section>
             <div className="mb-3 flex items-end justify-between"><h2 className="text-xl font-extrabold">Les plus demandés</h2><a href="#/categories" className="text-sm font-bold text-olive underline underline-offset-4">Toutes les catégories</a></div>
-            <div className="grid grid-cols-2 gap-3">{populaires.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+            <div className="grid auto-rows-fr grid-cols-2 gap-3">{populaires.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
           </section>
         </div>
       ) : resultats.length ? (
         <section aria-live="polite">
           <p className="mb-4 text-sm font-bold">{resultats.length} résultat{resultats.length > 1 ? 's' : ''} pour « {q.trim()} »</p>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">{resultats.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+          <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">{resultats.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
         </section>
       ) : (
         <section aria-live="polite" className="givre mx-auto max-w-2xl rounded-[2rem] p-8 text-center md:p-12">
@@ -102,9 +102,9 @@ export function Categories() {
   return (
     <Conteneur className="py-8">
       <TitrePage surtitre="Catalogue" titre="Toutes les catégories">Des objets utiles, à votre façon. Choisissez un univers pour voir ses créations.</TitrePage>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+      <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
         <a href="#/packs" className="carte group flex items-center gap-4 p-3 ring-2 ring-ambre transition hover:-translate-y-0.5 sm:flex-col sm:items-stretch sm:p-2.5">
-          <span className="block h-24 w-24 flex-none overflow-hidden rounded-2xl sm:h-auto sm:w-auto"><img src="packs/bureau-noir.jpg" alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/3]" /></span>
+          <ImageCarte src="packs/bureau-noir.jpg" ratio="aspect-square sm:aspect-[4/3]" className="h-24 w-24 flex-none rounded-2xl sm:h-auto sm:w-auto" />
           <span className="min-w-0 flex-1 sm:px-2 sm:pb-2">
             <span className="flex items-center justify-between gap-2"><b className="text-lg leading-tight">Packs personnalisables</b><Icone nom="fleche" taille={18} className="flex-none text-gris transition group-hover:translate-x-0.5 group-hover:text-encre" /></span>
             <span className="mt-0.5 block text-sm text-gris">Bureau, cadeaux, étudiant, entreprise, décoration, Noël : plusieurs objets assortis, −10 %.</span>
@@ -113,7 +113,7 @@ export function Categories() {
         </a>
         {CATEGORIES.map((c) => (
           <a key={c.id} href={`#/catalogue?cat=${c.id}`} className="carte group flex items-center gap-4 p-3 transition hover:-translate-y-0.5 sm:flex-col sm:items-stretch sm:p-2.5">
-            <span className="block h-24 w-24 flex-none overflow-hidden rounded-2xl sm:h-auto sm:w-auto"><img src={VISUELS_CAT[c.id]} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[4/3]" /></span>
+            <ImageCarte src={VISUELS_CAT[c.id]} ratio="aspect-square sm:aspect-[4/3]" className="h-24 w-24 flex-none rounded-2xl sm:h-auto sm:w-auto" />
             <span className="min-w-0 flex-1 sm:px-2 sm:pb-2">
               <span className="flex items-center justify-between gap-2"><b className="text-lg leading-tight">{c.nom}</b><Icone nom="fleche" taille={18} className="flex-none text-gris transition group-hover:translate-x-0.5 group-hover:text-encre" /></span>
               <span className="mt-0.5 block text-sm text-gris">{ACCROCHES[c.id]}</span>

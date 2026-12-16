@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  :root { --encre: 14 22 33; --creme: 241 245 249; --citron: 255 241 194; --pierre: 219 227 234; --gris: 83 96 108; --olive: 138 90 0; --brun: 138 92 19; --glace: 207 227 242; color-scheme: light; }
+  :root { --encre: 14 22 33; --creme: 241 245 249; --citron: 255 241 194; --pierre: 219 227 234; --gris: 61 72 84; --olive: 138 90 0; --brun: 138 92 19; --glace: 207 227 242; color-scheme: light; }
   /* Mode sombre : on inverse l'encre et le fond ; les zones « nuit » gardent leurs couleurs d'origine */
   html.sombre { --encre: 236 241 246; --creme: 11 18 27; --citron: 58 46 14; --pierre: 44 56 70; --gris: 160 174 188; --olive: 245 196 82; --brun: 240 190 90; --glace: 30 52 72; color-scheme: dark; }
   html.sombre .nuit, html.sombre .reste-clair { --encre: 14 22 33; --creme: 241 245 249; --gris: 160 174 188; }
@@ -22,15 +22,29 @@
   .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl font-bold text-[15px] transition duration-300 ease-out active:scale-[.97] active:duration-100 disabled:opacity-50 disabled:cursor-not-allowed; }
   .btn-primaire { @apply btn bg-ambre text-encre shadow-lueur hover:bg-[#f0ae1f] hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)] active:translate-y-0; background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 55%); }
   .btn-noir { @apply btn bg-encre text-creme shadow-[0_10px_24px_-12px_rgba(14,22,33,.7)] hover:bg-nuit; background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%); }
-  .btn-contour { @apply btn border border-white/90 bg-white/55 text-encre shadow-verre backdrop-blur-md hover:-translate-y-1 hover:bg-white/90 hover:shadow-[0_20px_36px_-18px_rgba(30,60,90,.45)] active:translate-y-0; }
-  .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-white/90 bg-white/65 text-sm font-semibold text-encre shadow-[0_2px_8px_-4px_rgba(30,60,90,.25)] backdrop-blur-md hover:bg-white active:scale-[.97] active:duration-100;}
+  .btn-contour { @apply btn border border-[#C3CFDA] bg-white/90 text-encre shadow-verre backdrop-blur-md hover:-translate-y-1 hover:bg-white/90 hover:shadow-[0_20px_36px_-18px_rgba(30,60,90,.45)] active:translate-y-0; }
+  .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-[#CBD6E0] bg-white/90 text-sm font-semibold text-encre shadow-[0_2px_8px_-4px_rgba(30,60,90,.25)] backdrop-blur-md hover:bg-white active:scale-[.97] active:duration-100;}
   .puce-on { @apply border-encre bg-encre text-creme; }
-  .carte { @apply rounded-3xl border border-white/80 bg-white/65 shadow-verre backdrop-blur-xl; }
+  .carte { @apply rounded-3xl border border-[#DDE5EC] bg-white/[.94] shadow-verre backdrop-blur-xl; }
+  /* États des boutons : un bouton désactivé se lit comme tel (gris plein, sans ombre ni survol) */
+  .btn:disabled, .btn[aria-disabled='true'] { background: rgb(var(--pierre)); background-image: none; color: rgb(var(--gris)); border-color: transparent; box-shadow: none; transform: none; opacity: 1; }
+  /* Pas de quantité (− / +) : actif = contour encre et survol ambre ; désactivé = grisé, barré au curseur */
+  .pas { @apply grid h-9 w-9 flex-none place-items-center rounded-full text-base font-extrabold text-encre transition duration-200 hover:bg-ambre active:scale-90 focus-visible:ring-2 focus-visible:ring-ambre; }
+  .pas:disabled { @apply cursor-not-allowed bg-transparent text-gris/40 hover:bg-transparent active:scale-100; }
+  .pas-retirer { @apply text-alerte hover:bg-alerte hover:text-white; }
+  .compteur { @apply flex items-center rounded-full border-2 border-encre/80 bg-white; }
+  /* Ajouter / Retirer : deux états francs */
+  .btn-ajouter { @apply btn !min-h-[38px] !px-3.5 text-sm border-2 border-encre bg-encre text-creme hover:-translate-y-0.5 hover:bg-nuit; }
+  .btn-retirer { @apply btn !min-h-[38px] !px-3.5 text-sm border-2 border-alerte bg-white text-alerte hover:bg-alerte hover:text-white; }
+  .inclus { @apply inline-flex h-6 flex-none items-center gap-1 rounded-full bg-[#E3F2EA] px-2 text-[11px] font-extrabold text-valide; }
+  /* Image de carte : jamais rognée (object-contain), fond flouté de la même photo pour remplir le cadre */
+  .cadre-entier::before { content: ''; position: absolute; inset: -12%; background: var(--fond) center / cover no-repeat; filter: blur(22px) saturate(1.1); opacity: .45; }
+  .cadre-entier > img { position: relative; }
   .champ { @apply w-full min-h-[46px] rounded-xl border border-[#C3CFDA] bg-white/85 px-3.5 text-[15px] placeholder:text-gris focus:border-encre focus:outline-none focus:ring-2 focus:ring-ambre; }
   .etiquette { @apply block text-sm font-bold mb-1.5; }
   .surtitre { @apply text-xs font-extrabold tracking-[0.18em] uppercase text-olive; }
   .points { background-image: radial-gradient(rgba(83,96,108,.22) 1px, transparent 1px); background-size: 18px 18px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); }
-  .verre { @apply border border-white/80 bg-white/60 shadow-verre backdrop-blur-xl; }
+  .verre { @apply border border-[#DDE5EC] bg-white/85 shadow-verre backdrop-blur-xl; }
   .nuit { background-color: #0B121B; background-image:
       radial-gradient(600px 320px at 90% 0%, rgba(248,190,61,.22), transparent 65%),
       radial-gradient(640px 360px at 0% 100%, rgba(110,170,220,.22), transparent 65%); }

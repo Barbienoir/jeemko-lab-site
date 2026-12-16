@@ -107,6 +107,17 @@ export function Pastille({ children, ton = 'clair' }) {
 export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.currentTarget.parentElement?.classList.add('fini') }
 const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
 
+/* Image de carte : même cadre pour toutes les cartes, photo jamais rognée (object-contain)
+   avec un fond flouté de la même photo. Les enfants (badges) se placent par-dessus. */
+export function ImageCarte({ src, alt = '', ratio = 'aspect-[4/3]', className = '', children, fondu = false }) {
+  return (
+    <span className={`cadre-entier relative block overflow-hidden bg-[#EEF3F7] ${ratio} ${fondu ? 'cadre-photo' : ''} ${className}`} style={src ? { '--fond': `url("${src}")` } : undefined}>
+      {src && <img src={src} alt={alt} loading="lazy" {...(fondu ? { onLoad: imageChargee, onError: imageChargee } : {})} className={`h-full w-full object-contain ${fondu ? 'img-fondu' : ''}`} />}
+      {children}
+    </span>
+  )
+}
+
 export function CarteProduit({ p }) {
   const { aller, favoris, basculerFavori, ajouterAuPanier, panier } = useApp()
   const fav = favoris.includes(p.id)
@@ -116,16 +127,14 @@ export function CarteProduit({ p }) {
   // Commande directe : modèle standard, couleur jaune, taille la plus petite, sans texte
   const commander = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
   return (
-    <article className="carte group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
+    <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
       <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col focus:outline-none">
-        <div className={`relative m-2 aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70 ${p.images?.[0] || p.photo ? 'cadre-photo' : ''}`}>
-          {p.images?.[0] || p.photo
-            ? <img src={p.images?.[0] || p.photo} alt={p.nom} loading="lazy" onLoad={imageChargee} onError={imageChargee} className="img-fondu absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-            : <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%] transition-transform duration-300 group-hover:scale-105" />}
+        <ImageCarte src={p.images?.[0] || p.photo} alt={p.nom} fondu={!!(p.images?.[0] || p.photo)} className="m-2 rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70">
+          {!(p.images?.[0] || p.photo) && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
           {p.badge && <span className="absolute left-3 top-3"><Pastille ton="ambre">{p.badge}</Pastille></span>}
-        </div>
+        </ImageCarte>
         <div className="flex flex-1 flex-col gap-1 p-3.5">
-          <h3 className="line-clamp-2 font-sans text-[16px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
+          <h3 className="line-clamp-2 min-h-[2.75em] font-sans text-[16px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
           <p className="text-[15px] font-extrabold">{p.prixFixe || p.tailles === false ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
           <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} /> Fabriqué en {p.delai}</p>
         </div>

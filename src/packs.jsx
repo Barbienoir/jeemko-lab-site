@@ -8,7 +8,7 @@
    ====================================================================== */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { Icone, Conteneur, Pastille } from './ui.jsx'
+import { Icone, Conteneur, Pastille, ImageCarte } from './ui.jsx'
 import { COULEURS, PRODUITS, CATEGORIES, fcfa, prixDepart, SAISONS, LIMITES } from './data.js'
 import { Scene3D, MODELES_3D, caracteresOk } from './moteur3d.js'
 import {
@@ -45,22 +45,22 @@ function PrixPack({ p, grand = false }) {
   )
 }
 
-export function CartePack({ p, compacte = false }) {
-  const [a, b, c] = p.images || []
+// Toutes les cartes de pack ont le même gabarit (image 4:3 entière, textes bornés) :
+// la grille (auto-rows-fr) leur donne la même largeur et la même hauteur.
+export function CartePack({ p }) {
+  const [a] = p.images || []
   return (
-    <article className="carte group flex flex-col overflow-hidden p-2 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
-      <a href={`#/pack/${p.id}`} className={`relative block overflow-hidden rounded-2xl bg-pierre ${compacte ? 'aspect-[16/10]' : 'aspect-[330/230]'}`}>
-        <img src={a} alt={p.nom} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        {!compacte && b && c && (
-          <span className="absolute bottom-3 right-3 flex gap-2">{[b, c].map((x) => <img key={x} src={x} alt="" loading="lazy" className="h-14 w-14 rounded-xl border-[3px] border-white object-cover shadow md:h-16 md:w-16" />)}</span>
-        )}
-        {p.etiquette && <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold ${p.saison ? 'bg-alerte text-white' : 'bg-citron text-encre'}`}>{p.etiquette}</span>}
+    <article className="carte group flex h-full flex-col overflow-hidden p-2 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
+      <a href={`#/pack/${p.id}`} className="block overflow-hidden rounded-2xl">
+        <ImageCarte src={a} alt={p.nom}>
+          {p.etiquette && <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold ${p.saison ? 'bg-alerte text-white' : 'bg-citron text-[#0E1621]'}`}>{p.etiquette}</span>}
+        </ImageCarte>
       </a>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-4">
-        <p className="text-[11px] font-extrabold uppercase tracking-wider text-olive">{p.surtitre}</p>
-        <h3 className="font-sans text-[19px] font-bold leading-tight"><a href={`#/pack/${p.id}`} className="hover:underline">{p.nom}</a></h3>
-        <p className="text-sm leading-snug text-gris">{p.desc}</p>
-        <div className="flex flex-wrap gap-1.5">{(p.puces || []).map((t) => <span key={t} className="rounded-full bg-[#EEF3F7] px-2.5 py-1 text-xs font-semibold text-gris">{t}</span>)}</div>
+        <p className="truncate text-[11px] font-extrabold uppercase tracking-wider text-olive">{p.surtitre}</p>
+        <h3 className="line-clamp-2 min-h-[2.5em] font-sans text-[19px] font-bold leading-tight"><a href={`#/pack/${p.id}`} className="hover:underline">{p.nom}</a></h3>
+        <p className="line-clamp-2 min-h-[2.75em] text-sm leading-snug text-gris" title={p.desc}>{p.desc}</p>
+        <div className="flex h-[26px] flex-wrap gap-1.5 overflow-hidden">{(p.puces || []).map((t) => <span key={t} className="whitespace-nowrap rounded-full bg-[#EEF3F7] px-2.5 py-1 text-xs font-semibold text-encre/80">{t}</span>)}</div>
         <div className="mt-auto pt-1"><PrixPack p={p} /></div>
         {p.surDevis
           ? <a href={`#/pro?pack=${p.id}`} className="btn-contour w-full !min-h-[46px] text-[15px]">Demander un devis</a>
@@ -152,21 +152,21 @@ export function Packs() {
       </div>
 
       {filtre ? (
-        liste.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{liste.map((p) => <CartePack key={p.id} p={p} />)}</div>
+        liste.length ? <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">{liste.map((p) => <CartePack key={p.id} p={p} />)}</div>
           : <p className="carte p-6 text-center text-gris">Aucun pack dans ce filtre pour le moment. <button type="button" onClick={() => { setCollection('toutes'); setType('tous') }} className="font-bold text-olive underline">Voir tous les packs</button></p>
       ) : (
         <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{principaux.map((p) => <CartePack key={p.id} p={p} />)}</div>
+          <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">{principaux.map((p) => <CartePack key={p.id} p={p} />)}</div>
           {deco.length > 0 && (
             <section className="mt-14">
               <div className="mb-5 flex flex-wrap items-end justify-between gap-2"><div><p className="surtitre">Collection</p><h2 className="text-2xl font-extrabold md:text-3xl">Décoration & Événements</h2></div><p className="text-[13px] text-gris">{deco.length} packs · maison, anniversaire, mariage, événements</p></div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{deco.map((p) => <CartePack key={p.id} p={p} compacte />)}</div>
+              <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">{deco.map((p) => <CartePack key={p.id} p={p} />)}</div>
             </section>
           )}
           {noel && packsNoel.length > 0 && (
-            <section className="mt-14 rounded-[28px] bg-citron/70 p-5 md:p-8">
+            <section className="mt-14 -mx-4 rounded-[28px] bg-citron/70 px-4 py-5 md:-mx-8 md:p-8">
               <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-alerte">Collection saisonnière · {SAISONS.noel.periode}</p><h2 className="text-2xl font-extrabold md:text-3xl">Les {packsNoel.length} packs de Noël</h2></div><a href="#/noel" className="btn-primaire !min-h-[42px] text-sm">Voir la collection Noël →</a></div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{packsNoel.slice(0, 3).map((p) => <CartePack key={p.id} p={p} compacte />)}</div>
+              <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">{packsNoel.slice(0, 3).map((p) => <CartePack key={p.id} p={p} />)}</div>
             </section>
           )}
         </>
@@ -220,17 +220,17 @@ export function Noel() {
         <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
           {[['tous', `Tous les packs · ${packs.length}`], ...FILTRES_NOEL].map(([id, t]) => <button key={id} type="button" aria-pressed={sous === id} onClick={() => setSous(id)} className={`puce flex-none whitespace-nowrap ${sous === id ? 'puce-on' : ''}`}>{t}</button>)}
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{packs.filter((p) => sous === 'tous' || (p.noel || []).includes(sous)).map((p) => <CartePack key={p.id} p={p} compacte />)}</div>
+        <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">{packs.filter((p) => sous === 'tous' || (p.noel || []).includes(sous)).map((p) => <CartePack key={p.id} p={p} />)}</div>
         <p className="carte mt-5 flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><span><b className="block text-xs uppercase tracking-wider text-olive">Après les fêtes</b>Maison moderne, Anniversaire, Mariage, Événements : toute l’année dans la collection Décoration & Événements.</span><a href="#/packs?collection=deco" className="btn-contour !min-h-[38px] text-sm">Voir la collection</a></p>
       </section>
 
       <section id="idees" className="mt-12 scroll-mt-28">
         <div className="mb-4 flex items-end justify-between"><h2 className="text-2xl font-extrabold md:text-3xl">Idées cadeaux de Noël</h2><span className="text-[13px] text-gris">{idees.length} objets</span></div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+        <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
           {idees.map((p) => (
-            <article key={p.id} className="carte flex flex-col overflow-hidden p-2">
-              <a href={`#/produit/${p.id}`} className="relative block aspect-[4/3] overflow-hidden rounded-2xl"><img src={p.photo} alt={p.nom} loading="lazy" className="h-full w-full object-cover" />{p.badge && <span className="absolute left-2.5 top-2.5 rounded-full bg-citron px-2.5 py-1 text-[11px] font-bold">{p.badge}</span>}</a>
-              <div className="flex flex-1 flex-col gap-1 p-2.5"><h3 className="font-sans text-[15px] font-bold leading-snug md:text-base">{p.nom}</h3><p className="font-extrabold">dès {fcfa(prixDepart(p))}</p><p className="text-xs text-gris">Fabriqué en {p.delai}</p>
+            <article key={p.id} className="carte flex h-full flex-col overflow-hidden p-2">
+              <a href={`#/produit/${p.id}`} className="block overflow-hidden rounded-2xl"><ImageCarte src={p.photo || p.images?.[0]} alt={p.nom}>{p.badge && <span className="absolute left-2.5 top-2.5 rounded-full bg-citron px-2.5 py-1 text-[11px] font-bold">{p.badge}</span>}</ImageCarte></a>
+              <div className="flex flex-1 flex-col gap-1 p-2.5"><h3 className="line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug md:text-base">{p.nom}</h3><p className="font-extrabold">dès {fcfa(prixDepart(p))}</p><p className="text-xs text-gris">Fabriqué en {p.delai}</p>
                 <button type="button" onClick={() => aller(MODELES_3D[p.id] ? `studio/${p.id}` : `produit/${p.id}`)} className="btn-primaire mt-auto !min-h-[42px] text-sm">Personnaliser</button></div>
             </article>
           ))}
@@ -296,8 +296,8 @@ export function FichePack() {
             <ul className="divide-y divide-pierre">
               {p.objets.map((o, i) => (
                 <li key={i} className="flex items-center gap-3 py-3">
-                  <img src={photoDe(o)} alt="" className="h-11 w-11 flex-none rounded-xl object-cover" />
-                  <div className="min-w-0 flex-1"><p className="font-bold leading-tight">{nomObjet(o)}{o.option ? ' (option)' : ''}</p><p className="text-xs text-gris">{o.detail || (o.texte === 'prenom' ? `Prénom ou texte · ${o.max} caractères` : o.texte === 'message' ? `Message · ${o.max} mots max.` : o.texte === 'initiale' ? 'Initiale en option' : 'Couleur au choix')}</p></div>
+                  <ImageCarte src={photoDe(o)} ratio="aspect-square" className="h-12 w-12 flex-none rounded-xl" />
+                  <div className="min-w-0 flex-1"><p className="font-bold leading-tight">{nomObjet(o)}{o.option ? ' (option)' : ''}</p><p className="mt-0.5 text-[13px] font-medium text-gris">{o.detail || (o.texte === 'prenom' ? `Prénom ou texte · ${o.max} caractères` : o.texte === 'message' ? `Message · ${o.max} mots max.` : o.texte === 'initiale' ? 'Initiale en option' : 'Couleur au choix')}</p></div>
                   <b className="text-sm">× {o.qte}</b>
                 </li>
               ))}
@@ -331,7 +331,7 @@ export function FichePack() {
       ]} />
       {autres.length > 0 && (
         <section className="mt-12"><h2 className="mb-5 text-2xl font-extrabold md:text-3xl">{p.collection === 'noel' ? 'Complétez votre Noël' : 'Dans la même collection'}</h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{autres.map((x) => <CartePack key={x.id} p={x} compacte />)}</div></section>
+          <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">{autres.map((x) => <CartePack key={x.id} p={x} />)}</div></section>
       )}
       {sauvee && <CreationSauvee creation={sauvee} fermer={() => setSauvee(null)} />}
     </Conteneur>
@@ -452,12 +452,18 @@ export function CreationSauvee({ creation, fermer }) {
 }
 
 /* ---------- Pièces du catalogue à ajouter à un pack (Kit éducatif) ---------- */
-function Quantite({ n, maj, nom, large = false }) {
+// Compteur − / + partagé. États visibles : actif (encre, survol ambre), désactivé (grisé, curseur interdit).
+// Quand min = 0 et qu'il reste 1 pièce, « − » devient « Retirer » (corbeille rouge).
+export function Quantite({ n, maj, nom, large = false, min = 0, max = MAX_AJOUT }) {
+  const retire = min === 0 && n <= 1
+  const bas = n <= min, haut = n >= max
   return (
-    <span className={`flex items-center rounded-full border border-pierre bg-white ${large ? 'w-full justify-between' : ''}`}>
-      <button type="button" onClick={() => maj(n - 1)} className="grid h-9 w-9 place-items-center" aria-label={`Moins de ${nom}`}>−</button>
-      <b className="w-6 text-center text-sm" aria-live="polite">{n}</b>
-      <button type="button" onClick={() => maj(n + 1)} disabled={n >= MAX_AJOUT} className="grid h-9 w-9 place-items-center disabled:opacity-30" aria-label={`Plus de ${nom}`}>+</button>
+    <span className={`compteur ${large ? 'w-full justify-between' : ''}`}>
+      <button type="button" onClick={() => maj(n - 1)} disabled={bas} className={`pas ${retire ? 'pas-retirer' : ''}`}
+        aria-label={retire ? `Retirer ${nom}` : `Moins de ${nom}`} title={bas ? `Minimum : ${min}` : retire ? 'Retirer' : 'Moins'}>
+        {retire ? <Icone nom="poubelle" taille={16} /> : <Icone nom="moins" taille={16} />}</button>
+      <b className="min-w-[1.75rem] text-center text-sm tabular-nums" aria-live="polite">{n}</b>
+      <button type="button" onClick={() => maj(n + 1)} disabled={haut} className="pas" aria-label={`Plus de ${nom}`} title={haut ? `Maximum : ${max}` : 'Plus'}><Icone nom="plus" taille={16} /></button>
     </span>
   )
 }
@@ -485,19 +491,19 @@ export function ChoixPieces({ p, qteDe, maj }) {
         {[...cats.map((c) => [c.id, c.nom]), ['tout', 'Tout le catalogue']].map(([id, t]) => <button key={id} type="button" aria-pressed={filtre === id} onClick={() => setFiltre(id)} className={`puce flex-none ${filtre === id ? 'puce-on' : ''}`}>{t}</button>)}
       </div>
       {visibles.length === 0 ? <p className="mt-4 text-sm text-gris">Aucune pièce ne correspond. Essayez « Tout le catalogue ».</p> : (
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="mt-4 grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
           {visibles.map((x) => { const n = qteDe(x.id), u = prixDepart(x)
             return (
-              <li key={x.id} className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition ${n ? 'border-ambre ring-1 ring-ambre' : 'border-pierre'}`}>
-                <div className="relative aspect-[4/3] bg-pierre"><img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                  {n > 0 && <span className="absolute right-2 top-2 rounded-full bg-encre px-2 py-0.5 text-xs font-bold text-white">× {n}</span>}
-                  {x.badge && !n && <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold">{x.badge}</span>}</div>
+              <li key={x.id} className={`flex h-full flex-col overflow-hidden rounded-2xl border-2 bg-white transition ${n ? 'border-ambre' : 'border-pierre'}`}>
+                <ImageCarte src={x.images?.[0] || x.photo}>
+                  {n > 0 && <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-encre px-2 py-0.5 text-xs font-bold text-creme"><Icone nom="ok" taille={12} /> Dans le kit × {n}</span>}
+                  {x.badge && !n && <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E1621]">{x.badge}</span>}</ImageCarte>
                 <div className="flex flex-1 flex-col gap-1 p-2.5">
-                  <p className="text-sm font-bold leading-tight">{x.nom}</p>
-                  <p className="text-xs text-gris">{x.dims}</p>
+                  <p className="line-clamp-2 min-h-[2.5em] text-sm font-bold leading-tight">{x.nom}</p>
+                  <p className="truncate text-xs font-medium text-gris">{x.dims}</p>
                   <div className="mt-auto space-y-2 pt-2"><b className="block whitespace-nowrap text-sm">{fcfa(u)}</b>
                     {n ? <Quantite large n={n} maj={(v) => maj(x.id, v)} nom={x.nom} />
-                      : <button type="button" onClick={() => maj(x.id, 1)} className="btn-contour !min-h-[38px] w-full !px-3 text-sm" aria-label={`Ajouter ${x.nom} au kit`}><Icone nom="plus" taille={14} /> Ajouter</button>}
+                      : <button type="button" onClick={() => maj(x.id, 1)} className="btn-ajouter w-full" aria-label={`Ajouter ${x.nom} au kit`}><Icone nom="plus" taille={14} /> Ajouter</button>}
                   </div>
                 </div>
               </li>
@@ -517,7 +523,7 @@ function CompleterKit({ p }) {
       <h2 className="font-sans text-base font-bold">Complétez votre kit avec le catalogue</h2>
       <p className="mt-1 text-sm text-gris">{n} pièces à ajouter, avec quantité. Le total du kit se recalcule en direct.</p>
       <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {sugg.map((x) => <li key={x.id}><a href={`#/composer/${p.id}`} className="block" title={`${x.nom} · ${fcfa(prixDepart(x))}`}><img src={x.images?.[0] || x.photo} alt={x.nom} loading="lazy" className="aspect-square w-full rounded-xl object-cover" /><span className="mt-1 block truncate text-[11px] font-semibold">{x.nom}</span></a></li>)}
+        {sugg.map((x) => <li key={x.id}><a href={`#/composer/${p.id}`} className="block" title={`${x.nom} · ${fcfa(prixDepart(x))}`}><ImageCarte src={x.images?.[0] || x.photo} alt={x.nom} ratio="aspect-square" className="w-full rounded-xl" /><span className="mt-1 block truncate text-[11px] font-semibold">{x.nom}</span></a></li>)}
       </ul>
       <a href={`#/composer/${p.id}`} className="btn-contour mt-3 w-full sm:w-auto"><Icone nom="plus" taille={16} /> Ajouter des pièces</a>
     </section>
@@ -598,20 +604,21 @@ export function Composer() {
         <div className="min-w-0 space-y-5">
           {/* 1 · Objets du pack */}
           <section className="carte p-4 md:p-5" aria-labelledby="t-objets">
-            <div className="mb-3 flex items-center justify-between gap-2"><h2 id="t-objets" className="flex items-center gap-2 font-sans text-lg font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-encre text-xs text-white">1</span>Objets du pack</h2>
+            <div className="mb-3 flex items-center justify-between gap-2"><h2 id="t-objets" className="flex items-center gap-2 font-sans text-lg font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-encre text-xs text-creme">1</span>Objets du pack</h2>
               <span className={`text-xs font-bold ${aCompleter.length ? 'text-alerte' : 'text-gris'}`}>{r.nbObjets} objets{aCompleter.length ? ` · ${aCompleter.length} à compléter` : ''}</span></div>
             <ul className="divide-y divide-pierre">
               {p.objets.map((ob, i) => {
                 const actif = etat.coches[i] ?? !ob.option, qte = etat.qtes[i] ?? ob.qte
                 return (
-                  <li key={i} className={`flex flex-wrap items-center gap-3 py-3 ${actif ? '' : 'opacity-70'}`}>
-                    <input type="checkbox" checked={actif} disabled={!ob.option} onChange={(e) => cocher(i, e.target.checked)} className="h-5 w-5 accent-encre" aria-label={`${nomObjet(ob)} dans le pack`} />
-                    <img src={photoDe(ob)} alt="" className="h-11 w-11 flex-none rounded-xl object-cover" />
-                    <div className="min-w-[10rem] flex-1"><p className="font-bold leading-tight">{nomObjet(ob)}{ob.option ? ' (option)' : ''}</p>
-                      <p className="text-xs text-gris">{ob.option && !actif ? `+ ${fcfa(prixObjet(ob))}` : `${fcfa(prixObjet(ob))} l’unité · ${ob.texte ? (ob.parUnite ? 'un texte par pièce' : 'texte : oui') : 'sans texte'}`}</p></div>
+                  <li key={i} className={`flex flex-wrap items-center gap-3 py-3 ${actif ? '' : 'rounded-2xl border-2 border-dashed border-pierre px-2'}`}>
+                    <ImageCarte src={photoDe(ob)} ratio="aspect-square" className={`h-12 w-12 flex-none rounded-xl ${actif ? '' : 'grayscale'}`} />
+                    <div className="min-w-[10rem] flex-1"><p className="flex flex-wrap items-center gap-1.5 font-bold leading-tight">{nomObjet(ob)}
+                      {ob.option ? <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${actif ? 'bg-citron text-encre' : 'bg-pierre text-gris'}`}>{actif ? 'Option ajoutée' : 'Option'}</span> : <span className="inclus" title="Objet inclus dans le pack"><Icone nom="ok" taille={12} />Inclus</span>}</p>
+                      <p className="mt-0.5 text-[13px] font-medium text-gris">{ob.option && !actif ? `+ ${fcfa(prixObjet(ob))} si vous l’ajoutez` : `${fcfa(prixObjet(ob))} l’unité · ${ob.texte ? (ob.parUnite ? 'un texte par pièce' : 'texte : oui') : 'sans texte'}`}</p></div>
                     {actif && <span className="ml-auto flex items-center gap-3"><b className="whitespace-nowrap text-sm">{fcfa(prixObjet(ob) * qte)}</b>
-                      <span className="flex items-center rounded-full border border-pierre bg-white"><button type="button" onClick={() => majQte(i, qte - 1)} className="grid h-9 w-9 place-items-center" aria-label="Moins">−</button><b className="w-6 text-center text-sm">{qte}</b><button type="button" onClick={() => majQte(i, qte + 1)} className="grid h-9 w-9 place-items-center" aria-label="Plus">+</button></span></span>}
-                    {ob.option && !actif && <button type="button" onClick={() => cocher(i, true)} className="btn-contour !min-h-[38px] text-sm">Ajouter</button>}
+                      <Quantite n={qte} min={1} max={ob.parUnite ? 20 : 50} maj={(v) => majQte(i, v)} nom={nomObjet(ob)} />
+                      {ob.option && <button type="button" onClick={() => cocher(i, false)} className="btn-retirer" aria-label={`Retirer ${nomObjet(ob)} du pack`}><Icone nom="poubelle" taille={15} /> Retirer</button>}</span>}
+                    {ob.option && !actif && <button type="button" onClick={() => cocher(i, true)} className="btn-ajouter ml-auto" aria-label={`Ajouter ${nomObjet(ob)} au pack`}><Icone nom="plus" taille={15} /> Ajouter</button>}
                   </li>
                 )
               })}
@@ -623,11 +630,11 @@ export function Composer() {
                   {ajouts.map((a) => { const pr = produitDe(a.produit); if (!pr) return null; const u = prixDepart(pr)
                     return (
                       <li key={a.produit} className="flex flex-wrap items-center gap-3 py-3">
-                        <img src={pr.images?.[0] || pr.photo} alt="" className="h-11 w-11 flex-none rounded-xl object-cover" />
-                        <div className="min-w-[10rem] flex-1"><p className="font-bold leading-tight">{pr.nom}</p><p className="text-xs text-gris">{fcfa(u)} l’unité · {pr.dims}</p></div>
+                        <ImageCarte src={pr.images?.[0] || pr.photo} ratio="aspect-square" className="h-12 w-12 flex-none rounded-xl" />
+                        <div className="min-w-[10rem] flex-1"><p className="font-bold leading-tight">{pr.nom}</p><p className="mt-0.5 text-[13px] font-medium text-gris">{fcfa(u)} l’unité · {pr.dims}</p></div>
                         <span className="ml-auto flex items-center gap-3"><b key={u * a.qte} className="valeur-maj whitespace-nowrap text-sm">{fcfa(u * a.qte)}</b>
                           <Quantite n={a.qte} maj={(n) => majAjout(a.produit, n)} nom={pr.nom} />
-                          <button type="button" onClick={() => majAjout(a.produit, 0)} className="grid h-9 w-9 place-items-center rounded-full text-gris hover:bg-pierre hover:text-alerte" aria-label={`Retirer ${pr.nom}`}><Icone nom="croix" taille={16} /></button></span>
+                          <button type="button" onClick={() => majAjout(a.produit, 0)} className="btn-retirer" aria-label={`Retirer ${pr.nom} du kit`}><Icone nom="poubelle" taille={15} /> Retirer</button></span>
                       </li>
                     ) })}
                 </ul>

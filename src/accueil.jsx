@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PRODUITS, REALISATIONS, fcfa, prixDepart } from './data.js'
-import { Icone, Visuel, imageChargee } from './ui.jsx'
+import { Icone, Visuel, ImageCarte } from './ui.jsx'
 import { useApp } from './store.jsx'
 import { ScenePrinter, COUCHES } from './imprimante3d.js'
 
@@ -178,10 +178,10 @@ export function CarrouselDeco() {
             <li key={i} className="w-[230px] flex-none snap-start sm:w-[260px]">
               {it.type === 'p' ? (
                 <article className="givre flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[.07] text-creme backdrop-blur-xl">
-                  <a href={`#/produit/${it.p.id}`} className={`relative block aspect-[4/3] overflow-hidden bg-gradient-to-b from-white/[.14] to-transparent ${it.p.images?.[0] || it.p.photo ? 'cadre-photo' : ''}`}>
-                    {it.p.images?.[0] || it.p.photo
-                      ? <img src={it.p.images?.[0] || it.p.photo} alt={it.p.nom} loading="lazy" onLoad={imageChargee} onError={imageChargee} className="img-fondu absolute inset-0 h-full w-full object-cover" />
-                      : <Visuel produit={it.p} texte={it.p.texteMax ? (it.p.texteMax <= 2 ? '7' : 'Awa') : ''} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />}
+                  <a href={`#/produit/${it.p.id}`} className="block">
+                    <ImageCarte src={it.p.images?.[0] || it.p.photo} alt={it.p.nom} fondu={!!(it.p.images?.[0] || it.p.photo)} className="!bg-white/[.08]">
+                      {!(it.p.images?.[0] || it.p.photo) && <Visuel produit={it.p} texte={it.p.texteMax ? (it.p.texteMax <= 2 ? '7' : 'Awa') : ''} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />}
+                    </ImageCarte>
                   </a>
                   <div className="flex flex-1 flex-col p-4">
                     <h3 className="line-clamp-2 min-h-[2.6em] font-sans text-[17px] font-extrabold leading-[1.3]">{it.p.nom}</h3>
@@ -192,8 +192,8 @@ export function CarrouselDeco() {
                   </div>
                 </article>
               ) : (
-                <figure className="givre relative h-full min-h-[320px] overflow-hidden rounded-3xl">
-                  <img src={it.r.src} alt={it.r.titre} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+                <figure className="givre cadre-entier relative h-full min-h-[320px] overflow-hidden rounded-3xl bg-nuit" style={{ '--fond': `url("${it.r.src}")` }}>
+                  <img src={it.r.src} alt={it.r.titre} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10"><p className="text-xs font-bold text-ambre">Imprimé à Dakar</p><p className="font-bold">{it.r.titre}</p></figcaption>
                 </figure>
               )}

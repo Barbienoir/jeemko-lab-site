@@ -174,7 +174,7 @@ export const PRODUITS = [
   { id: 'marque-place', nom: 'Marque-place au prénom', cat: 'evenements', prix: 1000, photo: 'packs/mariage-decor.jpg', g: 8, h: 0.5, delai: '48 h', texteMax: 12, dims: '8 × 3 cm', desc: 'Le prénom de chaque invité, debout sur son socle, pour la table de fête.', tailles: false, populaire: 36 },
   { id: 'numero-table', nom: 'Numéro de table « Mr & Mrs »', cat: 'evenements', prix: 1500, photo: 'packs/mariage-numeros-table.jpg', g: 25, h: 1.5, delai: '72 h', texteMax: 3, dims: '18 cm de haut', desc: 'Numéros de table sur pied, en PLA+ argent, or ou blanc.', tailles: false, populaire: 34 },
   { id: 'lampe-sablier', nom: 'Lampe sablier décorative', cat: 'deco', prix: 10500, photo: 'packs/maison-sablier.jpg', g: 130, h: 7, delai: '72 h', texteMax: 0, dims: '22 cm de haut', desc: 'Une lampe d’ambiance en forme de sablier, lumière LED incluse.', tailles: false, populaire: 40 },
-  { id: 'carte-message', nom: 'Carte message (jusqu’à 100 mots)', cat: 'accessoires', prix: 1000, forme: 'bagage', g: 10, h: 0.6, delai: '24 h', texteMax: 900, motsMax: 100, dims: '10 × 7 cm', desc: 'Votre message gravé ou en relief, jusqu’à 100 mots, pour accompagner un cadeau.', tailles: false, populaire: 30 },
+  { id: 'carte-message', nom: 'Carte message (jusqu’à 100 mots)', cat: 'accessoires', prix: 1000, images: ['photos/carte-message.svg'], forme: 'bagage', g: 10, h: 0.6, delai: '24 h', texteMax: 900, motsMax: 100, dims: '10 × 7 cm', desc: 'Votre message gravé ou en relief, jusqu’à 100 mots, pour accompagner un cadeau.', tailles: false, populaire: 30 },
 ]
 
 export const arrondi = (x) => Math.round(x / 100) * 100

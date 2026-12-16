@@ -132,13 +132,13 @@ export function AtelierPacks() {
                     <label className="flex items-center gap-1 text-xs">×<input type="number" min="1" value={o.qte} onChange={(e) => majObjet(i, 'qte', e.target.value)} className="w-12 rounded-lg border border-pierre px-1.5 py-1" aria-label="Quantité" /></label>
                     <label className="flex items-center gap-1 text-xs"><input type="number" min="0" step="100" value={o.prix ?? ''} placeholder={String(prixObjet({ produit: o.produit }))} onChange={(e) => majObjet(i, 'prix', e.target.value)} className="w-20 rounded-lg border border-pierre px-1.5 py-1" aria-label="Prix unitaire dans le pack" />F</label>
                     <button type="button" onClick={() => majObjet(i, "option", !o.option)} className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${o.option ? 'bg-glace' : 'bg-citron text-olive'}`}>{o.option ? 'Option' : 'Obligatoire'}</button>
-                    <button type="button" onClick={() => setEd({ ...ed, objets: ed.objets.filter((_, k) => k !== i) })} aria-label={`Retirer ${nomObjet(o)}`} className="grid h-7 w-7 place-items-center rounded-full hover:bg-pierre"><Icone nom="croix" taille={14} /></button>
+                    <button type="button" onClick={() => setEd({ ...ed, objets: ed.objets.filter((_, k) => k !== i) })} aria-label={`Retirer ${nomObjet(o)}`} title="Retirer du pack" className="pas pas-retirer !h-8 !w-8"><Icone nom="poubelle" taille={15} /></button>
                   </li>
                 ))}
               </ul>
               <div className="mt-2 flex gap-2">
                 <select value={ajout} onChange={(e) => setAjout(e.target.value)} className="champ !min-h-[38px] text-sm"><option value="">Ajouter un objet du catalogue…</option>{TOUS_PRODUITS.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}</select>
-                <button type="button" disabled={!ajout} onClick={() => { const p = produitDe(ajout); setEd({ ...ed, objets: [...ed.objets, { produit: ajout, qte: 1, texte: p?.texteMax ? 'prenom' : null, max: p?.texteMax || 0 }] }); setAjout('') }} className="btn-contour !min-h-[38px] text-sm"><Icone nom="plus" taille={16} /></button>
+                <button type="button" disabled={!ajout} onClick={() => { const p = produitDe(ajout); setEd({ ...ed, objets: [...ed.objets, { produit: ajout, qte: 1, texte: p?.texteMax ? 'prenom' : null, max: p?.texteMax || 0 }] }); setAjout('') }} className="btn-ajouter flex-none" title={ajout ? 'Ajouter cet objet au pack' : 'Choisissez d’abord un objet'}><Icone nom="plus" taille={16} /> Ajouter</button>
               </div>
             </div>
             <p className="text-xs text-gris">Personnalisation autorisée : couleur par objet, prénom ou message selon l’objet, finition relief ou gravure.</p>
