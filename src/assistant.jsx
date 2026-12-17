@@ -213,7 +213,7 @@ export function PageAssistant() {
                     </>
                   )}
                   {m.liens && <a href="#/pro" className="btn-primaire mt-2 !min-h-[40px] px-3 text-sm">Demander du sur mesure</a>}
-                  {m.whatsapp && <a href={wa} target="_blank" rel="noreferrer" className="btn mt-2 !min-h-[40px] bg-[#25D366] px-3 text-sm text-white hover:bg-[#1ebe5a]"><IconeWhatsApp taille={18} /> Continuer sur WhatsApp</a>}
+                  {m.whatsapp && <a href={wa} target="_blank" rel="noreferrer" className="btn mt-2 !min-h-[40px] bg-[#25D366] px-3 text-sm text-[#0E1621] hover:bg-[#1ebe5a]"><IconeWhatsApp taille={18} /> Continuer sur WhatsApp</a>}
                 </div>
               </div>
             ))}

@@ -460,7 +460,7 @@ function DetailCommande({ c }) {
       <a href="#/admin/commandes" className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> Retour aux commandes</a>
       <EnTeteSection surtitre={dateCourte(c.date)} titre={`Commande ${c.code}`}>
         <button type="button" onClick={() => ficheTechnique(c)} className="btn-contour !min-h-[42px] text-sm"><IA nom="telecharger" taille={18} /> Fiche technique</button>
-        <a href={waClient(c.tel, message)} target="_blank" rel="noreferrer" className="btn !min-h-[42px] bg-[#25D366] text-sm text-white hover:bg-[#1ebe5a]"><Icone nom="bulle" taille={18} /> Notifier sur WhatsApp</a>
+        <a href={waClient(c.tel, message)} target="_blank" rel="noreferrer" className="btn !min-h-[42px] bg-[#25D366] text-sm text-[#0E1621] hover:bg-[#1ebe5a]"><Icone nom="bulle" taille={18} /> Notifier sur WhatsApp</a>
       </EnTeteSection>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
@@ -826,7 +826,7 @@ function Devis() {
                       <button type="button" disabled={!+prix} onClick={() => { maj(d.code, { prix: +prix, statut: 'Devis envoyé' }); signaler({ pour: 'client', tel: d.tel, type: 'devis', titre: 'Votre devis est prêt', texte: `${d.code} : ${fcfa(+prix)} · délai ${d.delaiProd || '72 h'}` }); notifier(`Devis ${d.code} chiffré : ${fcfa(+prix)}`) }} className="btn-primaire !min-h-[42px] text-sm">Chiffrer</button>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <a href={waClient(d.tel, msg)} target="_blank" rel="noreferrer" className="btn !min-h-[38px] bg-[#25D366] !px-3 text-sm text-white hover:bg-[#1ebe5a]"><Icone nom="bulle" taille={16} /> {d.statut === 'Reçue' ? 'Demander des précisions' : 'Envoyer le devis par WhatsApp'}</a>
+                      <a href={waClient(d.tel, msg)} target="_blank" rel="noreferrer" className="btn !min-h-[38px] bg-[#25D366] !px-3 text-sm text-[#0E1621] hover:bg-[#1ebe5a]"><Icone nom="bulle" taille={16} /> {d.statut === 'Reçue' ? 'Demander des précisions' : 'Envoyer le devis par WhatsApp'}</a>
                       {d.statut === 'Devis envoyé' && <button type="button" onClick={() => accepter(d)} className="btn-contour !min-h-[38px] !px-3 text-sm">Accepté : créer la commande</button>}
                       <button type="button" onClick={() => maj(d.code, { statut: 'Refusée' })} className="ml-auto text-sm font-bold text-gris underline">Refuser</button>
                     </div>
@@ -910,7 +910,7 @@ function Reglages() {
       <EnTeteSection surtitre="Réglages" titre="Prix, zones et limites" texte="Les changements s’appliquent à tout le site dès l’enregistrement.">
         <button type="submit" className="btn-primaire !min-h-[42px] text-sm"><Icone nom="ok" taille={18} /> Enregistrer</button>
       </EnTeteSection>
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2 [&>*]:min-w-0">
         <section className="carte p-5 sm:p-6">
           <h2 className="text-xl font-extrabold">Calcul des prix</h2>
           <p className="mt-1 text-sm text-gris">Devis d’un fichier STL : Prix = Matière + Temps machine + Options + Marge, arrondi au 500 FCFA supérieur. La marge est la part du prix de vente gardée par l’atelier, selon la catégorie. Les produits du catalogue ont leur prix validé.</p>

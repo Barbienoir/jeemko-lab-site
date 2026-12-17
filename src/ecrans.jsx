@@ -53,7 +53,7 @@ export function Contact() {
       <TitrePage surtitre="Assistance Dakar" titre="Une question ? Écrivez à l’atelier">Un fichier STL, un délai ou une commande : nous répondons sous 24 h, souvent bien plus vite sur WhatsApp.</TitrePage>
       <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="space-y-4">
-          <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-3xl bg-[#25D366] p-5 text-white shadow-lg hover:bg-[#1ebe5a]">
+          <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-3xl bg-[#25D366] p-5 text-[#0E1621] shadow-lg hover:bg-[#1ebe5a]">
             <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-white/20"><IconeWhatsApp taille={30} /></span>
             <span><b className="block text-lg">Écrire sur WhatsApp</b><span className="text-sm">{tel}</span></span>
           </a>
