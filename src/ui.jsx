@@ -105,13 +105,16 @@ export function Pastille({ children, ton = 'clair' }) {
 
 // Micro-animations partagées : fondu d'une photo chargée, rebond d'un bouton
 export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.currentTarget.parentElement?.classList.add('fini') }
+/* Le fond flouté passe par une variable CSS lue dans la feuille de style : une URL relative y serait
+   résolue depuis /assets/ une fois le site compilé (404). On la rend absolue par rapport à la page. */
+export const fondCss = (src) => ({ '--fond': `url("${new URL(src, document.baseURI).href}")` })
 const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
 
 /* Image de carte : même cadre pour toutes les cartes, photo jamais rognée (object-contain)
    avec un fond flouté de la même photo. Les enfants (badges) se placent par-dessus. */
 export function ImageCarte({ src, alt = '', ratio = 'aspect-[4/3]', className = '', children, fondu = false }) {
   return (
-    <span className={`cadre-entier relative block overflow-hidden bg-[#EEF3F7] ${ratio} ${fondu ? 'cadre-photo' : ''} ${className}`} style={src ? { '--fond': `url("${src}")` } : undefined}>
+    <span className={`cadre-entier relative block overflow-hidden bg-[#EEF3F7] ${ratio} ${fondu ? 'cadre-photo' : ''} ${className}`} style={src ? fondCss(src) : undefined}>
       {src && <img src={src} alt={alt} loading="lazy" {...(fondu ? { onLoad: imageChargee, onError: imageChargee } : {})} className={`h-full w-full object-contain ${fondu ? 'img-fondu' : ''}`} />}
       {children}
     </span>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PRODUITS, REALISATIONS, fcfa, prixDepart } from './data.js'
-import { Icone, Visuel, ImageCarte } from './ui.jsx'
+import { Icone, Visuel, ImageCarte, fondCss } from './ui.jsx'
 import { useApp } from './store.jsx'
 import { ScenePrinter, COUCHES } from './imprimante3d.js'
 
@@ -192,7 +192,7 @@ export function CarrouselDeco() {
                   </div>
                 </article>
               ) : (
-                <figure className="givre cadre-entier relative h-full min-h-[320px] overflow-hidden rounded-3xl bg-nuit" style={{ '--fond': `url("${it.r.src}")` }}>
+                <figure className="givre cadre-entier relative h-full min-h-[320px] overflow-hidden rounded-3xl bg-nuit" style={fondCss(it.r.src)}>
                   <img src={it.r.src} alt={it.r.titre} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10"><p className="text-xs font-bold text-ambre">Imprimé à Dakar</p><p className="font-bold">{it.r.titre}</p></figcaption>
                 </figure>
