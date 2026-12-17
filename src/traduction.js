@@ -10,8 +10,9 @@ import EN5 from './en5.js'
 import EN6 from './en6.js'
 import EN7 from './en7.js'
 import EN8 from './en8.js'
+import EN9, { MODELES_EN9 } from './en9.js'
 
-const DICO = { ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6, ...EN7, ...EN8 }
+const DICO = { ...EN9, ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6, ...EN7, ...EN8 }
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }
@@ -19,6 +20,7 @@ const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // Modèles : [expression, fonction(correspondance, traduire)]
 const MODELES = [
+  ...MODELES_EN9,
   [/^Témoignage (\d+) : (.+)$/, (m) => `Testimonial ${m[1]}: ${m[2]}`],
   [/^(\d+) sur (\d+)$/, (m) => `${m[1]} of ${m[2]}`],
   [/^Note : ([\d,]+) sur 5$/, (m) => `Rating: ${m[1].replace(',', '.')} out of 5`],
