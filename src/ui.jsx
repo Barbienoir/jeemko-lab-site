@@ -105,13 +105,16 @@ export function Pastille({ children, ton = 'clair' }) {
 
 // Micro-animations partagées : fondu d'une photo chargée, rebond d'un bouton
 export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.currentTarget.parentElement?.classList.add('fini') }
+/* Le fond flouté passe par une variable CSS lue dans la feuille de style : une URL relative y serait
+   résolue depuis /assets/ une fois le site compilé (404). On la rend absolue par rapport à la page. */
+export const fondCss = (src) => ({ '--fond': `url("${new URL(src, document.baseURI).href}")` })
 const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
 
 /* Image de carte : même cadre pour toutes les cartes, photo jamais rognée (object-contain)
    avec un fond flouté de la même photo. Les enfants (badges) se placent par-dessus. */
 export function ImageCarte({ src, alt = '', ratio = 'aspect-[4/3]', className = '', children, fondu = false }) {
   return (
-    <span className={`cadre-entier relative block overflow-hidden bg-[#EEF3F7] ${ratio} ${fondu ? 'cadre-photo' : ''} ${className}`} style={src ? { '--fond': `url("${src}")` } : undefined}>
+    <span className={`cadre-entier relative block overflow-hidden bg-[#EEF3F7] ${ratio} ${fondu ? 'cadre-photo' : ''} ${className}`} style={src ? fondCss(src) : undefined}>
       {src && <img src={src} alt={alt} loading="lazy" {...(fondu ? { onLoad: imageChargee, onError: imageChargee } : {})} className={`h-full w-full object-contain ${fondu ? 'img-fondu' : ''}`} />}
       {children}
     </span>
@@ -147,7 +150,7 @@ export function CarteProduit({ p }) {
         {p.forme
           ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
           : <a href={`#/produit/${p.id}`} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Commander</a>}
-        {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-pressed={choisi} aria-label={choisi ? `${p.nom} est dans le panier (${qteChoisie}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={choisi ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`relative grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre text-encre transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(248,190,61,.95)] ${choisi ? 'btn-panier-actif bg-ambre !text-[#0E1621] shadow-[0_14px_28px_-12px_rgba(248,190,61,.95)]' : 'bg-white shadow-lueur hover:bg-ambre'}`}>
+        {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-pressed={choisi} aria-label={choisi ? `${p.nom} est dans le panier (${qteChoisie}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={choisi ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`relative grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre text-encre transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(244,189,63,.95)] ${choisi ? 'btn-panier-actif bg-ambre !text-[#0E1621] shadow-[0_14px_28px_-12px_rgba(244,189,63,.95)]' : 'bg-white shadow-lueur hover:bg-ambre'}`}>
           <Icone nom="panier" taille={20} plein={false} />
           {choisi && <span key={qteChoisie} className="badge-saut absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-extrabold text-ambre ring-2 ring-white">{qteChoisie > 1 ? qteChoisie : <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>}</span>}
         </button>}

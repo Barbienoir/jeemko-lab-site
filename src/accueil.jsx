@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PRODUITS, REALISATIONS, fcfa, prixDepart } from './data.js'
-import { Icone, Visuel, ImageCarte } from './ui.jsx'
+import { Icone, Visuel, ImageCarte, fondCss } from './ui.jsx'
 import { useApp } from './store.jsx'
 import { ScenePrinter, COUCHES } from './imprimante3d.js'
 
@@ -87,9 +87,9 @@ function ImprimanteSvg() {
         <rect x="336" y="30" width="16" height="306" rx="4" fill="#1A2430" />
         <rect x="48" y="24" width="304" height="18" rx="6" fill="#1A2430" />
         <rect x="40" y="332" width="320" height="22" rx="8" fill="#1A2430" />
-        <rect x="58" y="346" width="40" height="4" rx="2" fill="#F8BE3D" />
+        <rect x="58" y="346" width="40" height="4" rx="2" fill="#F4BD3F" />
         {/* bobine de fil */}
-        <path d="M200 42 C 250 60, 300 40, 310 70" stroke="#F8BE3D" strokeWidth="3" fill="none" opacity=".9" />
+        <path d="M200 42 C 250 60, 300 40, 310 70" stroke="#F4BD3F" strokeWidth="3" fill="none" opacity=".9" />
         {/* plateau */}
         <rect x="88" y={BASE} width="224" height="12" rx="3" fill="#5F5F5A" />
         {/* contour du modèle découpé (étape 1) */}
@@ -110,7 +110,7 @@ function ImprimanteSvg() {
           <g key={`b${n}`} className={enCours ? (pair ? 'buse-g' : 'buse-d') : ''} style={{ '--w': `${w}px` }}>
             <g transform={`translate(${enCours ? 200 - w / 2 : 200} 0)`}>
               <rect x="-22" y="222" width="44" height="40" rx="7" fill="#1A2430" />
-              <rect x="-14" y="230" width="28" height="6" rx="3" fill="#F8BE3D" />
+              <rect x="-14" y="230" width="28" height="6" rx="3" fill="#F4BD3F" />
               <path d="M-8 262 h16 l-5 12 h-6 z" fill="#5F5F5A" />
               {etape >= 1 && etape <= 2 && <circle cx="0" cy="278" r="3.5" fill="#FF8A3D" className="lueur" />}
             </g>
@@ -192,7 +192,7 @@ export function CarrouselDeco() {
                   </div>
                 </article>
               ) : (
-                <figure className="givre cadre-entier relative h-full min-h-[320px] overflow-hidden rounded-3xl bg-nuit" style={{ '--fond': `url("${it.r.src}")` }}>
+                <figure className="givre cadre-entier relative h-full min-h-[320px] overflow-hidden rounded-3xl bg-nuit" style={fondCss(it.r.src)}>
                   <img src={it.r.src} alt={it.r.titre} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10"><p className="text-xs font-bold text-ambre">Imprimé à Dakar</p><p className="font-bold">{it.r.titre}</p></figcaption>
                 </figure>

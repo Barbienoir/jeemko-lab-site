@@ -280,7 +280,7 @@ function JaugePilote({ livrees, encours, objectif }) {
         <div className="relative h-40 w-40 flex-none" role="meter" aria-valuemin={0} aria-valuemax={objectif} aria-valuenow={livrees} aria-label="Commandes pilotes livrées">
           <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
             <circle cx="70" cy="70" r={r} fill="none" stroke="rgb(var(--pierre))" strokeWidth="14" />
-            <circle cx="70" cy="70" r={r} fill="none" stroke="#F8BE3D" strokeOpacity=".45" strokeWidth="14" strokeDasharray={`${C * (part + partEnCours)} ${C}`} strokeLinecap="round" />
+            <circle cx="70" cy="70" r={r} fill="none" stroke="#F4BD3F" strokeOpacity=".45" strokeWidth="14" strokeDasharray={`${C * (part + partEnCours)} ${C}`} strokeLinecap="round" />
             <circle cx="70" cy="70" r={r} fill="none" stroke="#1F7A4D" strokeWidth="14" strokeDasharray={`${C * part} ${C}`} strokeLinecap="round" className="transition-all duration-700" />
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
@@ -874,7 +874,7 @@ function AvisClients() {
                   {a.statut !== 'publie' && <button type="button" onClick={() => publier(a)} className="btn-primaire !min-h-[38px] !px-3 text-sm"><Icone nom="ok" taille={16} /> Publier</button>}
                   {a.statut === 'publie' && (
                     <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
-                      <input type="checkbox" checked={!!a.vitrine} onChange={(e) => { maj(a.id, { vitrine: e.target.checked }); notifier(e.target.checked ? 'Avis mis en avant dans les témoignages' : 'Avis retiré des témoignages') }} className="h-5 w-5 accent-[#F8BE3D]" />
+                      <input type="checkbox" checked={!!a.vitrine} onChange={(e) => { maj(a.id, { vitrine: e.target.checked }); notifier(e.target.checked ? 'Avis mis en avant dans les témoignages' : 'Avis retiré des témoignages') }} className="h-5 w-5 accent-[#F4BD3F]" />
                       Mettre en avant dans les témoignages
                     </label>
                   )}

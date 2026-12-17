@@ -168,7 +168,7 @@ export class Scene3D {
     const sol = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.18 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; this.scene.add(sol)
     const grille = new THREE.GridHelper(CFG.plateau[0], 22, 0xc3cfda, 0xc3cfda); grille.material.transparent = true; grille.material.opacity = 0.9; this.scene.add(grille)
     this.groupe = new THREE.Group(); this.scene.add(this.groupe)
-    this.mats = { corps: this.mat('#F8BE3D'), texte: this.mat('#1d1d1b') }
+    this.mats = { corps: this.mat('#F4BD3F'), texte: this.mat('#1d1d1b') }
     this.aRendre = true; this.vivant = true
     this.ro = new ResizeObserver(() => this.redim()); this.ro.observe(hote); this.redim()
     this.pointeurs(); this.boucle()
