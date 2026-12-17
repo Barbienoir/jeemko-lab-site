@@ -45,7 +45,7 @@ export const TELEPHONE = '76 267 73 52'
 export const EMAIL = 'jeemkolab3d@gmail.com'
 
 export const COULEURS = [
-  { id: 'ambre', nom: 'Jaune', hex: '#F8BE3D' },
+  { id: 'ambre', nom: 'Jaune', hex: '#F4BD3F' },
   { id: 'noir', nom: 'Noir', hex: '#1d1d1b' },
   { id: 'blanc', nom: 'Blanc', hex: '#F4F3EE' },
   { id: 'gris', nom: 'Gris', hex: '#9A9A95' },

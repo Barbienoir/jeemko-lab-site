@@ -49,7 +49,7 @@ function texturePlateau() {
   for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; x.fillRect(Math.random() * 512, Math.random() * 512, 1.4, 1.4) }
   x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1
   for (let i = 32; i < 512; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke() }
-  x.fillStyle = 'rgba(248,190,61,.9)'; x.font = 'bold 22px sans-serif'; x.fillText('JEEMKO LAB', 22, 492)
+  x.fillStyle = 'rgba(244,189,63,.9)'; x.font = 'bold 22px sans-serif'; x.fillText('JEEMKO LAB', 22, 492)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
   return t
 }
@@ -76,7 +76,7 @@ export class ScenePrinter {
 
     const noir = new THREE.MeshStandardMaterial({ color: 0x1a2430, roughness: 0.55, metalness: 0.35 })
     const alu = new THREE.MeshStandardMaterial({ color: 0xb9c2cc, roughness: 0.3, metalness: 0.85 })
-    const ambre = new THREE.MeshStandardMaterial({ color: 0xf8be3d, roughness: 0.45, metalness: 0.1 })
+    const ambre = new THREE.MeshStandardMaterial({ color: 0xf4bd3f, roughness: 0.45, metalness: 0.1 })
 
     // Ombre portée au sol
     const ombre = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.ShadowMaterial({ opacity: 0.16 })); ombre.rotation.x = -Math.PI / 2; ombre.receiveShadow = true; s.add(ombre)

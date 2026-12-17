@@ -35,7 +35,7 @@ export async function telechargerRecu(c) {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const L = 210, M = 18
-  const encre = [14, 22, 33], gris = [96, 108, 122], ambre = [248, 190, 61], creme = [250, 246, 238], vert = [31, 122, 77]
+  const encre = [14, 22, 33], gris = [96, 108, 122], ambre = [244,189,63], creme = [250, 246, 238], vert = [31, 122, 77]
   const sous = c.lignes.reduce((s, l) => s + l.prix * l.qte, 0)
   const frais = Math.max(0, c.total - sous)
   const solde = c.total - c.acompte
