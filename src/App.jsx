@@ -2,19 +2,20 @@ import { useEffect } from 'react'
 import { Fournisseur, useApp } from './store.jsx'
 import { EnTete, BarreOnglets, PiedDePage, Toast } from './layout.jsx'
 import { Studio } from './studio.jsx'
-import { Bienvenue, Contact, SurMesure } from './ecrans.jsx'
+import { Bienvenue, Contact } from './ecrans.jsx'
 import { PageAssistant, BoutonWhatsApp } from './assistant.jsx'
-import { Accueil, Catalogue, Fiche, Favoris, Realisations, Aide } from './pages1.jsx'
+import { Fiche, Favoris, Realisations, Aide } from './pages1.jsx'
+import { Accueil, Univers, Demande } from './parcours.jsx'
 import { Panier, Commande, Confirmation, Pro } from './pages2.jsx'
 import { Suivi, SuiviPerso } from './suivi.jsx'
 import Admin from './admin.jsx'
 import { useApparitions } from './motion.js'
 import { ModaleCompte, Profil } from './compte.jsx'
 import { Conteneur } from './ui.jsx'
-import { Recherche, Categories, Connexion, DetailCommande } from './ecrans2.jsx'
-import { Packs, Noel, FichePack, Composer, MesCreations } from './packs.jsx'
+import { Recherche, Connexion, DetailCommande } from './ecrans2.jsx'
+import { MesCreations } from './packs.jsx'
 
-const PAGES = { accueil: Accueil, catalogue: Catalogue, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': SurMesure, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande, packs: Packs, noel: Noel, pack: FichePack, composer: Composer, creations: MesCreations }
+const PAGES = { accueil: Accueil, univers: Univers, catalogue: Univers, demande: Demande, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': Demande, recherche: Recherche, categories: Univers, connexion: Connexion, detail: DetailCommande, creations: MesCreations } // Packs retirés : leurs anciennes adresses renvoient à l'accueil
 const PROTEGEES = [] // favoris et Studio 3D sont libres : le compte n'est proposé qu'après la commande
 
 // Favoris et Studio : compte demandé (popup), reconnexion automatique si un compte existe sur l'appareil
@@ -28,7 +29,7 @@ function Garde({ children }) {
       <h1 className="mt-4 text-3xl font-extrabold">{route.page === 'studio' ? 'Personnalisez votre objet' : 'Retrouvez vos favoris'}</h1>
       <p className="mt-2 text-gris">Créez votre compte en 30 secondes pour enregistrer vos créations.</p>
       <button type="button" onClick={() => demanderCompte()} className="btn-primaire mt-6">Créer un compte ou me connecter</button>
-      <p className="mt-4"><a href="#/catalogue" className="font-bold text-olive underline">Continuer à regarder le catalogue</a></p>
+      <p className="mt-4"><a href="#/" className="font-bold text-olive underline">Continuer à regarder</a></p>
     </Conteneur>
   )
   return children

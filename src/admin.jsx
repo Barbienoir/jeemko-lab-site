@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Preferences } from './layout.jsx'
 import { Icone, Visuel } from './ui.jsx'
 import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.jsx'
-import { CarteAvis } from './avis.jsx'
-import { AtelierPacks, AtelierFichiers, AtelierCreations } from './atelier.jsx'
+// (carte d'avis client : affichée dans les fiches produits ; l'atelier a sa propre carte compacte)
+import { FilCommentaires } from './suivi.jsx'
+import { AtelierFichiers, AtelierCreations } from './atelier.jsx'
 import {
   TOUS_PRODUITS, CATEGORIES, COULEURS, ZONES, TAUX, LIMITES, ADMIN, STATUTS, STATUTS_DETAIL,
   fcfa, prixDepart, devis, stockDe, origine, lienSuivi,
@@ -39,10 +40,8 @@ const SECTIONS = [
   ['notifications', 'Notifications', 'cloche'],
   ['commandes', 'Commandes', 'commandes'],
   ['production', 'Production', 'production'],
-  ['filaments', 'Filaments PLA+', 'bobine'],
   ['catalogue', 'Catalogue', 'cube'],
   ['fichiers', 'Fichiers STL', 'devis'],
-  ['packs', 'Packs', 'commandes'],
   ['creations', 'Créations clients', 'etoile'],
   ['devis', 'Devis', 'devis'],
   ['avis', 'Avis clients', 'etoile'],
@@ -68,10 +67,10 @@ function PastilleStatut({ s }) {
 function Puce({ hex, taille = 16 }) {
   return <span className="inline-block flex-none rounded-full border border-black/15" style={{ width: taille, height: taille, background: hex }} aria-hidden="true" />
 }
-function EnTeteSection({ surtitre, titre, texte, children }) {
+function EnTeteSection({ surtitre, titre, children }) { // texte d'introduction retiré : écrans plus légers
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0"><p className="surtitre">{surtitre}</p><h1 className="mt-1 text-3xl font-extrabold leading-tight md:text-4xl">{titre}</h1>{texte && <p className="mt-1.5 max-w-2xl text-gris">{texte}</p>}</div>
+      <div className="min-w-0"><p className="surtitre">{surtitre}</p><h1 className="mt-1 text-3xl font-extrabold leading-tight md:text-4xl">{titre}</h1></div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>
   )
@@ -83,21 +82,13 @@ function Vide({ children }) {
 /* Changement de statut commun : déduit le filament au lancement de l'impression */
 const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Commande prête', 'Commande livrée']
 function useActions() {
-  const { setCommandes, majConfig, notifier, signaler, config } = useApp()
+  const { setCommandes, majConfig, notifier, signaler } = useApp()
   const changerStatut = (c, s, extra = {}) => {
     const lancer = s >= 2 && !c.stockDeduit
     const avis = []
     if (s !== c.statut) avis.push({ pour: 'client', tel: c.tel, type: s === 4 ? 'livraison' : 'statut', titre: TITRE_STATUT[s], texte: `${c.code} : ${STATUTS_DETAIL[s]}`, code: c.code })
     if (lancer) {
-      // Alerte atelier quand une couleur passe sous le seuil ou s'épuise
-      const conso = {}
-      c.lignes.forEach((l) => { const id = couleurId(l.couleur); if (id) conso[id] = (conso[id] || 0) + (l.g || 0) * l.qte })
-      Object.entries(conso).forEach(([id, g]) => {
-        const st = stockDe(config, id), apres = Math.max(0, Math.round(st.g - g))
-        const nom = COULEURS.find((x) => x.id === id)?.nom || id
-        if (apres <= 0 && st.g > 0) avis.push({ pour: 'atelier', type: 'stock', titre: 'Couleur épuisée', texte: `${nom} : 0 g restants`, lien: 'admin/filaments' })
-        else if (apres <= st.seuil && st.g > st.seuil) avis.push({ pour: 'atelier', type: 'stock', titre: 'Stock bas', texte: `${nom} : ${apres} g restants`, lien: 'admin/filaments' })
-      })
+      // Le filament utilisé est déduit du stock en silence (l'écran Filaments est retiré)
       majConfig((conf) => {
         const stock = { ...(conf.stock || {}) }
         c.lignes.forEach((l) => {
@@ -109,7 +100,7 @@ function useActions() {
         return { ...conf, stock }
       })
     }
-    setCommandes((l) => l.map((x) => (x.code === c.code ? { ...x, statut: s, ...(lancer ? { stockDeduit: true } : {}), ...(s === 2 && !x.debut ? { debut: new Date().toISOString() } : {}), ...extra } : x)))
+    setCommandes((l) => l.map((x) => (x.code === c.code ? { ...x, statut: s, historique: [...(x.historique || [{ statut: x.statut, date: x.date }]), { statut: s, date: new Date().toISOString() }], ...(lancer ? { stockDeduit: true } : {}), ...(s === 2 && !x.debut ? { debut: new Date().toISOString() } : {}), ...extra } : x)))
     if (avis.length) signaler(...avis)
     notifier(`${c.code} : ${STATUTS[s]}`)
   }
@@ -190,26 +181,23 @@ function Navigation({ section, compteurs, fermer }) {
 
 /* Aperçu global de l'atelier, partagé par la cloche et la page Notifications */
 function useApercu() {
-  const { commandes, devis, config } = useApp()
-  const alertes = COULEURS.filter((c) => { const s = stockDe(config, c.id); return s.epuise || s.g <= s.seuil }).length
+  const { commandes, devis } = useApp()
   return [
     [commandes.filter((c) => c.statut === 0).length, 'Commandes à vérifier', 'admin/commandes', 'text-encre'],
     [commandes.filter((c) => c.statut >= 1 && c.statut <= 3).length, 'En production', 'admin/production', 'text-olive'],
     [devis.filter((d) => d.statut === 'Reçue').length, 'Devis à traiter', 'admin/devis', 'text-encre'],
-    [alertes, 'Alertes stock', 'admin/filaments', 'text-alerte'],
+    [commandes.filter((c) => c.nonLu).length, 'Messages clients', 'admin/commandes', 'text-alerte'],
   ]
 }
 
 function Coquille({ section, children }) {
-  const { commandes, devis, avis, setAtelier, config, alertesAtelier } = useApp()
+  const { commandes, devis, avis, setAtelier, alertesAtelier } = useApp()
   const [menu, setMenu] = useState(false)
   const apercu = useApercu()
-  const alertes = COULEURS.filter((c) => { const s = stockDe(config, c.id); return s.epuise || s.g <= s.seuil }).length
   const compteurs = {
     notifications: alertesAtelier.filter((a) => !a.lu).length,
-    commandes: commandes.filter((c) => c.statut === 0).length,
+    commandes: commandes.filter((c) => c.statut === 0 || c.nonLu).length,
     production: commandes.filter((c) => c.statut === 1 || c.statut === 2).length,
-    filaments: alertes,
     devis: devis.filter((d) => d.statut === 'Reçue').length,
     fichiers: commandes.reduce((n, c) => n + c.lignes.filter((l) => /\.stl$/i.test(l.fichier || '') && !l.verif).length, 0),
     avis: avis.filter((a) => a.statut === 'attente').length,
@@ -305,12 +293,11 @@ function JaugePilote({ livrees, encours, objectif }) {
 }
 
 function Tableau() {
-  const { commandes, devis, config } = useApp()
+  const { commandes, devis } = useApp()
   const actives = commandes.filter((c) => c.statut < 4)
   const livrees = commandes.filter((c) => c.statut === 4).length
   const encaisse = commandes.reduce((s, x) => s + x.acompte + (x.statut === 4 ? x.total - x.acompte : 0), 0)
   const aEncaisser = actives.reduce((s, x) => s + (x.total - x.acompte), 0)
-  const bas = COULEURS.map((c) => ({ c, s: stockDe(config, c.id) })).filter(({ s }) => s.epuise || s.g <= s.seuil)
   const prioritaires = [...actives].sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 4)
   const enImpression = commandes.filter((c) => c.statut === 2)
   const devisRecus = devis.filter((d) => d.statut === 'Reçue')
@@ -318,7 +305,7 @@ function Tableau() {
     ['À vérifier', commandes.filter((c) => c.statut === 0).length, 'Fichiers et personnalisations', 'commandes', '#/admin/commandes?statut=0'],
     ['À imprimer', commandes.filter((c) => c.statut === 1 || c.statut === 2).length, 'Délai 24 à 72 h', 'production', '#/admin/production'],
     ['Encaissé', fcfa(encaisse), `${fcfa(aEncaisser)} à la livraison`, 'devis', '#/admin/commandes'],
-    ['Alertes stock', bas.length, bas.length ? bas.map(({ c }) => c.nom).join(', ') : 'Tout est en stock', 'bobine', '#/admin/filaments'],
+    ['Messages', commandes.filter((c) => c.nonLu).length, 'Clients en attente de réponse', 'commandes', '#/admin/commandes'],
   ]
   return (
     <>
@@ -376,11 +363,6 @@ function Tableau() {
           ) : <div className="p-5"><Vide>Aucune commande en cours.</Vide></div>}
         </section>
         <section className="space-y-4">
-          <div className={`carte p-5 ${bas.length ? 'border-l-4 !border-l-alerte' : ''}`}>
-            <h2 className="flex items-center gap-2 text-lg font-extrabold"><IA nom="alerte" className={bas.length ? 'text-alerte' : 'text-valide'} /> Filaments</h2>
-            {bas.length ? <ul className="mt-2 space-y-1.5 text-sm">{bas.map(({ c, s }) => (<li key={c.id} className="flex items-center gap-2"><Puce hex={c.hex} /><b>{c.nom}</b><span className="text-gris">{s.epuise ? 'Épuisé' : `${s.g} g`}</span></li>))}</ul> : <p className="mt-2 text-sm text-gris">Tout est en stock.</p>}
-            <a href="#/admin/filaments" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-olive underline">Gérer le stock PLA+</a>
-          </div>
           <div className="carte p-5">
             <h2 className="flex items-center gap-2 text-lg font-extrabold"><IA nom="devis" /> Devis à traiter</h2>
             <p className="mt-2 text-sm text-gris">{devisRecus.length ? devisRecus.map((d) => (d.type === 'lot' ? `${d.quantite} × ${d.objet}` : d.usage)).join(' · ') : 'Aucune nouvelle demande.'}</p>
@@ -395,6 +377,7 @@ function Tableau() {
 /* ---------------------------------------------------------------- Commandes */
 function Commandes() {
   const { commandes, route } = useApp()
+  const { changerStatut } = useActions()
   const code = route.query.get('code')
   const [statut, setStatut] = useState(route.query.get('statut') ?? 'tous')
   const [paiement, setPaiement] = useState('tous')
@@ -416,18 +399,18 @@ function Commandes() {
       {liste.length ? (
         <ul className="space-y-3">
           {liste.map((x) => (
-            <li key={x.code}>
-              <a href={`#/admin/commandes?code=${x.code}`} className="carte grid gap-3 p-4 transition hover:-translate-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2"><b className="text-lg">{x.code}</b><PastilleStatut s={x.statut} /><span className="rounded-full border border-pierre px-2.5 py-0.5 text-xs font-bold">{x.paiement || 'Wave'}</span>{x.lignes.some((l) => l.fichier) && <span className="rounded-full bg-glace px-2.5 py-0.5 text-xs font-bold">Fichier client</span>}</p>
-                  <p className="mt-1 text-sm"><b>{x.nom}</b> <span className="text-gris">· +221 {telAffiche(x.tel)} · {x.zone}</span></p>
-                  <p className="mt-0.5 truncate text-sm text-gris">{x.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</p>
-                </div>
-                <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-1">
-                  <span className="font-extrabold">{fcfa(x.total)}</span>
-                  <span className="text-xs font-semibold text-gris">{dateCourte(x.date)}</span>
-                </div>
+            <li key={x.code} className="carte p-4 sm:p-5">
+              <a href={`#/admin/commandes?code=${x.code}`} className="block">
+                <p className="flex flex-wrap items-center gap-2"><b className="text-lg">{x.code}</b><PastilleStatut s={x.statut} />{x.nonLu && <span className="inline-flex items-center gap-1 rounded-full bg-alerte px-2.5 py-0.5 text-xs font-bold text-white"><Icone nom="bulle" taille={14} /> Nouveau message</span>}<span className="ml-auto font-extrabold">{fcfa(x.total)}</span></p>
+                <p className="mt-1 truncate text-sm"><b>{x.nom}</b> <span className="text-gris">· {x.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</span></p>
               </a>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <ol className="flex min-w-0 flex-1 items-center gap-1" aria-label="Étapes de la commande">
+                  {STATUTS.map((st, k) => <li key={st} title={st} className={`h-1.5 flex-1 rounded-full ${k <= x.statut ? (x.statut === 4 ? 'bg-valide' : 'bg-ambre') : 'bg-pierre'}`} />)}
+                </ol>
+                <span className="text-xs font-semibold text-gris">{dateCourte(x.date)}</span>
+                {x.statut < 4 && <button type="button" onClick={() => changerStatut(x, x.statut + 1)} className="btn-noir !min-h-[36px] !px-3 text-sm">Passer à « {STATUTS[x.statut + 1]} »</button>}
+              </div>
             </li>
           ))}
         </ul>
@@ -451,6 +434,7 @@ function ficheTechnique(c) {
 
 function DetailCommande({ c }) {
   const { setCommandes, notifier } = useApp()
+  useEffect(() => { if (c.nonLu) setCommandes((l) => l.map((x) => (x.code === c.code ? { ...x, nonLu: false } : x))) }, [c.code]) // eslint-disable-line react-hooks/exhaustive-deps
   const { changerStatut } = useActions()
   const [choix, setChoix] = useState(c.statut)
   const [note, setNote] = useState(c.note || '')
@@ -508,6 +492,15 @@ function DetailCommande({ c }) {
           </section>
         </div>
         <aside className="space-y-5">
+          <FilCommentaires c={c} auteur="atelier" />
+          <section className="carte p-5">
+            <h2 className="text-lg font-extrabold">Historique du suivi</h2>
+            <ol className="mt-3 space-y-2.5 border-l-2 border-pierre pl-4 text-sm">
+              {(c.historique || [{ statut: c.statut, date: c.date }]).map((h, k) => (
+                <li key={k} className="relative"><span className={`absolute -left-[23px] top-1 h-3 w-3 rounded-full ${h.statut === 4 ? 'bg-valide' : 'bg-ambre'}`} /><b>{STATUTS[h.statut]}</b> <span className="text-gris">· {dateCourte(h.date)}</span></li>
+              ))}
+            </ol>
+          </section>
           <section className="carte p-5">
             <h2 className="text-lg font-extrabold">Client et livraison</h2>
             <dl className="mt-3 space-y-2.5 text-sm">
@@ -594,63 +587,6 @@ function Production() {
   )
 }
 
-/* ---------------------------------------------------------------- Filaments */
-function Filaments() {
-  const { config, majConfig, notifier } = useApp()
-  const [ajout, setAjout] = useState(null)
-  const majStock = (id, maj) => majConfig((c) => ({ ...c, stock: { ...(c.stock || {}), [id]: { ...(c.stock?.[id] || {}), ...maj } } }))
-  const ajouter = (e) => {
-    e.preventDefault()
-    if (!ajout.nom.trim()) return
-    const id = 'c' + Date.now().toString(36)
-    majConfig((c) => ({ ...c, couleursAjout: [...(c.couleursAjout || []), { id, nom: ajout.nom.trim(), hex: ajout.hex }], stock: { ...(c.stock || {}), [id]: { g: +ajout.g || 0 } } }))
-    setAjout(null); notifier('Bobine ajoutée')
-  }
-  const total = COULEURS.reduce((s, c) => s + stockDe(config, c.id).g, 0)
-  return (
-    <>
-      <EnTeteSection surtitre="Filaments" titre="Stock des filaments PLA+" texte="Une couleur épuisée est aussitôt désactivée dans le Studio 3D et sur les fiches produits.">
-        <button type="button" onClick={() => setAjout({ nom: '', hex: '#2F8F83', g: String(LIMITES.bobine) })} className="btn-primaire !min-h-[42px] text-sm"><Icone nom="plus" taille={18} /> Ajouter une bobine</button>
-      </EnTeteSection>
-      <p className="mb-4 text-sm text-gris"><b className="text-encre">{(total / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg</b> <span>de PLA+ en stock</span> · <span>seuil d’alerte</span> <b className="text-encre">{LIMITES.seuilBas} g</b></p>
-      {ajout && (
-        <form onSubmit={ajouter} className="carte mb-5 grid gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_120px_140px_auto] sm:items-end">
-          <div><label htmlFor="b-nom" className="etiquette">Nom de la couleur</label><input id="b-nom" value={ajout.nom} onChange={(e) => setAjout({ ...ajout, nom: e.target.value })} placeholder="Ex. Vert Menthe" className="champ" required /></div>
-          <div><label htmlFor="b-hex" className="etiquette">Teinte</label><input id="b-hex" type="color" value={ajout.hex} onChange={(e) => setAjout({ ...ajout, hex: e.target.value })} className="h-[46px] w-full cursor-pointer rounded-xl border border-[#C3CFDA] bg-white/85 p-1" /></div>
-          <div><label htmlFor="b-g" className="etiquette">Grammes</label><input id="b-g" type="number" min="0" step="50" value={ajout.g} onChange={(e) => setAjout({ ...ajout, g: e.target.value })} className="champ" /></div>
-          <div className="flex gap-2"><button type="submit" className="btn-primaire">Ajouter</button><button type="button" onClick={() => setAjout(null)} className="btn-contour">Annuler</button></div>
-        </form>
-      )}
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {COULEURS.map((c) => {
-          const s = stockDe(config, c.id)
-          const bas = !s.epuise && s.g <= s.seuil
-          const etat = s.epuise ? ['Épuisé', 'bg-alerte text-white'] : bas ? ['Bas', 'bg-ambre text-[#0E1621]'] : ['En stock', 'bg-valide text-white']
-          return (
-            <li key={c.id} className={`carte flex flex-col p-5 ${s.epuise ? 'opacity-80' : ''}`}>
-              <div className="flex items-center gap-3">
-                <span className="relative grid h-14 w-14 flex-none place-items-center rounded-full shadow-inner" style={{ background: c.hex }}><span className="h-5 w-5 rounded-full border-4 border-white/70 bg-creme" /></span>
-                <div className="min-w-0 flex-1"><h2 className="truncate text-lg font-extrabold">{c.nom}</h2><p className="text-sm text-gris">{s.epuise ? 'Masqué du Studio 3D' : <><b className="text-encre">{s.g.toLocaleString('fr-FR')} g</b> <span>disponibles</span></>}</p></div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${etat[1]}`}>{etat[0]}</span>
-              </div>
-              <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-pierre" aria-hidden="true"><div className={`h-full rounded-full ${s.epuise ? 'bg-alerte' : bas ? 'bg-ambre' : 'bg-valide'}`} style={{ width: `${Math.min(100, (s.g / (LIMITES.bobine * 2.5)) * 100)}%` }} /></div>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => { majStock(c.id, { g: s.g + LIMITES.bobine, epuise: false }); notifier(`${c.nom} : +${LIMITES.bobine} g`) }} className="btn-contour !min-h-[38px] !px-3 text-sm"><Icone nom="plus" taille={16} /> Bobine</button>
-                {s.epuise
-                  ? <button type="button" onClick={() => majStock(c.id, { epuise: false, g: s.g > 0 ? s.g : LIMITES.bobine })} className="btn-primaire !min-h-[38px] !px-3 text-sm">Remettre en stock</button>
-                  : <button type="button" onClick={() => majStock(c.id, { epuise: true })} className="btn-contour !min-h-[38px] !px-3 text-sm">Marquer épuisé</button>}
-                <label className="ml-auto flex items-center gap-1.5 text-xs font-bold text-gris"><span>Ajuster</span>
-                  <input type="number" min="0" step="10" value={s.g} onChange={(e) => majStock(c.id, { g: Math.max(0, +e.target.value || 0) })} className="h-9 w-20 rounded-lg border border-[#C3CFDA] bg-white/85 px-2 text-sm text-encre" aria-label={`Grammes de ${c.nom}`} /> g</label>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </>
-  )
-}
-
-/* ---------------------------------------------------------------- Catalogue */
 function Catalogue() {
   const { config, majConfig, notifier } = useApp()
   const [cat, setCat] = useState('tous')
@@ -658,7 +594,7 @@ function Catalogue() {
   const liste = TOUS_PRODUITS.filter((p) => cat === 'tous' || (cat === 'petit' ? prixDepart(p) <= 2500 : p.cat === cat))
   const ajoute = (id) => (config.ajouts || []).some((p) => p.id === id)
   const enregistrer = (p) => {
-    const champs = ['nom', 'cat', 'prixFixe', 'g', 'h', 'delai', 'texteMax', 'badge', 'actif', 'desc', 'forme']
+    const champs = ['nom', 'cat', 'prixFixe', 'prix', 'g', 'h', 'delai', 'texteMax', 'badge', 'actif', 'desc', 'forme', 'images']
     const val = Object.fromEntries(champs.map((k) => [k, p[k]]))
     if (!val.prixFixe) delete val.prixFixe
     majConfig((c) => ajoute(p.id) || p.nouveau
@@ -711,11 +647,27 @@ function Catalogue() {
   )
 }
 
+/* Photo importée dans le catalogue : réduite à 640 px pour tenir dans le stockage de l'appareil */
+const reduirePhoto = (f) => new Promise((ok, ko) => {
+  const r = new FileReader()
+  r.onload = () => {
+    const img = new Image()
+    img.onload = () => {
+      const k = Math.min(1, 640 / Math.max(img.width, img.height))
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k)
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height)
+      ok(cv.toDataURL('image/jpeg', 0.82))
+    }
+    img.onerror = ko; img.src = r.result
+  }
+  r.onerror = ko; r.readAsDataURL(f)
+})
+
 function EditionProduit({ p, setP, enregistrer, fermer, reinitialiser }) {
   const fixe = !!p.prixFixe
   const ch = (k, v) => setP({ ...p, [k]: v })
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B121B]/55 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ed-titre" onClick={fermer}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B121B]/55 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ed-titre" onClick={fermer}>
       <form onSubmit={(e) => { e.preventDefault(); if (p.nom.trim()) enregistrer({ ...p, nom: p.nom.trim() }) }} onClick={(e) => e.stopPropagation()}
         className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-creme p-5 shadow-2xl sm:rounded-3xl sm:p-7">
         <div className="flex items-start justify-between gap-3">
@@ -723,9 +675,11 @@ function EditionProduit({ p, setP, enregistrer, fermer, reinitialiser }) {
           <button type="button" onClick={fermer} aria-label="Fermer" className="grid h-10 w-10 place-items-center rounded-full hover:bg-pierre"><Icone nom="croix" /></button>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-[120px_minmax(0,1fr)]">
-          <div className="relative grid aspect-square place-items-center rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70">
-            {p.images?.[0] || p.photo ? <img src={p.images?.[0] || p.photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : <Visuel produit={p} className="h-[80%] w-[80%]" />}
-          </div>
+          <label className="group relative grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-[#C3CFDA] bg-[#EEF2F6] hover:border-encre">
+            {p.images?.[0] || p.photo ? <img src={p.images?.[0] || p.photo} alt="" className="h-full w-full object-cover" /> : <span className="flex flex-col items-center gap-1 p-2 text-center text-xs font-bold text-gris"><Icone nom="envoi" taille={24} />Ajouter une photo</span>}
+            {(p.images?.[0] || p.photo) && <span className="absolute inset-x-0 bottom-0 bg-[#0E1621]/75 py-1 text-center text-xs font-bold text-white">Changer</span>}
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) reduirePhoto(f).then((src) => setP({ ...p, images: [src, ...(p.images || []).slice(1)] })) }} />
+          </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2"><label htmlFor="e-nom" className="etiquette">Nom du modèle</label><input id="e-nom" value={p.nom} onChange={(e) => ch('nom', e.target.value)} className="champ" required /></div>
             <div><label htmlFor="e-cat" className="etiquette">Catégorie</label><select id="e-cat" value={p.cat} onChange={(e) => ch('cat', e.target.value)} className="champ">{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></div>
@@ -842,11 +796,17 @@ function Devis() {
 }
 
 /* ---------------------------------------------------------------- Avis clients */
-const ONGLETS_AVIS = [['attente', 'À relire'], ['publie', 'Publiés'], ['refuse', 'Refusés']]
+const ONGLETS_AVIS = [['attente', 'À relire'], ['publie', 'En ligne'], ['refuse', 'Masqués']]
+const PAR_PAGE_AVIS = 6
+/* Avis : chaque carte porte ses actions. « Masquer » garde l'avis privé (hors sujet, insultant, faux) : il n'est jamais affiché sur le site. */
 function AvisClients() {
   const { avis, setAvis, notifier, signaler } = useApp()
   const [onglet, setOnglet] = useState('attente')
+  const [page, setPage] = useState(0)
   const liste = avis.filter((a) => a.statut === onglet)
+  const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE_AVIS))
+  const pg = Math.min(page, pages - 1)
+  const visibles = liste.slice(pg * PAR_PAGE_AVIS, (pg + 1) * PAR_PAGE_AVIS)
   const maj = (id, m) => setAvis((l) => l.map((a) => (a.id === id ? { ...a, ...m } : a)))
   const publier = (a) => {
     maj(a.id, { statut: 'publie' })
@@ -855,36 +815,42 @@ function AvisClients() {
   }
   return (
     <>
-      <EnTeteSection surtitre="Avis clients" titre="Relire et publier les avis" texte="Chaque avis vient d’une commande livrée (code et téléphone vérifiés). Publiez-le sur la fiche produit, et mettez les meilleurs en avant dans les témoignages de l’accueil." />
+      <EnTeteSection surtitre="Avis clients" titre="Avis clients" />
       <div className="mb-5 flex flex-wrap gap-2">
         {ONGLETS_AVIS.map(([id, t]) => {
           const n = avis.filter((a) => a.statut === id).length
-          return <button key={id} type="button" onClick={() => setOnglet(id)} aria-pressed={onglet === id} className={`puce ${onglet === id ? 'puce-on' : ''}`}>{t}{n > 0 && <span className="opacity-70">({n})</span>}</button>
+          return <button key={id} type="button" onClick={() => { setOnglet(id); setPage(0) }} aria-pressed={onglet === id} className={`puce ${onglet === id ? 'puce-on' : ''}`}>{t}{n > 0 && <span className="opacity-70">({n})</span>}</button>
         })}
       </div>
-      {liste.length ? (
-        <ul className="grid gap-4 lg:grid-cols-2">
-          {liste.map((a) => {
+      {visibles.length ? (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visibles.map((a) => {
             const p = TOUS_PRODUITS.find((x) => x.id === a.produit)
             return (
-              <li key={a.id} className="flex flex-col gap-2">
-                <p className="flex flex-wrap items-center gap-x-2 px-1 text-sm text-gris"><a href={`#/produit/${a.produit}`} className="font-bold text-encre underline">{p?.nom || a.produit}</a><span>· {a.code} · {dateCourte(a.date)}</span></p>
-                <CarteAvis a={a} />
-                <div className="flex flex-wrap items-center gap-2 px-1">
+              <li key={a.id} className="carte flex flex-col p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ambre" aria-label={`${a.note} sur 5`}>{'★'.repeat(a.note)}<span className="text-pierre">{'★'.repeat(5 - a.note)}</span></span>
+                  <span className="text-xs text-gris">{dateCourte(a.date)}</span>
+                </div>
+                <p className="mt-2 line-clamp-4 flex-1 text-[15px]">« {a.texte} »</p>
+                <p className="mt-2 text-sm"><b>{a.prenom}</b> <span className="text-gris">· {p?.nom || a.produit}</span></p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-pierre pt-3">
                   {a.statut !== 'publie' && <button type="button" onClick={() => publier(a)} className="btn-primaire !min-h-[38px] !px-3 text-sm"><Icone nom="ok" taille={16} /> Publier</button>}
-                  {a.statut === 'publie' && (
-                    <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
-                      <input type="checkbox" checked={!!a.vitrine} onChange={(e) => { maj(a.id, { vitrine: e.target.checked }); notifier(e.target.checked ? 'Avis mis en avant dans les témoignages' : 'Avis retiré des témoignages') }} className="h-5 w-5 accent-[#F4BD3F]" />
-                      Mettre en avant dans les témoignages
-                    </label>
-                  )}
-                  {a.statut !== 'refuse' && <button type="button" onClick={() => maj(a.id, { statut: 'refuse', vitrine: false })} className="ml-auto text-sm font-bold text-gris underline">{a.statut === 'publie' ? 'Retirer' : 'Refuser'}</button>}
+                  {a.statut === 'publie' && <button type="button" aria-pressed={!!a.vitrine} onClick={() => { maj(a.id, { vitrine: !a.vitrine }); notifier(!a.vitrine ? 'Avis affiché sur l’accueil' : 'Avis retiré de l’accueil') }} className={`puce !min-h-[38px] ${a.vitrine ? 'puce-on' : ''}`}><Icone nom="etoile" taille={16} /> {a.vitrine ? 'Sur l’accueil' : 'Mettre sur l’accueil'}</button>}
+                  {a.statut !== 'refuse' && <button type="button" title="L’avis reste privé : il n’apparaît pas sur le site" onClick={() => { maj(a.id, { statut: 'refuse', vitrine: false }); notifier('Avis masqué : il n’apparaît pas sur le site') }} className="btn-contour ml-auto !min-h-[38px] !px-3 text-sm">Masquer</button>}
                 </div>
               </li>
             )
           })}
         </ul>
-      ) : <Vide>{onglet === 'attente' ? 'Aucun avis à relire pour le moment.' : 'Aucun avis dans cette catégorie.'}</Vide>}
+      ) : <Vide>{onglet === 'attente' ? 'Aucun avis à relire.' : 'Aucun avis ici.'}</Vide>}
+      {pages > 1 && (
+        <nav aria-label="Pages" className="mt-6 flex items-center justify-center gap-2">
+          <button type="button" disabled={pg === 0} onClick={() => setPage(pg - 1)} className="btn-contour !min-h-[40px] !px-3" aria-label="Page précédente"><Icone nom="retour" taille={18} /></button>
+          {Array.from({ length: pages }).map((_, k) => <button key={k} type="button" aria-current={k === pg ? 'page' : undefined} onClick={() => setPage(k)} className={`grid h-10 w-10 place-items-center rounded-full text-sm font-bold ${k === pg ? 'bg-encre text-creme' : 'hover:bg-pierre'}`}>{k + 1}</button>)}
+          <button type="button" disabled={pg === pages - 1} onClick={() => setPage(pg + 1)} className="btn-contour !min-h-[40px] !px-3" aria-label="Page suivante"><Icone nom="fleche" taille={18} /></button>
+        </nav>
+      )}
     </>
   )
 }
@@ -1044,7 +1010,7 @@ function Notifications() {
   )
 }
 
-const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, filaments: Filaments, catalogue: Catalogue, fichiers: AtelierFichiers, packs: AtelierPacks, creations: AtelierCreations, devis: Devis, avis: AvisClients, reglages: Reglages }
+const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, production: Production, catalogue: Catalogue, fichiers: AtelierFichiers, creations: AtelierCreations, devis: Devis, avis: AvisClients, reglages: Reglages }
 
 export default function Admin() {
   const { atelier, route } = useApp()

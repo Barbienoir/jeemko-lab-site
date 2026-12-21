@@ -27,7 +27,7 @@ function useLocal(cle, initial, synchro = false) {
 
 // Commandes de démonstration visibles dans l'espace atelier
 const DEMO = [
-  { code: 'JKL-1047', nom: 'Moussa Diop', tel: '774581290', adresse: 'Mermoz, près de la pharmacie', lignes: [{ nom: 'Support de téléphone « MOUSSA »', couleur: 'Jaune', qte: 1, prix: 5000, details: 'grotesque relief S', g: 40, h: 2 }, { nom: 'Porte-clés prénom', couleur: 'Noir', qte: 1, prix: 1500, details: 'logo-dakar-tech.svg · relief +2 mm', g: 8, h: 0.5, fichier: 'logo-dakar-tech.svg' }], total: 7500, acompte: 3800, zone: 'Dakar', paiement: 'Wave', statut: 2, imprimante: 1, debut: new Date(Date.now() - 1.3 * 3600e3).toISOString(), date: '2026-12-06T18:20:00Z' },
+  { code: 'JKL-1047', nonLu: true, commentaires: [{ auteur: 'client', texte: 'Bonjour, pouvez-vous livrer après 18 h à Mermoz ?', date: '2026-12-20T10:12:00Z' }], nom: 'Moussa Diop', tel: '774581290', adresse: 'Mermoz, près de la pharmacie', lignes: [{ nom: 'Support de téléphone « MOUSSA »', couleur: 'Jaune', qte: 1, prix: 5000, details: 'grotesque relief S', g: 40, h: 2 }, { nom: 'Porte-clés prénom', couleur: 'Noir', qte: 1, prix: 1500, details: 'logo-dakar-tech.svg · relief +2 mm', g: 8, h: 0.5, fichier: 'logo-dakar-tech.svg' }], total: 7500, acompte: 3800, zone: 'Dakar', paiement: 'Wave', statut: 2, imprimante: 1, debut: new Date(Date.now() - 1.3 * 3600e3).toISOString(), date: '2026-12-06T18:20:00Z' },
   { code: 'JKL-1046', nom: 'Fatou Ndiaye', tel: '782194410', adresse: 'Plateau, rue Carnot', lignes: [{ nom: 'Fichier boitier-capteur.stl', couleur: 'Noir', qte: 1, prix: 12000, details: 'fichier client à vérifier', g: 68, h: 3.25, fichier: 'boitier-capteur.stl' }], total: 13000, acompte: 6500, zone: 'Dakar', paiement: 'Orange Money', statut: 0, date: '2026-12-06T16:05:00Z' },
   { code: 'JKL-1045', nom: 'Awa Sow', tel: '701234588', adresse: 'Parcelles U17', lignes: [{ nom: 'Porte-clés cœur message « Merci maîtresse »', couleur: 'Rose', qte: 12, prix: 2000, details: 'ronde relief', g: 8, h: 0.5 }], total: 25000, acompte: 12500, zone: 'Dakar', paiement: 'Wave', statut: 1, date: '2026-12-06T11:40:00Z' },
   { code: 'JKL-1044', nom: 'Ibrahima Fall', tel: '763018815', adresse: 'Almadies, villa 12', lignes: [{ nom: 'Organiseur de bureau modulable', couleur: 'Blanc', qte: 1, prix: 10000, details: 'S', g: 160, h: 8 }], total: 10000, acompte: 5000, zone: 'Retrait à l\'atelier', paiement: 'Carte bancaire', statut: 3, imprimante: 2, date: '2026-12-05T14:10:00Z' },
@@ -85,6 +85,31 @@ export function routeDepuisHash() {
   return { page: morceaux[0] || 'accueil', id: morceaux[1], query: new URLSearchParams(query || '') }
 }
 
+// Avis d'exemple pour la démo de l'atelier (relecture, mise en ligne, pagination)
+const DEMO_AVIS = [
+  ['porte-cles', 5, 'Aïssatou', 'Le prénom est net et la couleur est belle. Ma sœur a adoré.', 'attente'],
+  ['support-tel', 5, 'Moussa', 'Très stable sur mon bureau, livré en 2 jours.', 'attente'],
+  ['porte-cles-coeur', 4, 'Awa', 'Parfait pour la fête des maîtres, les élèves étaient contents.', 'attente'],
+  ['organiseur', 5, 'Fatou', 'Solide et pratique, tout est rangé.', 'attente'],
+  ['flexi', 4, 'Ibrahima', 'Mon fils joue avec tous les jours.', 'attente'],
+  ['support-pc', 5, 'Cheikh', 'Bonne hauteur, mon dos me remercie.', 'attente'],
+  ['vase-spirale', 4, 'Mariama', 'Très joli rendu, un peu plus grand que prévu.', 'attente'],
+  ['porte-cles', 5, 'Ndèye', 'Commandé 10 pour un baptême, tout était parfait.', 'publie'],
+  ['chiffre', 5, 'Ousmane', 'Le chiffre 7 a fait son effet sur le gâteau.', 'publie'],
+  ['support-tel', 1, 'Anonyme', 'Publicité pour un autre site.', 'refuse'],
+].map(([produit, note, prenom, texte, statut], i) => ({ id: `demo-avis-${i}`, produit, note, prenom, texte, statut, code: `JKL-10${30 + i}`, tel: '770000000', date: new Date(Date.UTC(2026, 11, 19 - i, 9)).toISOString() }))
+
+// V2 (retours du 21-12) : messages clients et avis d'exemple ajoutés une fois aux données déjà enregistrées
+try {
+  if (localStorage.getItem('jeemko.demo4') !== '1') {
+    const c = JSON.parse(localStorage.getItem('jeemko.commandes') || 'null')
+    if (c) localStorage.setItem('jeemko.commandes', JSON.stringify(c.map((x) => (x.code === 'JKL-1047' && !x.commentaires ? { ...x, nonLu: true, commentaires: DEMO[0].commentaires } : x))))
+    const a = JSON.parse(localStorage.getItem('jeemko.avis') || 'null')
+    if (a && !a.length) localStorage.setItem('jeemko.avis', JSON.stringify(DEMO_AVIS))
+    localStorage.setItem('jeemko.demo4', '1')
+  }
+} catch { /* rien */ }
+
 export function Fournisseur({ children }) {
   const [route, setRoute] = useState(routeDepuisHash)
   const [panier, setPanier] = useLocal('panier', [])
@@ -95,7 +120,7 @@ export function Fournisseur({ children }) {
   const [devis, setDevis] = useLocal('devis', DEMO_DEVIS, true)
   const [alertes, setAlertes] = useLocal('alertes', DEMO_ALERTES, true)
   // Avis clients : { id, produit, note, texte, prenom, code, date, statut: 'attente' | 'publie' | 'refuse', vitrine }
-  const [avis, setAvis] = useLocal('avis', [], true)
+  const [avis, setAvis] = useLocal('avis', DEMO_AVIS, true)
   const [mesTels, setMesTels] = useLocal('mesTels', [])
   const [aideOuverte, setAideOuverte] = useState(false)
   const [comptes, setComptes] = useLocal('comptes', [])

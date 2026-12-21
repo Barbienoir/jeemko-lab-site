@@ -26,8 +26,8 @@ function Imprimante3D() {
     <figure className="relative mx-auto w-full max-w-[480px]">
       <div className="absolute inset-[12%] rounded-full bg-ambre/60 blur-3xl" aria-hidden="true" />
       <div ref={hote} role="img" aria-label={`Imprimante 3D en train de fabriquer un vase spiralé. Étape ${etape + 1} sur 4 : ${ETAPES[etape][0]}.`} className="givre relative aspect-[4/4.2] w-full overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-white/80 via-[#EEF4F8]/70 to-[#DCE7F0]/80">
-        <span className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-bold shadow-sm backdrop-blur"><span className={`h-2 w-2 rounded-full ${etape === 2 ? 'animate-pulse bg-[#E5484D]' : 'bg-valide'}`} aria-hidden="true" />{etape === 2 ? 'Impression en cours' : etape === 1 ? 'Buse à 210 °C' : etape === 3 ? 'Pièce terminée' : 'Préparation'}</span>
-        <span className="absolute right-4 top-4 z-10 rounded-full bg-encre/85 px-3 py-1 text-xs font-bold text-creme backdrop-blur">PLA+ · 0,2 mm</span>
+        <span className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-bold shadow-sm"><span className={`h-2 w-2 rounded-full ${etape === 2 ? 'animate-pulse bg-[#E5484D]' : 'bg-valide'}`} aria-hidden="true" />{etape === 2 ? 'Impression en cours' : etape === 1 ? 'Buse à 210 °C' : etape === 3 ? 'Pièce terminée' : 'Préparation'}</span>
+        <span className="absolute right-4 top-4 z-10 rounded-full bg-encre/85 px-3 py-1 text-xs font-bold text-creme">PLA+ · 0,2 mm</span>
       </div>
       <figcaption className="verre relative -mt-6 mx-3 rounded-2xl p-4">
         <div className="flex items-center justify-between gap-2">
@@ -177,7 +177,7 @@ export function CarrouselDeco() {
           {items.map((it, i) => (
             <li key={i} className="w-[230px] flex-none snap-start sm:w-[260px]">
               {it.type === 'p' ? (
-                <article className="givre flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[.07] text-creme backdrop-blur-xl">
+                <article className="givre flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[.07] text-creme">
                   <a href={`#/produit/${it.p.id}`} className="block">
                     <ImageCarte src={it.p.images?.[0] || it.p.photo} alt={it.p.nom} fondu={!!(it.p.images?.[0] || it.p.photo)} className="!bg-white/[.08]">
                       {!(it.p.images?.[0] || it.p.photo) && <Visuel produit={it.p} texte={it.p.texteMax ? (it.p.texteMax <= 2 ? '7' : 'Awa') : ''} className="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)]" />}
@@ -232,7 +232,7 @@ export function DemoAtelier() {
           <img src="photos/vase-spirale.jpg" alt="Imprimante 3D en train de fabriquer de petits objets colorés" className={`absolute inset-0 h-full w-full object-cover ${lecture ? 'kenburns' : ''}`} style={{ animationPlayState: lecture ? 'running' : 'paused' }} />
           <div className="absolute inset-0 bg-gradient-to-t from-nuit via-nuit/30 to-transparent" aria-hidden="true" />
           <button type="button" onClick={() => setLecture(!lecture)} aria-label={lecture ? 'Mettre la démo en pause' : 'Lire la démo'}
-            className="absolute right-4 top-4 grid h-12 w-12 place-items-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-md hover:bg-white/30">
+            className="absolute right-4 top-4 grid h-12 w-12 place-items-center rounded-full border border-white/40 bg-white/20 text-white hover:bg-white/30">
             {lecture ? <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
               : <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>}
           </button>

@@ -238,9 +238,9 @@ export function Temoignages({ titre = 'Avis client', className = '' }) {
         </div>
         {n > 1 && (
           <div className="mt-12 flex items-center gap-4">
-            <button type="button" onClick={() => aller(-1)} aria-label="Témoignage précédent" className="grid h-11 w-11 place-items-center rounded-full border border-white/90 bg-white/70 shadow-verre backdrop-blur hover:bg-white"><Icone nom="retour" taille={20} /></button>
+            <button type="button" onClick={() => aller(-1)} aria-label="Témoignage précédent" className="grid h-11 w-11 place-items-center rounded-full border border-white/90 bg-white/70 shadow-verre hover:bg-white"><Icone nom="retour" taille={20} /></button>
             <div className="flex gap-1.5">{liste.map((x, k) => (<button key={x.id} type="button" onClick={() => setI(k)} aria-label={`Témoignage ${k + 1} : ${x.nom}`} aria-current={k === i % n ? 'true' : undefined} className="grid h-6 w-6 place-items-center"><span className={`block h-2 rounded-full transition-all ${k === i % n ? 'w-6 bg-ambre' : 'w-2 bg-gris/40'}`} /></button>))}</div>
-            <button type="button" onClick={() => aller(1)} aria-label="Témoignage suivant" className="grid h-11 w-11 place-items-center rounded-full border border-white/90 bg-white/70 shadow-verre backdrop-blur hover:bg-white"><Icone nom="fleche" taille={20} /></button>
+            <button type="button" onClick={() => aller(1)} aria-label="Témoignage suivant" className="grid h-11 w-11 place-items-center rounded-full border border-white/90 bg-white/70 shadow-verre hover:bg-white"><Icone nom="fleche" taille={20} /></button>
           </div>
         )}
       </Conteneur>

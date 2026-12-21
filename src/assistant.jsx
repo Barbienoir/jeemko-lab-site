@@ -9,7 +9,7 @@ export function BoutonWhatsApp() {
   if (route.page === 'assistant') return null
   return (
     <a href={lienWhatsApp()} target="_blank" rel="noreferrer" aria-label="Écrire à l'atelier sur WhatsApp"
-      className={`group fixed right-3 z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] ${route.page === 'studio' ? 'bottom-[150px]' : 'bottom-[76px]'} text-white shadow-[0_10px_24px_-8px_rgba(37,211,102,.8)] ring-2 ring-white/90 transition hover:scale-105 hover:bg-[#1ebe5a] md:bottom-5 md:right-5`}>
+      className={`group fixed right-3 z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] ${route.page === 'studio' ? 'bottom-[150px]' : 'bottom-[76px]'} text-white shadow-[0_10px_24px_-8px_rgba(37,211,102,.8)] ring-2 ring-white/90 transition hover:scale-105 hover:bg-[#1ebe5a] lg:bottom-5 lg:right-5`}>
       <IconeWhatsApp taille={24} />
       <span className="pointer-events-none absolute right-14 hidden whitespace-nowrap rounded-full bg-encre px-3 py-1.5 text-xs font-bold text-creme opacity-0 shadow-lg transition group-hover:opacity-100 md:block">Écrire à l’atelier</span>
     </a>
@@ -219,7 +219,7 @@ export function PageAssistant() {
             ))}
             <div ref={fin} />
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); repondre(saisie, dernier?.champ) }} className="flex items-center gap-2 border-t border-white/80 bg-white/70 p-3 backdrop-blur-xl">
+          <form onSubmit={(e) => { e.preventDefault(); repondre(saisie, dernier?.champ) }} className="flex items-center gap-2 border-t border-white/80 bg-white/70 p-3">
             <button type="button" onClick={vocal} aria-pressed={!!enreg} aria-label={enreg ? 'Arrêter le vocal' : 'Parler au lieu d’écrire'}
               className={`grid h-12 w-12 flex-none place-items-center rounded-full ${enreg ? 'animate-pulse bg-alerte text-white' : 'bg-citron text-encre hover:bg-ambre'}`}>
               <Icone nom={enreg ? 'stop' : 'micro'} plein={!!enreg} />
@@ -251,7 +251,7 @@ export function PageAssistant() {
               <li>• Recevoir 3 propositions adaptées à votre budget</li>
             </ul>
           </div>
-          <a href={wa} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-3xl border border-white/80 bg-[#E7F8EE]/80 p-4 shadow-verre backdrop-blur-xl hover:bg-[#d5f2e1]">
+          <a href={wa} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-3xl border border-white/80 bg-[#E7F8EE]/80 p-4 shadow-verre hover:bg-[#d5f2e1]">
             <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#25D366] text-white"><IconeWhatsApp taille={20} /></span>
             <span><span className="block font-extrabold text-[#0F5132]">Préférez un humain ?</span><span className="text-sm text-gris">L’atelier reçoit le résumé de votre besoin sur WhatsApp.</span></span>
           </a>

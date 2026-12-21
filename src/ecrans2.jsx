@@ -41,7 +41,7 @@ export function Recherche() {
       <TitrePage surtitre="Catalogue" titre="Rechercher">Que souhaitez-vous fabriquer ?</TitrePage>
       <form role="search" onSubmit={(e) => { e.preventDefault(); memoriser(q) }} className="sticky top-[76px] z-20 -mx-1 mb-6 px-1 py-1 md:top-24">
         <label htmlFor="q-recherche" className="sr-only">Rechercher un objet</label>
-        <div className="flex h-14 items-center gap-2 rounded-full border border-white/90 bg-white/85 pl-5 pr-2 shadow-verre backdrop-blur-xl focus-within:border-encre">
+        <div className="flex h-14 items-center gap-2 rounded-full border border-white/90 bg-white/85 pl-5 pr-2 shadow-verre focus-within:border-encre">
           <Icone nom="recherche" className="flex-none text-gris" />
           <input ref={champ} id="q-recherche" type="text" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un objet…" className="w-full bg-transparent text-[17px] outline-none" autoComplete="off" />
           {q && <button type="button" onClick={() => { setQ(''); champ.current?.focus() }} className="grid h-10 w-10 flex-none place-items-center rounded-full hover:bg-pierre" aria-label="Effacer la recherche"><Icone nom="croix" taille={18} /></button>}

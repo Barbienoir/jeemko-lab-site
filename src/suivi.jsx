@@ -180,7 +180,46 @@ export function SuiviPerso() {
           <div className="border-t border-pierre pt-3"><BoutonRecu commande={c} texte="Mon reçu (PDF)" className="btn-contour w-full !min-h-[44px] text-sm" /></div>
         </aside>
       </div>
+      <div className="mt-5"><FilCommentaires c={c} auteur="client" /></div>
     </Conteneur>
+  )
+}
+
+
+/* Messages entre le client et l'atelier, attachés à la commande (visibles des deux côtés) */
+export function FilCommentaires({ c, auteur }) {
+  const { setCommandes, signaler, notifier } = useApp()
+  const [t, setT] = useState('')
+  const liste = c.commentaires || []
+  const envoyer = (e) => {
+    e.preventDefault()
+    const texte = t.trim(); if (!texte) return
+    const m = { auteur, texte, date: new Date().toISOString() }
+    setCommandes((l) => l.map((x) => (x.code === c.code ? { ...x, commentaires: [...(x.commentaires || []), m], ...(auteur === 'client' ? { nonLu: true } : { nonLu: false }) } : x)))
+    signaler(auteur === 'client'
+      ? { pour: 'atelier', type: 'commande', titre: 'Nouveau message client', texte: `${c.code} · ${c.nom.split(' ')[0]} : ${texte.slice(0, 60)}`, lien: `admin/commandes?code=${c.code}` }
+      : { pour: 'client', tel: c.tel, type: 'info', titre: 'Réponse de l’atelier', texte: `${c.code} : ${texte.slice(0, 60)}`, code: c.code })
+    setT(''); notifier(auteur === 'client' ? 'Message envoyé à l’atelier' : 'Réponse envoyée au client')
+  }
+  return (
+    <section className="carte p-5" aria-label="Messages">
+      <h2 className="font-sans text-lg font-extrabold">{auteur === 'client' ? 'Une remarque sur votre commande ?' : 'Messages du client'}</h2>
+      {liste.length > 0 ? (
+        <ul className="mt-3 space-y-2">
+          {liste.map((m, i) => (
+            <li key={i} className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] ${m.auteur === auteur ? 'ml-auto bg-ambre/30' : 'bg-pierre/60'}`}>
+              <p>{m.texte}</p>
+              <p className="mt-0.5 text-xs text-gris">{m.auteur === 'client' ? (auteur === 'client' ? 'Vous' : c.nom.split(' ')[0]) : 'Atelier'} · {new Date(m.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-1 text-sm text-gris">{auteur === 'client' ? 'Écrivez à l’atelier : il voit votre message avec la commande.' : 'Aucun message pour cette commande.'}</p>}
+      <form onSubmit={envoyer} className="mt-3 flex gap-2">
+        <label htmlFor={`msg-${c.code}`} className="sr-only">Votre message</label>
+        <input id={`msg-${c.code}`} value={t} onChange={(e) => setT(e.target.value)} placeholder={auteur === 'client' ? 'Ex. Pouvez-vous livrer après 18 h ?' : 'Répondre au client'} className="champ min-w-0 flex-1" />
+        <button type="submit" disabled={!t.trim()} className="btn-noir flex-none !px-4">Envoyer</button>
+      </form>
+    </section>
   )
 }
 
