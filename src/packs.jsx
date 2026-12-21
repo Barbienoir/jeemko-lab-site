@@ -730,7 +730,7 @@ export function Composer() {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-16 z-30 flex items-center gap-3 border-t border-white/80 bg-white/85 px-4 py-3 backdrop-blur-xl md:hidden">
+      <div className="fixed inset-x-0 bottom-16 z-30 flex items-center gap-3 border-t border-white/80 bg-white/85 px-4 py-3 md:hidden">
         <div className="flex-1"><p className="text-xs font-semibold text-gris">{p.nom}</p><p key={r.total} className="valeur-maj text-2xl font-extrabold leading-none">{fcfa(r.total)}</p></div>
         <button type="button" onClick={ajouter} disabled={bloque} className="btn-primaire px-4 text-sm">Ajouter au panier</button>
       </div>

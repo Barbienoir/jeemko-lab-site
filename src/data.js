@@ -80,6 +80,32 @@ export const CATEGORIES = [
   { id: 'education', nom: 'Éducation et jeux' },
 ]
 
+/* Univers de l'accueil : « Envie d'un objet ? » ouvre ces gammes.
+   Chaque univers regroupe des catégories et des objets précis ; « mots » sert aux suggestions de la demande libre. */
+export const UNIVERS = [
+  { id: 'bureau', nom: 'Outils de bureau', court: 'Bureau', accroche: 'Supports, organiseurs, pots à crayons', photo: 'photos/organiseur.jpg', cats: ['bureau', 'supports'], ids: ['range-cables'], mots: ['bureau', 'support', 'téléphone', 'telephone', 'ordinateur', 'pc', 'stylo', 'crayon', 'organiseur', 'câble', 'cable', 'horloge', 'travail'] },
+  { id: 'enfant', nom: 'Kits enfants', court: 'Enfants', accroche: 'Jeux, puzzles, chiffres et lettres', photo: 'photos/edu-trieur-formes.jpg', cats: ['education'], ids: ['flexi', 'libellule', 'porte-cles-articule'], mots: ['enfant', 'école', 'ecole', 'jeu', 'jouet', 'puzzle', 'chiffre', 'lettre', 'apprendre', 'dino', 'crèche', 'creche', 'braille'] },
+  { id: 'cadeau', nom: 'Kits cadeaux', court: 'Cadeaux', accroche: 'Porte-clés prénom, boîtes, fêtes', photo: 'photos/pc-prenoms-3d.jpg', cats: ['accessoires', 'evenements'], ids: ['chiffre'], mots: ['cadeau', 'prénom', 'prenom', 'porte-clés', 'porte-cles', 'clé', 'anniversaire', 'mariage', 'baptême', 'fête', 'offrir', 'message', 'coeur', 'cœur'] },
+  { id: 'deco', nom: 'Déco maison', court: 'Déco', accroche: 'Vases, lampes, objets à poser', photo: 'photos/vase-spirale.jpg', cats: ['deco'], ids: [], mots: ['déco', 'deco', 'maison', 'vase', 'lampe', 'plante', 'pot', 'mur', 'salon', 'bougie'] },
+]
+export const dansUnivers = (p, u) => !!u && (u.cats.includes(p.cat) || u.ids.includes(p.id))
+export const universDe = (id) => UNIVERS.find((u) => u.id === id)
+/* Suggestions pour une demande libre : objets dont le nom ou la description reprend les mots du client, sinon les plus demandés de la gamme */
+export function suggestions(texte = '', universId = '', n = 4) {
+  const u = universDe(universId)
+  const vides = ['pour', 'avec', 'dans', 'une', 'des', 'les', 'son', 'sa', 'ses', 'mon', 'ma', 'mes', 'qui', 'que', 'est', 'sur', 'par', 'veux', 'voudrais', 'aimerais']
+  const mots = texte.toLowerCase().split(/[^a-zà-ÿœ0-9-]+/).filter((m) => m.length > 2 && !vides.includes(m))
+  const score = (p) => mots.reduce((s, m) => s + (p.nom.toLowerCase().includes(m) ? 5 : (p.desc || '').toLowerCase().includes(m) ? 1 : 0), 0) + (u && dansUnivers(p, u) ? 3 : 0) + (p.populaire || 0) / 50
+  return [...PRODUITS].filter((p) => !u || dansUnivers(p, u) || mots.length).sort((a, b) => score(b) - score(a)).slice(0, n)
+}
+/* Univers deviné depuis la description du client */
+export function deviner(texte = '') {
+  const t = texte.toLowerCase()
+  let best = null, max = 0
+  UNIVERS.forEach((u) => { const n = u.mots.filter((m) => t.includes(m)).length; if (n > max) { max = n; best = u.id } })
+  return best
+}
+
 export const ZONES = [
   { id: 'dk1', nom: 'Dakar (tous les quartiers)', frais: 1000 },
   { id: 'reg', nom: 'Régions du Sénégal (groupage)', frais: 2000 },

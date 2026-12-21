@@ -99,7 +99,7 @@ export function Visuel({ produit, couleur = 'ambre', texte = '', police = 'grote
 }
 
 export function Pastille({ children, ton = 'clair' }) {
-  const t = { clair: 'bg-white/80 text-encre border border-white backdrop-blur', ambre: 'bg-ambre text-encre', noir: 'bg-encre text-creme', vert: 'bg-valide text-white' }[ton]
+  const t = { clair: 'bg-white/80 text-encre border border-white', ambre: 'bg-ambre text-encre', noir: 'bg-encre text-creme', vert: 'bg-valide text-white' }[ton]
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${t}`}>{children}</span>
 }
 
@@ -130,14 +130,14 @@ export function CarteProduit({ p }) {
   // Commande directe : modèle standard, couleur jaune, taille la plus petite, sans texte
   const commander = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
   return (
-    <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
+    <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-[#C3CFDA]">
       <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col focus:outline-none">
-        <ImageCarte src={p.images?.[0] || p.photo} alt={p.nom} fondu={!!(p.images?.[0] || p.photo)} className="m-2 rounded-2xl bg-gradient-to-br from-white via-[#EEF4F8] to-glace/70">
+        <ImageCarte src={p.images?.[0] || p.photo} alt={p.nom} fondu={!!(p.images?.[0] || p.photo)} className="m-1.5 rounded-2xl bg-[#EEF2F6] sm:m-2">
           {!(p.images?.[0] || p.photo) && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
           {p.badge && <span className="absolute left-3 top-3"><Pastille ton="ambre">{p.badge}</Pastille></span>}
         </ImageCarte>
-        <div className="flex flex-1 flex-col gap-1 p-3.5">
-          <h3 className="line-clamp-2 min-h-[2.75em] font-sans text-[16px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
+        <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2 sm:p-3.5">
+          <h3 className="line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
           <p className="text-[15px] font-extrabold">{p.prixFixe || p.tailles === false ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
           <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} /> Fabriqué en {p.delai}</p>
         </div>
@@ -146,10 +146,10 @@ export function CarteProduit({ p }) {
         <Icone nom="coeur" plein={fav} />
       </button>
       {/* Personnaliser et commander directement : toujours visibles */}
-      <div className="flex items-center gap-2 px-3.5 pb-3.5">
+      <div className="flex items-center gap-1.5 px-3 pb-3 sm:gap-2 sm:px-3.5 sm:pb-3.5">
         {p.forme
-          ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Personnaliser</button>
-          : <a href={`#/produit/${p.id}`} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-3 text-sm">Commander</a>}
+          ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-2 text-[13px] sm:!px-3 sm:text-sm">Personnaliser</button>
+          : <a href={`#/produit/${p.id}`} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-2 text-[13px] sm:!px-3 sm:text-sm">Commander</a>}
         {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-pressed={choisi} aria-label={choisi ? `${p.nom} est dans le panier (${qteChoisie}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={choisi ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`relative grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre text-encre transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(244,189,63,.95)] ${choisi ? 'btn-panier-actif bg-ambre !text-[#0E1621] shadow-[0_14px_28px_-12px_rgba(244,189,63,.95)]' : 'bg-white shadow-lueur hover:bg-ambre'}`}>
           <Icone nom="panier" taille={20} plein={false} />
           {choisi && <span key={qteChoisie} className="badge-saut absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-extrabold text-ambre ring-2 ring-white">{qteChoisie > 1 ? qteChoisie : <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>}</span>}

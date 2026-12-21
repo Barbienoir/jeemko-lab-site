@@ -11,8 +11,8 @@ export default {
         valide: '#1F7A4D', alerte: '#B3261E',
       },
       boxShadow: {
-        verre: 'inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(14,22,33,.04), 0 12px 32px -14px rgba(30,60,90,.22)',
-        lueur: '0 10px 28px -10px rgba(244,189,63,.85)',
+        verre: '0 1px 2px rgba(14,22,33,.06)',
+        lueur: '0 4px 12px -6px rgba(244,189,63,.7)',
       },
       fontFamily: {
         titre: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],

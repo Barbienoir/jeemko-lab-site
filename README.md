@@ -15,6 +15,13 @@ npm run dev
 Chaque envoi sur la branche `main` construit le site et le publie sur GitHub Pages
 (`.github/workflows/deploy.yml`). Dans le dépôt : Settings → Pages → Source : « GitHub Actions ».
 
+## Parcours V2 (retours du 21-12)
+
+- Accueil « Envie d’un objet ? » → univers (`UNIVERS` dans `src/data.js`) → modèles les plus demandés.
+- Demande libre avec photo, suggestions de modèles et import STL : `src/parcours.jsx`.
+- Studio en étapes (couleur, texte, logo ou photo, prix) avec 5 couleurs : `src/studio.jsx`.
+- Plus de menu burger : barre d’onglets en bas sur mobile et tablette. Packs et écran Filaments retirés.
+
 ## Packs, créations et serveur
 
 - Packs personnalisables et collection Noël (visible du 1er au 31 décembre, réglable
