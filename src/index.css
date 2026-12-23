@@ -18,6 +18,13 @@
   .btn-primaire { @apply btn bg-ambre text-encre hover:bg-[#f0ae1f] hover:-translate-y-0.5 active:translate-y-0; }
   .btn-noir { @apply btn bg-encre text-creme hover:bg-nuit; }
   .btn-contour { @apply btn border border-[#C3CFDA] bg-white text-encre hover:border-encre active:translate-y-0; }
+  /* Icônes d'action des cartes : palette en orange plein, favori et panier en carrés clairs ; l'état actif se voit au clic */
+  .btn-carte { @apply relative grid h-11 w-11 min-w-0 place-items-center rounded-xl border-[1.5px] border-[#C3CFDA] bg-[#F1F5F9] text-[#4A5663] transition duration-200 ease-out hover:border-[#4A5663] active:scale-90 active:duration-100; }
+  .btn-carte-palette { @apply border-transparent bg-[#D99E45] text-white hover:border-transparent hover:bg-[#C98D34] active:bg-[#B97F2B]; }
+  .btn-carte.btn-fav[aria-pressed="true"] { @apply border-alerte bg-[#FDECEA] text-alerte; }
+  .btn-carte-ajoute { @apply border-transparent bg-[#0E1621] text-[#F1F5F9] hover:border-transparent; }
+  html.sombre .btn-carte.btn-carte-ajoute { @apply border-transparent bg-[#ECF1F6] text-[#0E1621]; }
+  html.sombre .btn-carte:not(.btn-carte-palette):not(.btn-carte-ajoute):not([aria-pressed="true"]) { @apply border-[#46566A] bg-[#1E2A38] text-[#ECF1F6]; }
   .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-[#CBD6E0] bg-white text-sm font-semibold text-encre hover:border-encre active:scale-[.97] active:duration-100;}
   .puce-on { @apply border-encre bg-encre text-creme; }
   .carte { @apply rounded-2xl border border-[#E1E7ED] bg-white shadow-[0_1px_2px_rgba(14,22,33,.05)]; }
