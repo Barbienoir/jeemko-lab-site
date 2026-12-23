@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { PRODUITS, COULEURS, POLICES, TAILLES, ZONES, zoneValide, LIMITES, MINIMUM_COMMANDE, arrondi, fcfa, prixUnitaire, profil, devis } from './data.js'
 import { BoutonRecu, QrSuivi, LienSuivi, estRetrait } from './suivi.jsx'
-import { Icone, Visuel, TitrePage, Conteneur, Pastille, IconeWhatsApp, TimelineCommande } from './ui.jsx'
+import { Icone, Visuel, TitrePage, Conteneur, Pastille, TimelineCommande } from './ui.jsx'
 
 /* ---------- Visionneuse 3D légère (CSS 3D, glisser pour tourner) ---------- */
 export function Visionneuse({ produit, couleur, texte, police, logo, angle, setAngle }) {
@@ -211,12 +211,7 @@ export function Panier() {
   const { panier, setPanier, aller, notifier, route } = useApp()
   const [supprime, setSupprime] = useState(null)
   const ajoute = route.query.get('ajout') === '1' && panier.length ? panier[panier.length - 1] : null
-  const { utilisateur } = useApp()
-  const [zone, setZone] = useState(() => zoneValide(utilisateur?.zone || localStorage.getItem('jeemko.zone') || 'dk1'))
-  useEffect(() => { localStorage.setItem('jeemko.zone', zone) }, [zone])
   const sous = panier.reduce((s, l) => s + prixLigne(l), 0)
-  const frais = (ZONES.find((z) => z.id === zone) || ZONES[0]).frais
-  const total = sous + frais
   const maj = (cle, qte) => setPanier((p) => p.map((l) => (l.cle === cle ? { ...l, qte: Math.max(1, qte) } : l)))
   const nomLigne = (l) => (l.stl ? `Fichier ${l.stl.nom}` : produitLigne(l)?.nom || 'Objet')
   // Suppression avec possibilité d'annuler (la ligne revient à sa place)
@@ -238,61 +233,101 @@ export function Panier() {
       </div>
     </Conteneur>
   )
+  const nb = panier.reduce((n, l) => n + l.qte, 0)
   return (
-    <Conteneur className="py-8">
-      <TitrePage surtitre="Votre création" titre={`Votre panier (${panier.length})`}>Vérifiez les détails de votre objet avant de continuer.</TitrePage>
-      <TimelineCommande etape={0} />
-      {ajoute && <p role="status" className="mb-4 flex items-center gap-2 rounded-2xl bg-valide px-4 py-3 font-bold text-white"><Icone nom="ok" taille={20} /> Objet ajouté : {nomLigne(ajoute)}{ajoute.texte ? ` « ${ajoute.texte} »` : ''}</p>}
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <ul className="space-y-3">
-          {panier.map((l) => {
-            const p = produitLigne(l)
-            return (
-              <li key={l.cle} className="carte flex gap-4 p-3">
-                <div className="h-20 w-20 flex-none overflow-hidden rounded-xl bg-gradient-to-br from-white to-glace/70 p-1.5 sm:h-24 sm:w-24"><Visuel produit={p} couleur={l.couleur} texte={l.texte} police={l.police} logo={l.logo} className="h-full w-full" /></div>
-                <div className="flex flex-1 flex-col gap-1">
-                  <div className="flex justify-between gap-2"><h2 className="font-sans text-base font-extrabold">{l.stl ? `Fichier ${l.stl.nom}` : p.nom}{l.texte ? ` « ${l.texte} »` : ''}</h2>
-                    <button type="button" onClick={() => retirer(l)} className="grid h-11 w-11 flex-none place-items-center rounded-full hover:bg-pierre" aria-label="Retirer du panier"><Icone nom="poubelle" taille={18} /></button></div>
-                  <p className="text-sm text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom}{!p.prixFixe && p.tailles !== false ? ` · taille ${l.taille}` : ''}{l.texte ? ` · ${l.relief === 'grave' ? 'gravé' : 'relief'}` : ''}{l.logo ? ' · logo' : ''}</p>
-                  {l.stl && <Pastille ton="ambre">Prix estimé, confirmé par l'atelier</Pastille>}
-                  {l.pack && <p className="line-clamp-3 text-xs text-gris">{detailPack(l)}</p>}
-                  {l.pack?.remise > 0 && <span><Pastille ton="vert">Remise pack incluse : −{fcfa(l.pack.remise)}</Pastille></span>}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2"><Compteur v={l.qte} set={(v) => maj(l.cle, v)} /><b className="whitespace-nowrap text-lg">{fcfa(prixLigne(l))}</b></div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-        <aside className="carte h-fit space-y-4 p-5 lg:sticky lg:top-28">
-          <div><label htmlFor="zone" className="etiquette">Livraison</label>
-            <select id="zone" value={zone} onChange={(e) => setZone(e.target.value)} className="champ">{ZONES.map((z) => (<option key={z.id} value={z.id}>{z.nom} · {z.frais ? fcfa(z.frais) : 'gratuit'}</option>))}</select></div>
-          <dl className="space-y-2 text-[15px]">
-            <div className="flex justify-between"><dt>Sous-total</dt><dd className="font-bold">{fcfa(sous)}</dd></div>
-            <div className="flex justify-between"><dt>Livraison</dt><dd className="font-bold">{frais ? fcfa(frais) : 'Gratuit'}</dd></div>
-            <div className="flex justify-between border-t border-pierre pt-2 text-lg"><dt className="font-extrabold">Total</dt><dd className="font-extrabold">{fcfa(total)}</dd></div>
-          </dl>
-          <div className="rounded-xl bg-citron p-3.5">
-            <div className="flex justify-between gap-3 font-extrabold"><span>Acompte aujourd'hui <span className="font-bold opacity-70">50 %</span></span><span className="whitespace-nowrap">{fcfa(arrondi(total / 2))}</span></div>
-            <p className="mt-1 text-sm">Solde de {fcfa(total - arrondi(total / 2))} à la livraison. Fabrication lancée à réception de l'acompte.</p>
-          </div>
-          {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). Ajoutez encore {fcfa(MINIMUM_COMMANDE - sous)}, par exemple un deuxième objet.</p>}
-          <button type="button" onClick={() => aller('commande')} disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Passer la commande <Icone nom="fleche" /></button>
-          <div className="flex items-center gap-2 text-xs font-semibold text-gris"><Icone nom="bouclier" taille={16} /> Acompte par{Object.keys(MOYENS).map((id) => <LogoPaiement key={id} id={id} taille="h-7 w-7" />)}</div>
-        </aside>
+    <PageAchat etape={0} titre="Vérifiez votre panier" retour="#/univers/tous" recap={<Recapitulatif nb={nb} sous={sous} />}>
+      {ajoute && <p role="status" className="mb-3 flex items-center gap-2 rounded-xl bg-valide px-4 py-2.5 text-sm font-bold text-white"><Icone nom="ok" taille={18} /> Objet ajouté : {nomLigne(ajoute)}{ajoute.texte ? ` « ${ajoute.texte} »` : ''}</p>}
+      <ul className="space-y-3 pb-4">
+        {panier.map((l) => {
+          const p = produitLigne(l)
+          return (
+            <li key={l.cle} className="carte flex gap-3 p-3">
+              <div className="h-20 w-20 flex-none overflow-hidden rounded-xl bg-[#EEF3F7] sm:h-24 sm:w-24"><Visuel produit={p} couleur={l.couleur} texte={l.texte} police={l.police} logo={l.logo} className="h-full w-full" /></div>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex justify-between gap-2"><h2 className="font-sans text-[15px] font-extrabold leading-snug">{l.stl ? `Fichier ${l.stl.nom}` : p.nom}{l.texte ? ` « ${l.texte} »` : ''}</h2>
+                  <button type="button" onClick={() => retirer(l)} className="-mr-1.5 -mt-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-gris hover:bg-pierre" aria-label="Retirer du panier"><Icone nom="poubelle" taille={18} /></button></div>
+                <p className="text-[13px] text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom}{!p.prixFixe && p.tailles !== false ? ` · taille ${l.taille}` : ''}{l.texte ? ` · ${l.relief === 'grave' ? 'gravé' : 'relief'}` : ''}{l.logo ? ' · logo' : ''}</p>
+                {l.stl && <Pastille ton="ambre">Prix estimé, confirmé par l'atelier</Pastille>}
+                {l.pack && <p className="line-clamp-3 text-xs text-gris">{detailPack(l)}</p>}
+                {l.pack?.remise > 0 && <span><Pastille ton="vert">Remise pack incluse : −{fcfa(l.pack.remise)}</Pastille></span>}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1"><Compteur v={l.qte} set={(v) => maj(l.cle, v)} /><b className="whitespace-nowrap">{fcfa(prixLigne(l))}</b></div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="barre-achat space-y-2.5">
+        {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). Ajoutez encore {fcfa(MINIMUM_COMMANDE - sous)}, par exemple un deuxième objet.</p>}
+        <p className="carte flex items-center justify-between gap-3 px-4 py-3 text-[15px] lg:hidden"><span>{`Sous-total (${nb} article${nb > 1 ? 's' : ''})`}</span><b className="whitespace-nowrap">{fcfa(sous)}</b></p>
+        <button type="button" onClick={() => aller('commande')} disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Continuer vers la livraison <Icone nom="fleche" /></button>
+      </div>
+    </PageAchat>
+  )
+}
+
+/* ---------- Gabarit des étapes d'achat : une étape par écran, bouton toujours visible ---------- */
+function PageAchat({ etape, direct, liens, titre, retour, recap, recapMobile = false, children }) {
+  return (
+    <Conteneur className="flex min-h-[calc(100dvh-4rem)] max-w-5xl flex-col pb-16 pt-4 lg:min-h-0 lg:py-10">
+      <div className="flex items-start gap-1">
+        {retour && <a href={retour} aria-label="Étape précédente" className="-ml-2 grid h-9 w-9 flex-none place-items-center rounded-full hover:bg-pierre/60"><Icone nom="retour" taille={20} /></a>}
+        <div className="min-w-0 flex-1"><TimelineCommande etape={etape} direct={direct} liens={liens} /></div>
+      </div>
+      <h1 className="mb-3 text-[22px] font-extrabold leading-tight md:text-3xl lg:mb-5">{titre}</h1>
+      <div className={`flex flex-1 flex-col ${recap ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8' : ''}`}>
+        {recap && <div className={`${recapMobile ? 'mb-4' : 'hidden'} lg:sticky lg:top-24 lg:order-2 lg:mb-0 lg:block`}>{recap}</div>}
+        <div className="flex min-w-0 flex-1 flex-col lg:order-1">{children}</div>
       </div>
     </Conteneur>
   )
 }
 
+/* Récapitulatif sur fond nuit. Sans « zone », la livraison n'est pas encore choisie (étape Panier). */
+function Recapitulatif({ nb, sous, zone }) {
+  const total = sous + (zone?.frais || 0), acompte = arrondi(total / 2)
+  const retrait = zone?.id === 'atelier'
+  return (
+    <section aria-labelledby="recap" className="nuit rounded-2xl p-4 text-[15px] text-creme md:p-5">
+      <h2 id="recap" className="mb-2 font-sans text-[15px] font-extrabold">Récapitulatif de la commande</h2>
+      <dl className="space-y-1.5">
+        <div className="flex justify-between gap-3 text-[#C3CEDA]"><dt>{`Articles (${nb})`}</dt><dd className="whitespace-nowrap">{fcfa(sous)}</dd></div>
+        <div className="flex justify-between gap-3 text-[#C3CEDA]"><dt>{retrait ? 'Retrait' : 'Livraison'}</dt><dd className="text-right">{!zone ? 'à l’étape suivante' : zone.frais ? fcfa(zone.frais) : 'Gratuit'}</dd></div>
+        {zone ? (
+          <>
+            <div className="flex justify-between gap-3 border-t border-white/15 pt-2 font-bold"><dt>Total</dt><dd className="whitespace-nowrap">{fcfa(total)}</dd></div>
+            <div className="flex items-baseline justify-between gap-3 text-lg font-extrabold"><dt>Acompte (50 %)</dt><dd className="whitespace-nowrap text-ambre">{fcfa(acompte)}</dd></div>
+            <div className="flex justify-between gap-3 text-sm text-[#C3CEDA]"><dt>{retrait ? 'Solde au retrait' : 'Solde à la livraison'}</dt><dd className="whitespace-nowrap">{fcfa(total - acompte)}</dd></div>
+          </>
+        ) : <div className="flex justify-between gap-3 border-t border-white/15 pt-2 text-lg font-extrabold"><dt>Sous-total</dt><dd className="whitespace-nowrap text-ambre">{fcfa(sous)}</dd></div>}
+      </dl>
+    </section>
+  )
+}
+
 /* ---------- Commande : livraison puis acompte ---------- */
+// Coordonnées saisies : gardées en mémoire si le client revient au panier, effacées une fois la commande passée
+let brouillon = null
+function erreursLivraison(f, zone) {
+  const x = {}
+  if (f.nom.trim().length < 2) x.nom = 'Indiquez votre nom complet.'
+  if (!/^(7[05678])\d{7}$/.test(f.tel.replace(/\D/g, '').replace(/^221/, ''))) x.tel = 'Numéro sénégalais à 9 chiffres, par exemple 77 123 45 67.'
+  if (zone !== 'atelier' && f.adresse.trim().length < 4) x.adresse = 'Indiquez un quartier, une rue ou un repère.'
+  return x
+}
 export function Commande() {
   const { panier: lePanier, setPanier, achatDirect, setAchatDirect, route, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
   // « Commander » depuis la fiche produit : seul cet objet est commandé, le panier n'est pas touché
   const direct = route.query.get('direct') === '1' && !!achatDirect?.length
   const panier = direct ? achatDirect : lePanier
-  const [etape, setEtape] = useState(1)
   const [zone, setZone] = useState(() => zoneValide(utilisateur?.zone || localStorage.getItem('jeemko.zone') || (utilisateur && utilisateur.region !== 'Dakar' ? 'reg' : 'dk1')))
-  const [f, setF] = useState({ nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', adresse: [utilisateur?.quartier, utilisateur?.repere].filter(Boolean).join(', ') })
+  const [f, setF] = useState(() => brouillon || { nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', adresse: [utilisateur?.quartier, utilisateur?.repere].filter(Boolean).join(', ') })
+  useEffect(() => { brouillon = f }, [f])
+  useEffect(() => { try { localStorage.setItem('jeemko.zone', zone) } catch { /* rien */ } }, [zone])
+  // L'étape est dans l'adresse : le bouton « retour » du téléphone recule d'une étape.
+  // Sans coordonnées valides, on revient toujours à la livraison.
+  const adresseEtape = (n) => `commande?${direct ? 'direct=1&' : ''}etape=${n}`
+  const setEtape = (n) => aller(adresseEtape(n))
+  const etape = Object.keys(erreursLivraison(f, zone)).length ? 1 : Math.min(3, Math.max(1, +route.query.get('etape') || 1))
   const [err, setErr] = useState({})
   // Connexion facultative pendant la commande : les coordonnées du compte remplissent les champs vides
   useEffect(() => {
@@ -318,17 +353,14 @@ export function Commande() {
   if (!panier.length) return <Conteneur className="py-10"><p className="text-lg">Votre panier est vide. <a href="#/catalogue" className="font-bold underline">Voir le catalogue</a></p></Conteneur>
   const valider = (e) => {
     e.preventDefault()
-    const x = {}
-    if (f.nom.trim().length < 2) x.nom = 'Indiquez votre nom complet.'
-    if (!/^(7[05678])\d{7}$/.test(f.tel.replace(/\D/g, '').replace(/^221/, ''))) x.tel = 'Numéro sénégalais à 9 chiffres, par exemple 77 123 45 67.'
-    if (zone !== 'atelier' && f.adresse.trim().length < 4) x.adresse = 'Indiquez un quartier, une rue ou un repère.'
+    const x = erreursLivraison(f, zone)
     setErr(x)
-    if (Object.keys(x).length) { setEdition(true); return }
+    if (Object.keys(x).length) { setEdition(true); setTimeout(() => document.getElementById(Object.keys(x)[0])?.focus(), 0); return }
     if (utilisateur && edition && garder) { const [quartier, ...rep] = f.adresse.split(','); majCompte({ zone, quartier: quartier.trim(), repere: rep.join(',').trim() }) }
-    setEdition(false); setEtape(2); window.scrollTo(0, 0)
+    setEdition(false); setEtape(2)
   }
   // Étape 3 : la demande part chez l'opérateur, le client valide sur son téléphone
-  const payer = () => { setEchec(false); setReussi(false); setEtape(3); window.scrollTo(0, 0) }
+  const payer = () => { setEchec(false); setReussi(false); setEtape(3) }
   const confirmerPaiement = () => {
     setEncours(true); setEchec(false)
     setTimeout(() => {
@@ -351,26 +383,31 @@ export function Commande() {
       { pour: 'atelier', type: 'commande', titre: lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${code} · ${nom} · ${fcfa(total)}`, lien: `admin/commandes?code=${code}` },
     )
     retenirTel(f.tel)
+    brouillon = null
     if (direct) setAchatDirect(null)
     else setPanier([])
     aller(`confirmation/${code}`)
   }
+  const nb = panier.reduce((n, l) => n + l.qte, 0)
+  const liens = [direct ? `#/produit/${panier[0].id}` : '#/panier', `#/${adresseEtape(1)}`]
+  const choix = (on) => `flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3.5 py-2 transition ${on ? 'border-encre bg-white' : 'border-transparent bg-white shadow-[0_0_0_1px_#E1E7ED] hover:border-[#C3CFDA] dark:shadow-[0_0_0_1px_#243246]'}`
   return (
-    <Conteneur className="max-w-3xl py-8">
-      <TitrePage surtitre="Commande" titre={etape === 1 ? 'Où livrer votre création ?' : etape === 2 ? (echec ? 'Le paiement a échoué' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : `Payer avec ${MOYENS[mode].nom}`} />
-      <TimelineCommande etape={reussi ? 4 : etape} direct={direct} />
-      {direct && etape < 3 && (() => {
+    <PageAchat etape={etape === 1 ? 1 : reussi ? 3 : 2} direct={direct} liens={etape === 3 ? [] : liens} retour={reussi || encours ? null : etape === 1 ? liens[0] : `#/${adresseEtape(etape - 1)}`}
+      titre={etape === 1 ? 'Comment souhaitez-vous recevoir votre commande ?' : etape === 2 ? (echec ? 'Le paiement a échoué' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : `Payer avec ${mode === 'carte' ? 'une carte bancaire' : MOYENS[mode].nom}`}
+      recap={<Recapitulatif nb={nb} sous={sous} zone={zoneChoisie} />} recapMobile={etape === 2}>
+      {direct && etape === 1 && (() => {
         const l = panier[0], p = produitLigne(l)
         return (
-          <section aria-label="Votre objet" className="carte mb-5 flex items-center gap-4 p-3">
-            <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-gradient-to-br from-white to-glace/70 p-1"><Visuel produit={p} couleur={l.couleur} className="h-full w-full" /></div>
-            <div className="min-w-0 flex-1"><b className="block truncate">{p.nom}</b><span className="text-sm text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom} · {fcfa(prixLigne(l))}{fraisZ ? ` + livraison ${fcfa(fraisZ)}` : ''}</span></div>
-            {etape === 1 ? <Compteur v={l.qte} set={majQte} /> : <b className="whitespace-nowrap">× {l.qte}</b>}
+          <section aria-label="Votre objet" className="carte mb-3 flex items-center gap-3 p-2.5">
+            <div className="h-14 w-14 flex-none overflow-hidden rounded-xl bg-[#EEF3F7]"><Visuel produit={p} couleur={l.couleur} className="h-full w-full" /></div>
+            <div className="min-w-0 flex-1"><b className="block truncate text-[15px]">{p.nom}</b><span className="text-sm text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom} · {fcfa(prixLigne(l))}</span></div>
+            <Compteur v={l.qte} set={majQte} />
           </section>
         )
       })()}
       {etape === 1 ? (
-        <form onSubmit={valider} noValidate className="space-y-5">
+        <form onSubmit={valider} noValidate className="flex flex-1 flex-col">
+          <div className="space-y-3 pb-3">
           {adresseConnue && !edition ? (
             <section className="carte overflow-hidden" aria-labelledby="livrer-a">
               <div className="flex items-center justify-between gap-3 border-b border-pierre/70 bg-white/60 px-5 py-3.5">
@@ -387,66 +424,49 @@ export function Commande() {
             </section>
           ) : (
             <>
-              <fieldset className="carte min-w-0 p-4 md:p-5">
+              <fieldset className="min-w-0">
                 <legend className="sr-only">Zone de livraison</legend>
-                <p className="mb-3 flex items-center gap-2 font-extrabold"><span className="grid h-7 w-7 place-items-center rounded-full bg-ambre text-sm">1</span>Zone de livraison</p>
-                <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">{ZONES.map((z) => (
-                  <label key={z.id} className={`flex min-h-[60px] cursor-pointer items-center gap-3 rounded-2xl border bg-white/70 px-3.5 py-2 transition ${zone === z.id ? 'border-2 border-encre shadow-verre' : 'border-white/90 hover:bg-white'}`}>
+                <div className="grid gap-2">{ZONES.map((z) => (
+                  <label key={z.id} className={`${choix(zone === z.id)} min-h-[48px] !py-1.5`}>
                     <input type="radio" name="zone" value={z.id} checked={zone === z.id} onChange={() => setZone(z.id)} className="h-5 w-5 flex-none accent-encre" />
                     <span className="min-w-0 flex-1"><b className="block text-[15px] leading-tight">{z.nom.split(' (')[0]}</b>{z.nom.includes('(') && <span className="block truncate text-xs text-gris">{z.nom.split(' (')[1].replace(')', '')}</span>}</span>
                     <b className="whitespace-nowrap text-sm">{z.frais ? fcfa(z.frais) : 'Gratuit'}</b>
                   </label>))}</div>
               </fieldset>
-              <fieldset className="carte min-w-0 space-y-4 p-4 md:p-5">
-                <legend className="sr-only">Coordonnées</legend>
-                <p className="flex items-center gap-2 font-extrabold"><span className="grid h-7 w-7 place-items-center rounded-full bg-ambre text-sm">2</span>Vos coordonnées</p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                {[['nom', 'Nom complet', 'Moussa Diop', 'text', 'name'], ['tel', 'Téléphone (pour le suivi)', '77 123 45 67', 'tel', 'tel'], ['adresse', zone === 'atelier' ? 'Remarque (facultatif)' : 'Quartier, rue et repère', 'Mermoz, près de la pharmacie', 'text', 'street-address']].map(([k, t, ph, type, ac]) => (
-                  <div key={k} className={k === 'adresse' ? 'sm:col-span-2' : ''}><label htmlFor={k} className="etiquette">{t}</label>
+              <fieldset className="min-w-0">
+                <legend className="mb-2 font-titre text-lg font-extrabold md:text-xl">{zone === 'atelier' ? 'Vos coordonnées' : 'Où pouvons-nous vous livrer ?'}</legend>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                {[['nom', 'Nom complet', 'Awa Diop', 'text', 'name'], ['tel', 'Téléphone (pour le suivi)', '77 123 45 67', 'tel', 'tel'], ['adresse', zone === 'atelier' ? 'Remarque (facultatif)' : 'Adresse ou repères', 'Mermoz, près de la pharmacie', 'text', 'street-address']].map(([k, t, ph, type, ac]) => (
+                  <div key={k} className={k === 'adresse' ? 'sm:col-span-2' : ''}><label htmlFor={k} className="mb-0.5 block text-[13px] font-bold">{t}</label>
                     <div className="flex items-center gap-2">{k === 'tel' && <span className="grid h-[46px] place-items-center rounded-xl border border-[#C3CFDA] bg-pierre px-3 font-bold">+221</span>}
                       <input id={k} type={type} autoComplete={ac} inputMode={k === 'tel' ? 'numeric' : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} placeholder={ph} aria-invalid={!!err[k]} aria-describedby={err[k] ? `${k}-err` : undefined} className={`champ ${err[k] ? '!border-alerte' : ''}`} /></div>
-                    {err[k] && <p id={`${k}-err`} className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-alerte"><Icone nom="croix" taille={16} /> {err[k]}</p>}
+                    {err[k] && <p id={`${k}-err`} className="mt-1 flex items-center gap-1 text-sm font-semibold text-alerte"><Icone nom="croix" taille={16} className="flex-none" /> {err[k]}</p>}
                   </div>
                 ))}
                 </div>
-                {utilisateur && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={garder} onChange={(e) => setGarder(e.target.checked)} className="h-5 w-5 accent-encre" /> Enregistrer cette adresse dans mon profil</label>}
-                {!utilisateur && <p className="text-sm text-gris"><span>Aucun compte n’est nécessaire : votre téléphone sert au suivi.</span> <span>Déjà client ?</span> <button type="button" onClick={() => setModaleCompte({})} className="font-bold text-olive underline">Se connecter</button> <span>remplit ces champs.</span></p>}
-                {!utilisateur && !f.nom && !f.tel && <button type="button" onClick={() => { setF({ nom: 'Awa Diop', tel: '77 123 45 67', adresse: 'Mermoz, près de la pharmacie' }); setZone('dk1'); setErr({}) }} className="btn-contour w-full !min-h-[44px] text-sm"><Icone nom="etincelle" taille={18} /> Démo : remplir avec un client fictif</button>}
+                {utilisateur && <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={garder} onChange={(e) => setGarder(e.target.checked)} className="h-5 w-5 accent-encre" /> Enregistrer cette adresse dans mon profil</label>}
               </fieldset>
             </>
           )}
-          <fieldset className="carte min-w-0 p-4 md:p-5">
-            <legend className="sr-only">Lien de suivi</legend>
-            <p className="flex items-center gap-2 font-extrabold"><span className="grid h-7 w-7 place-items-center rounded-full bg-ambre text-sm">{adresseConnue && !edition ? 1 : 3}</span>Recevoir mon lien de suivi par</p>
-            <p className="mb-3 mt-1 text-sm text-gris">Un lien personnel pour suivre votre commande : reçue, en fabrication, prête. Rien à retenir.</p>
-            <div className="grid grid-cols-2 gap-2">{[['whatsapp', 'WhatsApp'], ['sms', 'SMS']].map(([v, t]) => (
-              <label key={v} className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border bg-white/70 px-3.5 transition ${canal === v ? 'border-2 border-encre shadow-verre' : 'border-white/90 hover:bg-white'}`}>
-                <input type="radio" name="canal" value={v} checked={canal === v} onChange={() => setCanal(v)} className="h-5 w-5 flex-none accent-encre" />
-                {v === 'whatsapp' ? <IconeWhatsApp /> : <Icone nom="bulle" taille={20} />}<b>{t}</b>
+          <fieldset className="min-w-0">
+            <legend className="sr-only">Recevoir mon lien de suivi par</legend>
+            <div className="flex flex-wrap items-center gap-x-4"><span className="text-[13px] font-bold" aria-hidden="true">Lien de suivi par</span>{[['whatsapp', 'WhatsApp'], ['sms', 'SMS']].map(([v, t]) => (
+              <label key={v} className="flex min-h-[44px] cursor-pointer items-center gap-2 text-[15px] font-semibold">
+                <input type="radio" name="canal" value={v} checked={canal === v} onChange={() => setCanal(v)} className="h-5 w-5 flex-none accent-encre" />{t}
               </label>))}</div>
           </fieldset>
+          {!utilisateur && <p className="flex flex-wrap gap-x-4 text-sm text-gris"><span>Déjà client ? <button type="button" onClick={() => setModaleCompte({})} className="min-h-[32px] font-bold text-olive underline">Se connecter</button></span>{!f.nom && !f.tel && <button type="button" onClick={() => { setF({ nom: 'Awa Diop', tel: '77 123 45 67', adresse: 'Mermoz, près de la pharmacie' }); setZone('dk1'); setErr({}) }} className="min-h-[32px] font-bold text-olive underline">Démo : remplir avec un client fictif</button>}</p>}
+          </div>
+          <div className="barre-achat space-y-2.5">
           {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). {direct ? <button type="button" onClick={() => majQte(panier[0].qte + 1)} className="font-bold underline">Ajouter un exemplaire</button> : <a href="#/panier" className="font-bold underline">Compléter le panier</a>}</p>}
           <button type="submit" disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Continuer vers le paiement <Icone nom="fleche" /></button>
+          </div>
         </form>
       ) : etape === 3 ? (
         <AttentePaiement mode={mode} acompte={acompte} tel={f.tel} encours={encours} reussi={reussi} confirmer={confirmerPaiement} changer={() => { setEtape(2); setEncours(false) }} />
       ) : (
-        <div className="space-y-5">
-          <div className="carte space-y-2 p-5 text-[15px]">
-            <div className="flex justify-between"><span>Total de la commande</span><b>{fcfa(total)}</b></div>
-            <div className="flex justify-between gap-3 text-xl"><span className="font-extrabold">Acompte <span className="text-base font-bold text-gris">50 %</span></span><b className="whitespace-nowrap">{fcfa(acompte)}</b></div>
-            <div className="flex justify-between text-gris"><span>Solde à la livraison</span><span>{fcfa(total - acompte)}</span></div>
-          </div>
-          <fieldset><legend className="etiquette">Payer l'acompte avec</legend>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
-              {Object.entries(MOYENS).map(([v, m]) => (
-                <label key={v} className={`carte flex min-h-[72px] cursor-pointer items-center gap-3 px-3.5 transition hover:-translate-y-0.5 ${mode === v ? '!border-encre border-2 shadow-verre' : ''}`}>
-                  <input type="radio" name="mode" checked={mode === v} onChange={() => setMode(v)} className="h-5 w-5 flex-none accent-encre" />
-                  <LogoPaiement id={v} />
-                  <span className="min-w-0"><b className="block leading-tight">{m.nom}</b><span className="block truncate text-xs text-gris">{m.detail}</span></span>
-                </label>))}
-            </div>
-          </fieldset>
+        <>
+          <div className="space-y-3 pb-4">
           {echec && (
             <div role="alert" className="rounded-2xl border-2 border-alerte bg-[#FBEBEB] p-4">
               <p className="font-extrabold text-alerte">Le paiement n'a pas abouti.</p>
@@ -454,15 +474,23 @@ export function Commande() {
               <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={payer} className="btn-noir !min-h-[40px] text-sm">Réessayer</button><button type="button" onClick={() => { setMode(mode === 'wave' ? 'om' : 'wave'); setEchec(false) }} className="btn-contour !min-h-[40px] text-sm">Payer avec {mode === 'wave' ? 'Orange Money' : 'Wave'}</button></div>
             </div>
           )}
-          <p className="text-sm text-gris">Solde à la livraison : espèces, Wave ou Orange Money. Sans acompte, rappel WhatsApp à 12 h et annulation à 24 h.</p>
-          <button type="button" onClick={payer} className="btn-primaire w-full text-base">{`Payer ${fcfa(acompte)} avec ${MOYENS[mode].nom}`}</button>
-          <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setEtape(1)} className="flex items-center gap-1 text-sm font-bold underline"><Icone nom="retour" taille={16} /> Modifier la livraison</button>
-            <label className="flex items-center gap-2 text-xs text-gris"><input type="checkbox" checked={simulerEchec} onChange={(e) => setSimulerEchec(e.target.checked)} className="accent-encre" /> Démo : simuler un échec</label>
+          <fieldset><legend className="sr-only">Payer l'acompte avec</legend>
+            <div className="grid gap-2">
+              {Object.entries(MOYENS).map(([v, m]) => (
+                <label key={v} className={`${choix(mode === v)} min-h-[60px] ${mode === v ? '!border-ambre !bg-citron' : ''}`}>
+                  <input type="radio" name="mode" checked={mode === v} onChange={() => setMode(v)} className="h-5 w-5 flex-none accent-encre" />
+                  <LogoPaiement id={v} taille="h-9 w-9" />
+                  <span className="min-w-0"><b className="block text-[15px] leading-tight">{`Payer avec ${v === 'carte' ? 'une carte bancaire' : m.nom}`}</b><span className="block truncate text-xs text-gris">{m.detail}</span></span>
+                </label>))}
+            </div>
+          </fieldset>
+          <p className="text-center text-[13px] text-gris">{zone === 'atelier' ? 'Solde au retrait : espèces, Wave ou Orange Money.' : 'Solde à la livraison : espèces, Wave ou Orange Money.'} <span>Sans acompte, rappel WhatsApp à 12 h et annulation à 24 h.</span></p>
+          <label className="flex min-h-[32px] items-center justify-center gap-2 text-xs text-gris"><input type="checkbox" checked={simulerEchec} onChange={(e) => setSimulerEchec(e.target.checked)} className="accent-encre" /> Démo : simuler un échec</label>
           </div>
-        </div>
+          <div className="barre-achat"><button type="button" onClick={payer} className="btn-primaire w-full text-base">{`Payer l’acompte (${fcfa(acompte)})`} <Icone nom="ok" taille={20} /></button></div>
+        </>
       )}
-    </Conteneur>
+    </PageAchat>
   )
 }
 
@@ -543,7 +571,7 @@ function FormulaireCarte({ acompte, encours, confirmer }) {
         <p className="flex items-center gap-2 border-t border-pierre px-5 py-3 text-sm text-gris"><Icone nom="bouclier" taille={16} /> Une confirmation 3-D Secure de votre banque pourra être demandée.</p>
       </div>
       <p role="note" className="rounded-xl border-2 border-ambre bg-[#FFF6E5] p-3 text-sm"><b className="uppercase tracking-wider">Paiement par carte non activé</b> · Prototype : aucun débit n’est effectué. Les numéros saisis servent seulement à tester le formulaire, ils ne sont ni envoyés ni enregistrés. Carte de test : 4242 4242 4242 4242.</p>
-      <button type="submit" disabled={encours} className="btn-primaire w-full text-base">{encours ? 'Vérification du paiement…' : `Payer ${fcfa(acompte)} par carte (simulation)`}</button>
+      <div className="barre-achat !mt-0"><button type="submit" disabled={encours} className="btn-primaire w-full text-base">{encours ? 'Vérification du paiement…' : `Payer ${fcfa(acompte)} par carte (simulation)`}</button></div>
     </form>
   )
 }
@@ -571,23 +599,23 @@ function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, chang
     ? ['Ouvrez l’application Wave sur votre téléphone.', `Une demande de ${fcfa(acompte)} de « Jeemko Lab » vous attend.`, 'Validez avec votre code secret Wave.']
     : ['Composez #144# ou ouvrez l’application Orange Money.', `Choisissez « Paiement marchand » puis confirmez ${fcfa(acompte)}.`, 'Validez avec votre code secret Orange Money.']
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="carte overflow-hidden">
-        <div className="flex items-center gap-3 px-5 py-4 text-white" style={{ background: couleur }}>
+        <div className="flex items-center gap-3 px-4 py-3 text-white" style={{ background: couleur }}>
           <LogoPaiement id={mode} taille="h-12 w-12" />
           <div><p className="text-xs font-bold uppercase tracking-wider opacity-90">En attente · {MOYENS[mode].nom}</p><p className="font-titre text-xl font-extrabold">{carte ? 'Paiement sécurisé par carte' : 'Validez sur votre téléphone'}</p></div>
         </div>
         <div className="grid gap-5 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
           <ol className="space-y-3">{etapes.map((t, i) => (<li key={t} className="flex gap-3 text-[15px]"><span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-citron text-sm font-extrabold">{i + 1}</span><span>{t}</span></li>))}</ol>
-          <div className="mx-auto grid h-36 w-36 place-items-center rounded-3xl border-2 border-dashed p-3 text-center" style={{ borderColor: couleur }}>
+          <div className="mx-auto hidden h-36 w-44 sm:grid place-items-center rounded-3xl border-2 border-dashed p-3 text-center" style={{ borderColor: couleur }}>
             <div><p className="text-xs font-semibold text-gris">Montant</p><p className="font-titre text-2xl font-extrabold">{fcfa(acompte)}</p><p className="mt-1 text-xs text-gris">{carte ? '3-D Secure' : `+221 ${tel || '•• ••• •• ••'}`}</p></div>
           </div>
         </div>
         <p className="flex items-center gap-2 border-t border-pierre px-5 py-3 text-sm text-gris"><span className="h-2.5 w-2.5 animate-pulse rounded-full" style={{ background: couleur }} aria-hidden="true" /> Demande envoyée. Elle reste valable 10 minutes.</p>
       </div>
-      <p className="rounded-xl border border-pierre bg-white/60 p-3 text-xs text-gris"><b className="uppercase tracking-wider">Simulation</b> · Prototype : aucun paiement réel, aucun service Wave, Orange Money ou bancaire connecté, aucune donnée de carte demandée.</p>
-      <button type="button" onClick={confirmer} disabled={encours} className="btn-primaire w-full text-base">{encours ? 'Vérification du paiement…' : carte ? 'Simuler la validation 3-D Secure' : 'J’ai validé le paiement'}</button>
       <button type="button" onClick={changer} disabled={encours} className="btn-contour w-full">Changer de moyen de paiement</button>
+      <p className="rounded-xl border border-pierre bg-white/60 p-3 text-xs text-gris"><b className="uppercase tracking-wider">Simulation</b> · Prototype : aucun paiement réel, aucun service Wave, Orange Money ou bancaire connecté, aucune donnée de carte demandée.</p>
+      <div className="barre-achat !mt-0"><button type="button" onClick={confirmer} disabled={encours} className="btn-primaire w-full text-base">{encours ? 'Vérification du paiement…' : carte ? 'Simuler la validation 3-D Secure' : 'J’ai validé le paiement'}</button></div>
     </div>
   )
 }
@@ -599,7 +627,7 @@ export function Confirmation() {
   const retrait = estRetrait(c)
   return (
     <Conteneur className="max-w-xl py-10 text-center">
-      <div className="text-left"><TimelineCommande etape={4} /></div>
+      <div className="text-left"><TimelineCommande etape={3} /></div>
       <span className="coche-pop mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
       <h1 className="mt-5 text-4xl font-extrabold">Commande reçue !</h1>
       <p className="mt-2 text-lg text-gris">Acompte de {fcfa(c.acompte)} reçu par {c.paiement}. Nous lançons la fabrication.</p>

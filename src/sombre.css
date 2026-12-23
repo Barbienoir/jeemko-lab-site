@@ -38,3 +38,5 @@ html.sombre .btn-retirer:hover, html.sombre .pas-retirer:hover { background-colo
 html.sombre .pas-retirer { color: #F2867E; }
 html.sombre .inclus { background-color: rgba(31,122,77,.25); color: #7FD3A6; }
 html.sombre .cadre-entier { background-color: #142030; }
+html.sombre .border-\[\#E1E7ED\] { border-color: #243246; }
+html.sombre .barre-achat { background-color: #0B121B; }

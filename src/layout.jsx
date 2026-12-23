@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './store.jsx'
-import { Icone, lienWhatsApp, Conteneur } from './ui.jsx'
+import { Icone, IconeWhatsApp, lienWhatsApp, Conteneur } from './ui.jsx'
 import { TELEPHONE, EMAIL } from './data.js'
 import { ClocheClient } from './notifications.jsx'
 import { themeInitial, langueInitiale, changerTheme, changerLangue } from './preferences.js'
@@ -120,24 +120,53 @@ export function BarreOnglets() {
   )
 }
 
-export function PiedDePage() {
+/* Page d'achat en cours (panier rempli ou commande) : pied de page et bulle WhatsApp s'effacent, seule l'étape compte */
+export const achatEnCours = ({ route, panier }) => route.page === 'commande' || (route.page === 'panier' && panier.length > 0)
+
+function ColonnePied({ titre, liens }) {
   return (
-    <footer className="nuit mt-12 pb-24 text-creme md:mt-16 lg:pb-0">
-      <Conteneur className="grid gap-8 py-10 sm:grid-cols-3">
-        <div>
-          <img src="logo-dark.svg" alt="Jeemko Lab, fabriquer autrement" className="h-12 w-auto" />
-          <p className="mt-3 text-sm text-[#C3CEDA]">Objets personnalisés imprimés en 3D à Dakar.</p>
+    <div>
+      <h2 className="mb-2 font-sans text-[13px] font-extrabold uppercase tracking-wider text-ambre">{titre}</h2>
+      <ul className="text-[15px]">{liens.map(([t, h]) => <li key={t}><a className="flex min-h-[40px] items-center hover:text-ambre" href={h}>{t}</a></li>)}</ul>
+    </div>
+  )
+}
+
+export function PiedDePage() {
+  const { utilisateur, route, panier } = useApp()
+  if (achatEnCours({ route, panier })) return null
+  const finBlanche = ['accueil', 'realisations'].includes(route.page) // ces pages finissent par la section des avis
+  return (
+    <footer className={`nuit rounded-t-3xl pb-16 text-creme lg:pb-0 ${finBlanche ? '' : 'mt-12 md:mt-16'}`}>
+      <Conteneur className="pt-8 lg:pt-12">
+        <div className="lg:flex lg:items-end lg:justify-between lg:gap-8">
+          <div>
+            <img src="logo-dark.svg" alt="Jeemko Lab, fabriquer autrement" className="h-14 w-auto" />
+            <p className="mt-3 text-[15px] text-[#C3CEDA]">Vos idées prennent forme en 3D. Fabriqué à Dakar.</p>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 rounded-2xl bg-white/[.07] p-2 sm:p-3 lg:mt-0 lg:gap-x-6">
+            <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="btn !min-h-[44px] whitespace-nowrap bg-[#25D366] !gap-1.5 !px-2 text-xs text-[#0E1621] hover:bg-[#4be083] sm:!px-3.5 sm:text-sm"><IconeWhatsApp taille={17} /> Discuter sur WhatsApp</a>
+            <a href={lienWhatsApp('Bonjour Jeemko Lab, je souhaite recevoir vos nouveautés.')} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap px-0.5 text-xs font-bold sm:text-sm text-ambre hover:underline">Recevoir les nouveautés <Icone nom="fleche" taille={15} /></a>
+          </div>
         </div>
-        <div>
-          <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Commander</h2>
-          <ul className="space-y-2 text-sm"><li><a className="hover:text-ambre" href="#/">Envie d’un objet ?</a></li><li><a className="hover:text-ambre" href="#/demande">Demande libre ou fichier STL</a></li><li><a className="hover:text-ambre" href="#/pro">Entreprises et écoles</a></li><li><a className="hover:text-ambre" href="#/suivi">Suivre ma commande</a></li><li><a className="hover:text-ambre" href="#/aide">Questions fréquentes</a></li></ul>
-        </div>
-        <div>
-          <h2 className="mb-3 font-sans text-sm font-extrabold uppercase tracking-widest text-ambre">Contact</h2>
-          <ul className="space-y-2 text-sm"><li>Yeumbeul, Dakar</li><li><a className="hover:text-ambre" href={lienWhatsApp()} target="_blank" rel="noreferrer">WhatsApp +221 {TELEPHONE}</a></li><li><a className="break-all hover:text-ambre" href={`mailto:${EMAIL}`}>{EMAIL}</a></li></ul>
+        <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-3 lg:gap-x-8">
+          <ColonnePied titre="Commander" liens={[['Choisir un modèle', '#/univers/tous'], ['Importer un fichier 3D', '#/demande?mode=stl'], ['Créer sur mesure', '#/demande'], ['Entreprises et écoles', '#/pro']]} />
+          <ColonnePied titre="Aide & infos" liens={[['Suivre ma commande', '#/suivi'], ['Mon compte', utilisateur ? '#/profil' : '#/connexion'], ['Questions fréquentes', '#/aide'], ['Nos réalisations', '#/realisations'], ['Contact', '#/contact']]} />
+          <div className="col-span-2 border-t border-white/10 pt-5 lg:col-span-1 lg:border-0 lg:pt-0">
+            <h2 className="mb-2 font-sans text-[13px] font-extrabold uppercase tracking-wider text-ambre">Atelier de Yeumbeul, Dakar</h2>
+            <ul className="text-[15px]">
+              <li><a className="flex min-h-[40px] items-center gap-2.5 hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}><Icone nom="appel" taille={18} className="flex-none text-[#9FAEBD]" />+221 {TELEPHONE}</a></li>
+              <li><a className="flex min-h-[40px] items-center gap-2.5 break-all hover:text-ambre" href={`mailto:${EMAIL}`}><Icone nom="courriel" taille={18} className="flex-none text-[#9FAEBD]" />{EMAIL}</a></li>
+            </ul>
+            <ul className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold" aria-label="Moyens de paiement">
+              {[['Wave', 'paiement/wave.png'], ['Orange Money', 'paiement/orange-money.png'], ['Espèces', null]].map(([t, logo]) => (
+                <li key={t} className="flex min-h-[34px] items-center gap-2 rounded-lg border border-white/15 bg-white/[.06] px-2.5">{logo ? <img src={logo} alt="" className="h-5 w-5 rounded bg-white object-contain" /> : <Icone nom="billet" taille={18} />}{t}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Conteneur>
-      <div className="border-t border-white/10"><Conteneur className="py-4 text-xs text-[#9FAEBD]">© 2026 Jeemko Lab · Fabriquer autrement.</Conteneur></div>
+      <div className="mt-6 border-t border-white/10"><Conteneur className="py-4 text-xs text-[#9FAEBD]">© 2026 Jeemko Lab · Fabriquer autrement</Conteneur></div>
     </footer>
   )
 }

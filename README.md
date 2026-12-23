@@ -22,6 +22,12 @@ Chaque envoi sur la branche `main` construit le site et le publie sur GitHub Pag
 - Studio en étapes (couleur, texte, logo ou photo, prix) avec 5 couleurs : `src/studio.jsx`.
 - Plus de menu burger : barre d’onglets en bas sur mobile et tablette. Packs et écran Filaments retirés.
 
+## Achat par étapes (retours du 23-12)
+
+- Panier, livraison, paiement : une étape par écran (`PageAchat` dans `src/pages2.jsx`), bouton toujours visible sur mobile.
+  L'étape est dans l'adresse (`#/commande?etape=2`), le bouton retour du téléphone recule d'une étape.
+- Accueil : bloc atelier et encart équipes dans `src/accueil.jsx`, avis clients dans `src/avis.jsx`.
+
 ## Packs, créations et serveur
 
 - Packs personnalisables et collection Noël (visible du 1er au 31 décembre, réglable
