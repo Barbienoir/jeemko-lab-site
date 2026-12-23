@@ -34,6 +34,7 @@ const P = {
   billet: 'M2.5 6.5h19v11h-19zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6 12h.01M18 12h.01',
   couches: 'M12 3 3 7.5l9 4.5 9-4.5L12 3ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5',
   equipe: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6.5 9a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.5a6.5 6.5 0 0 1 3 5.5',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.2 0 1.9-.9 1.9-1.9 0-1.3-1-1.6-1-2.7 0-.9.8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3ZM7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01',
   menu: 'M4 7h16M4 12h16M4 17h16',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z',
   copie: 'M8 8h11v13H8zM5 16V3h11',
@@ -109,13 +110,15 @@ export function Pastille({ children, ton = 'clair' }) {
 }
 
 /* Étiquette ambre pâle placée sous la photo des cartes */
-export const Etiquette = ({ children }) => <span className="inline-flex max-w-full items-center truncate rounded-full bg-citron px-2.5 py-1 text-[11px] font-bold leading-none text-olive sm:text-xs sm:leading-none">{children}</span>
+export const Etiquette = ({ children }) => <span className="inline-flex max-w-full items-center rounded-full bg-citron px-2 py-1 text-[11px] font-bold leading-none text-olive sm:px-2.5 sm:text-xs sm:leading-none"><span className="truncate leading-tight">{children}</span></span>
 
-// Micro-animation partagée : fondu d'une photo chargée
+// Micro-animations partagées : fondu d'une photo chargée, rebond d'un bouton
 export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.currentTarget.parentElement?.classList.add('fini') }
 /* Le fond flouté passe par une variable CSS lue dans la feuille de style : une URL relative y serait
    résolue depuis /assets/ une fois le site compilé (404). On la rend absolue par rapport à la page. */
 export const fondCss = (src) => ({ '--fond': `url("${new URL(src, document.baseURI).href}")` })
+
+const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
 
 /* Image de carte : même cadre pour toutes les cartes, photo jamais rognée (object-contain)
    avec un fond flouté de la même photo. Les enfants (badges) se placent par-dessus. */
@@ -132,19 +135,30 @@ export function ImageCarte({ src, alt = '', ratio = 'aspect-[4/3]', className = 
 const FAMILLES = { accessoires: 'Accessoire', supports: 'Support', deco: 'Déco', bureau: 'Bureau', evenements: 'Fête', education: 'Éducation' }
 const familleDe = (p) => p.badge || (/^porte-cl/i.test(p.nom) ? 'Porte-clés' : FAMILLES[p.cat]) || 'Objet 3D'
 
-/* Carte produit : photo bord à bord, étiquette, nom, prix, délai, puis un seul bouton pleine largeur */
+/* Carte produit : photo bord à bord, étiquette, nom, prix, délai, bouton pleine largeur.
+   Favori en haut de la photo ; panier à cheval sur le bas de la photo (ajout direct du modèle standard). */
 export function CarteProduit({ p }) {
-  const { favoris, basculerFavori } = useApp()
+  const { favoris, basculerFavori, ajouterAuPanier, panier } = useApp()
   const fav = favoris.includes(p.id)
   const photo = p.images?.[0] || p.photo
+  const qte = panier.filter((l) => l.id === p.id).reduce((n, l) => n + (l.qte || 1), 0)
+  const ajouter = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
   return (
     <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-[#C3CFDA]">
+      <div className="relative">
+        <a href={`#/produit/${p.id}`} tabIndex={-1} aria-hidden="true" className="block">
+          <ImageCarte src={photo} fondu={!!photo}>
+            {!photo && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
+          </ImageCarte>
+        </a>
+        <button type="button" onClick={(e) => { rebond(e.currentTarget); ajouter() }} aria-label={qte ? `${p.nom} est dans le panier (${qte}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={qte ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`absolute -bottom-5 right-2 z-10 grid h-11 w-11 place-items-center rounded-full border-2 border-white shadow-sm transition dark:border-[#152030] ${qte ? 'bg-encre text-creme' : 'bg-ambre text-[#0E1621] hover:bg-[#f0ae1f]'}`}>
+          <Icone nom="panier" taille={20} />
+          {qte > 0 && <span key={qte} className="badge-saut absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ambre px-1 text-[11px] font-extrabold text-[#0E1621]">{qte}</span>}
+        </button>
+      </div>
       <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col">
-        <ImageCarte src={photo} alt={p.nom} fondu={!!photo}>
-          {!photo && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
-        </ImageCarte>
         <div className="flex flex-1 flex-col items-start gap-1 px-3 pt-3 sm:px-4">
-          <Etiquette>{familleDe(p)}</Etiquette>
+          <span className="flex max-w-[calc(100%-2.6rem)]"><Etiquette>{familleDe(p)}</Etiquette></span>
           <h3 className="mt-1 line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
           <p className="text-[15px] font-semibold text-gris">{p.prixFixe || p.tailles === false ? '' : 'Dès '}{fcfa(prixDepart(p))}</p>
           <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} className="flex-none" /> <span>{`Fabrication : ${p.delai}`}</span></p>
@@ -154,7 +168,7 @@ export function CarteProduit({ p }) {
         <Icone nom="coeur" taille={20} plein={fav} />
       </button>
       <div className="p-3 sm:px-4 sm:pb-4">
-        <a href={p.forme ? `#/studio/${p.id}` : `#/produit/${p.id}`} aria-label={`${p.forme ? 'Personnaliser' : 'Commander'} : ${p.nom}`} className="btn-noir w-full !px-2 text-sm">{p.forme ? 'Personnaliser' : 'Commander'}</a>
+        <a href={p.forme ? `#/studio/${p.id}` : `#/produit/${p.id}`} aria-label={`${p.forme ? 'Personnaliser' : 'Commander'} : ${p.nom}`} className="btn-noir w-full !gap-1.5 !px-2 text-sm">{p.forme && <Icone nom="palette" taille={18} className="flex-none" />}<span>{p.forme ? 'Personnaliser' : 'Commander'}</span></a>
       </div>
     </article>
   )

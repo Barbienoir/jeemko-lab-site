@@ -22,6 +22,7 @@ const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 // Modèles : [expression, fonction(correspondance, traduire)]
 const MODELES = [
   ...MODELES_EN9,
+  [/^(.+) est dans le panier \((\d+)\)\. Ajouter un exemplaire$/, (m, t) => `${t(m[1])} is in the cart (${m[2]}). Add one more`],
   [/^Fabrication : (.+)$/, (m) => `Production: ${m[1]}`],
   [/^(\d+) modèles?$/, (m) => `${m[1]} model${m[1] > 1 ? 's' : ''}`],
   [/^(Personnaliser|Commander) : (.+)$/, (m, t) => `${t(m[1])}: ${t(m[2])}`],

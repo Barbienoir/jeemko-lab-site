@@ -12,16 +12,9 @@ export function Imprimante() {
   return ok ? <Imprimante3D /> : <ImprimanteSvg />
 }
 
-/* Bloc « En direct de l'atelier » : fond nuit, trois garanties, l'imprimante 3D en train de fabriquer un vase,
-   puis trois chiffres. La scène 3D n'est chargée qu'à l'approche du bloc. */
+/* Bloc « En direct de l'atelier » : fond nuit, trois garanties, la photo de l'imprimante
+   avec son vase, puis trois chiffres. */
 export function Atelier() {
-  const cadre = useRef(null)
-  const [proche, setProche] = useState(false)
-  useEffect(() => {
-    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setProche(true); o.disconnect() } }, { rootMargin: '300px' })
-    o.observe(cadre.current)
-    return () => o.disconnect()
-  }, [])
   return (
     <section aria-labelledby="titre-atelier" className="mx-auto w-full max-w-6xl md:px-8">
       <div className="relative">
@@ -34,8 +27,8 @@ export function Atelier() {
               {['Découpage du modèle en 300 couches', 'Buse chauffée à 210 °C', 'Contrôle de chaque pièce avant livraison'].map((t) => <li key={t} className="flex items-center gap-2.5"><Icone nom="ok" taille={18} className="flex-none text-ambre" /><span>{t}</span></li>)}
             </ul>
           </div>
-          <div ref={cadre} className="relative aspect-[5/4] overflow-hidden rounded-2xl bg-gradient-to-b from-[#EEF3F7] to-[#C9D5E0] shadow-[0_18px_36px_-18px_rgba(14,22,33,.6)]">
-            {proche && <VueImprimante />}
+          <div className="relative aspect-[5/3] overflow-hidden rounded-2xl bg-pierre shadow-[0_18px_36px_-18px_rgba(14,22,33,.6)]">
+            <img src="photos/atelier-imprimante-vase.jpg" alt="Imprimante 3D de bureau avec un vase couleur terre cuite sur le plateau" loading="lazy" className="h-full w-full object-cover" />
             <span className="absolute left-3 top-3 rounded-full bg-[#0E1621]/85 px-3 py-1 text-xs font-bold text-white">PLA+ · 0,2 mm</span>
           </div>
         </div>
@@ -52,19 +45,6 @@ export function Atelier() {
     </section>
   )
 }
-function VueImprimante() {
-  const hote = useRef(null)
-  const [ok] = useState(() => !reduit() && webgl())
-  useEffect(() => {
-    if (!ok) return
-    let sc
-    try { sc = new ScenePrinter(hote.current, { surEtat: () => {} }) } catch { /* le cadre garde son fond */ }
-    return () => sc?.detruire()
-  }, [ok])
-  if (!ok) return <div className="absolute inset-0 grid place-items-center [&_figcaption]:hidden [&_figure]:max-w-[300px]"><ImprimanteSvg /></div>
-  return <div ref={hote} role="img" aria-label="Imprimante 3D en train de fabriquer un vase" className="absolute inset-0" />
-}
-
 /* Entreprises, écoles, événements : demande de devis ou idée libre */
 export function EncartEquipes() {
   return (

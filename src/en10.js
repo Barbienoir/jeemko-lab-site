@@ -5,7 +5,7 @@ export default {
   'Atelier de Yeumbeul, Dakar': 'Yeumbeul workshop, Dakar', 'Espèces': 'Cash', 'Moyens de paiement': 'Payment methods', '© 2026 Jeemko Lab · Fabriquer autrement': '© 2026 Jeemko Lab · Making things differently',
   'En direct de l’atelier · Dakar': 'Live from the workshop · Dakar', 'Un atelier local, des objets qui vous ressemblent.': 'A local workshop, objects that feel like you.',
   'Découpage du modèle en 300 couches': 'Model sliced into 300 layers', 'Buse chauffée à 210 °C': 'Nozzle heated to 210 °C', 'Contrôle de chaque pièce avant livraison': 'Every piece checked before delivery',
-  'Précision': 'Precision', 'Délai moyen': 'Average lead time', 'Régions desservies': 'Regions served', 'Imprimante 3D en train de fabriquer un vase': '3D printer making a vase',
+  'Précision': 'Precision', 'Délai moyen': 'Average lead time', 'Régions desservies': 'Regions served', 'Imprimante 3D de bureau avec un vase couleur terre cuite sur le plateau': 'Desktop 3D printer with a terracotta-colored vase on the bed',
   'Des objets à votre image': 'Objects in your image', 'Créations personnalisées pour vos équipes, événements et projets pédagogiques.': 'Custom creations for your teams, events and educational projects.',
   'Demander un devis': 'Request a quote', 'Parler de mon idée': 'Discuss my idea', 'Ils ont commandé chez Jeemko Lab': 'They ordered from Jeemko Lab',
   'Objet': 'Item', 'Accessoire': 'Accessory', 'Support': 'Stand', 'Fête': 'Party', 'Éducation': 'Education', 'Porte-clés': 'Keyring', 'Objet 3D': '3D object', 'Dès': 'From',
