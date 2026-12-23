@@ -22,6 +22,12 @@ const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 // Modèles : [expression, fonction(correspondance, traduire)]
 const MODELES = [
   ...MODELES_EN9,
+  [/^Fabrication : (.+)$/, (m) => `Production: ${m[1]}`],
+  [/^(\d+) modèles?$/, (m) => `${m[1]} model${m[1] > 1 ? 's' : ''}`],
+  [/^(Personnaliser|Commander) : (.+)$/, (m, t) => `${t(m[1])}: ${t(m[2])}`],
+  [/^Sous-total \((\d+) articles?\)$/, (m) => `Subtotal (${m[1]} item${m[1] > 1 ? 's' : ''})`],
+  [/^Articles \((\d+)\)$/, (m) => `Items (${m[1]})`],
+  [/^Payer l’acompte \((.+)\)$/, (m) => `Pay the deposit (${m[1]})`],
   [/^Témoignage (\d+) : (.+)$/, (m) => `Testimonial ${m[1]}: ${m[2]}`],
   [/^(\d+) sur (\d+)$/, (m) => `${m[1]} of ${m[2]}`],
   [/^Note : ([\d,]+) sur 5$/, (m) => `Rating: ${m[1].replace(',', '.')} out of 5`],

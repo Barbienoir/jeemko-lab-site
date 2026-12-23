@@ -20,7 +20,9 @@
   .btn-contour { @apply btn border border-[#C3CFDA] bg-white text-encre hover:border-encre active:translate-y-0; }
   .puce { @apply inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-[#CBD6E0] bg-white text-sm font-semibold text-encre hover:border-encre active:scale-[.97] active:duration-100;}
   .puce-on { @apply border-encre bg-encre text-creme; }
-  .carte { @apply rounded-3xl border border-[#E1E7ED] bg-white shadow-[0_1px_2px_rgba(14,22,33,.05)]; }
+  .carte { @apply rounded-2xl border border-[#E1E7ED] bg-white shadow-[0_1px_2px_rgba(14,22,33,.05)]; }
+  /* Achat par étapes : le bouton d'action reste visible au-dessus de la barre d'onglets */
+  .barre-achat { @apply sticky z-30 -mx-4 mt-auto bg-creme px-4 pb-3 pt-3 md:mx-0 md:px-0 lg:static lg:pb-0; bottom: calc(4rem + env(safe-area-inset-bottom)); }
   /* États des boutons : un bouton désactivé se lit comme tel (gris plein, sans ombre ni survol) */
   .btn:disabled, .btn[aria-disabled='true'] { background: rgb(var(--pierre)); background-image: none; color: rgb(var(--gris)); border-color: transparent; box-shadow: none; transform: none; opacity: 1; }
   /* Pas de quantité (− / +) : actif = contour encre et survol ambre ; désactivé = grisé, barré au curseur */
