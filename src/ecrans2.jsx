@@ -1,7 +1,7 @@
 import { packsVisibles } from './packs.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { Icone, Conteneur, TitrePage, Pastille, CarteProduit, ImageCarte, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
+import { AccesAtelier, Icone, Conteneur, TitrePage, Pastille, CarteProduit, ImageCarte, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
 import { PRODUITS, CATEGORIES, STATUTS, STATUTS_DETAIL, fcfa, prixDepart, cheminSuivi } from './data.js'
 import { FormCompte, FormConnexion } from './compte.jsx'
 import { BoutonRecu } from './suivi.jsx'
@@ -170,6 +170,7 @@ export function Connexion() {
             <p className="font-bold">Le compte est facultatif et ne bloque jamais une commande.</p>
             <a href="#/catalogue" className="btn-contour reste-clair mt-3 w-full !bg-white">Continuer sans compte</a>
           </div>
+          <AccesAtelier className="mt-4" />
         </section>
       </div>
     </Conteneur>
