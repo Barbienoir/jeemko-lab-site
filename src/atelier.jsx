@@ -1,16 +1,14 @@
 /* ======================================================================
    Espace atelier · V1 améliorée
    43 · Packs et collections (prix calculé, remise, période saisonnière, objets du pack)
-   42 · Fichiers STL (analyse, validation, réparation, refus motivé)
         Créations sauvegardées des clients (codes JMK)
    Sans serveur : données de l'appareil. Avec VITE_API_URL : données du serveur Jeemko.
    ====================================================================== */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from './store.jsx'
 import { Icone } from './ui.jsx'
 import { TOUS_PRODUITS, fcfa, SAISONS, saisonActive } from './data.js'
 import { COLLECTIONS, PACKS_ORIGINE, tousLesPacks, prixPack, nomObjet, prixObjet, produitDe } from './packs.js'
-import { analyserStl } from './lib/stl.js'
 import { API, toutesLesCreations } from './creations.js'
 
 const jeton = () => { try { return localStorage.getItem('jeemko.jeton') || '' } catch { return '' } }
@@ -22,14 +20,6 @@ async function appelAtelier(chemin, options = {}) {
 // Les réglages de l'atelier sont aussi envoyés au serveur : le prix d'un pack y fait foi à la commande
 export const synchroServeur = (config) => (API ? appelAtelier('/api/config', { method: 'PUT', body: JSON.stringify(config) }) : Promise.resolve())
 
-function EnTete({ surtitre, titre, texte, children }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0"><p className="surtitre">{surtitre}</p><h1 className="mt-1 text-3xl font-extrabold leading-tight md:text-4xl">{titre}</h1>{texte && <p className="mt-1.5 max-w-2xl text-gris">{texte}</p>}</div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
-    </div>
-  )
-}
 function JetonServeur() {
   const [v, setV] = useState(jeton)
   if (!API) return null
@@ -75,9 +65,9 @@ export function AtelierPacks() {
   const mode = config.saisons?.noel || 'auto'
   return (
     <>
-      <EnTete surtitre="Catalogue" titre="Packs et collections" texte="Composez les packs, fixez les prix et la remise, activez les collections saisonnières. Le prix du pack est calculé, jamais saisi à la main.">
-        <button type="button" onClick={nouveau} className="btn-primaire !min-h-[42px] text-sm"><Icone nom="plus" taille={18} /> Nouveau pack</button>
-      </EnTete>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="max-w-2xl text-sm text-gris">Le prix du pack est calculé depuis ses objets et la remise, jamais saisi à la main.</p>
+        <button type="button" onClick={nouveau} className="btn-primaire"><Icone nom="plus" taille={18} /> Nouveau pack</button>
+      </div>
       <section className="carte mb-5 flex flex-wrap items-center gap-3 p-4 text-sm">
         <span className="font-bold">Collection Noël (saisonnière)</span>
         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${saisonActive('noel', config) ? 'bg-[#E3F5EA] text-valide' : 'bg-pierre text-gris'}`}>{saisonActive('noel', config) ? 'Visible sur le site' : 'Masquée'}</span>
@@ -97,7 +87,7 @@ export function AtelierPacks() {
               {visibles.map((p) => {
                 const x = prixPack(p, { options: [] })
                 return (
-                  <tr key={p.id} onClick={() => setSelId(p.id)} className={`cursor-pointer ${selId === p.id ? 'bg-citron/80' : 'hover:bg-white/70'}`}>
+                  <tr key={p.id} onClick={() => setSelId(p.id)} className={`cursor-pointer ${selId === p.id ? 'bg-citron/80' : 'hover:bg-citron/50'}`}>
                     <td className="rounded-l-xl p-2.5"><span className="flex items-center gap-2.5"><img src={p.images?.[0]} alt="" className="h-8 w-8 rounded-lg object-cover" /><button type="button" className="text-left font-bold">{p.nom}</button></span></td>
                     <td className="p-2.5"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TON_COLL[p.collection] || 'bg-pierre'}`}>{nomColl(p.collection)}</span></td>
                     <td className="p-2.5">{x.nbObjets}</td>
@@ -152,91 +142,13 @@ export function AtelierPacks() {
   )
 }
 
-/* ====================== 42 · Fichiers STL ====================== */
-const STATUTS_STL = { 'a-verifier': ['À vérifier', 'bg-citron text-olive'], ok: ['À vérifier', 'bg-citron text-olive'], valide: ['Validé', 'bg-[#E3F5EA] text-valide'], 'a-reparer': ['À réparer', 'bg-glace text-encre'], refuse: ['Refusé', 'bg-[#FBEBEB] text-alerte'] }
-export function AtelierFichiers() {
-  const { commandes, setCommandes, signaler, notifier } = useApp()
-  const [serveur, setServeur] = useState(null)
-  const [erreur, setErreur] = useState('')
-  const [analyse, setAnalyse] = useState(null)
-  useEffect(() => { if (API) appelAtelier('/api/stl').then(setServeur).catch((e) => setErreur(e.message)) }, [])
-  // Fichiers des commandes (prototype : enregistrés sur l'appareil)
-  const locaux = useMemo(() => commandes.flatMap((c) => c.lignes.map((l, i) => ({ l, i, c })).filter(({ l }) => /\.stl$/i.test(l.fichier || l.nom || ''))).map(({ l, i, c }) => ({ id: `${c.code}-${i}`, code: c.code, client: c.nom, tel: c.tel, nom: l.fichier || l.nom.replace(/^Fichier /, ''), g: l.g, h: l.h, prix: l.prix, statut: l.verif || 'a-verifier', motif: l.motif || '', date: c.date })), [commandes])
-  const fichiers = serveur || locaux
-  const decider = async (f, statut) => {
-    const motif = statut === 'refuse' ? (window.prompt('Motif du refus, envoyé au client :', 'Le modèle dépasse le plateau de l’imprimante.') || '') : statut === 'a-reparer' ? 'Maillage réparé par l’atelier avant impression.' : ''
-    if (serveur) {
-      try { const r = await appelAtelier(`/api/stl/${f.id}`, { method: 'PATCH', body: JSON.stringify({ statut, motif }) }); setServeur((l) => l.map((x) => (x.id === f.id ? { ...x, ...r } : x))) } catch (e) { return notifier(e.message) }
-    } else {
-      setCommandes((l) => l.map((c) => (c.code !== f.code ? c : { ...c, lignes: c.lignes.map((x, i) => (`${c.code}-${i}` === f.id ? { ...x, verif: statut, motif } : x)) })))
-      if (f.tel) signaler({ pour: 'client', tel: f.tel, type: 'commande', titre: statut === 'refuse' ? 'Fichier refusé' : statut === 'valide' ? 'Fichier validé' : 'Fichier en réparation', texte: `${f.code} · ${f.nom}${motif ? ` : ${motif}` : ''}`, lien: 'suivi' })
-    }
-    notifier(statut === 'valide' ? 'Fichier validé' : statut === 'refuse' ? 'Refus envoyé au client' : 'Marqué à réparer')
-  }
-  const examiner = async (fichier) => {
-    if (!fichier) return
-    try { const r = analyserStl(await fichier.arrayBuffer(), { octets: fichier.size }); delete r.pos; setAnalyse({ nom: fichier.name, ...r }) } catch (e) { setAnalyse({ nom: fichier.name, erreur: e.message }) }
-  }
-  const nb = (s) => fichiers.filter((f) => (s === 'a-verifier' ? ['a-verifier', 'ok'].includes(f.statut) : f.statut === s)).length
-  return (
-    <>
-      <EnTete surtitre="Production" titre="Fichiers STL" texte="Fichiers importés par les clients depuis le Studio 3D et les packs. Vérifiez, réparez ou refusez avant impression."><JetonServeur /></EnTete>
-      {erreur && <p role="alert" className="mb-4 rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm">Serveur : {erreur}. Affichage des fichiers de l’appareil.</p>}
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[[fichiers.length, 'fichiers reçus'], [nb('a-verifier'), 'à vérifier'], [nb('a-reparer'), 'à réparer'], [nb('refuse'), 'refusés (motif envoyé)']].map(([n, t]) => <div key={t} className="carte p-4"><b className="text-3xl">{n}</b><p className="text-sm text-gris">{t}</p></div>)}
-      </div>
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-        <ul className="space-y-3">
-          {fichiers.length === 0 && <li className="rounded-2xl border border-dashed border-pierre p-6 text-center text-gris">Aucun fichier STL reçu.</li>}
-          {fichiers.map((f) => {
-            const [t, ton] = STATUTS_STL[f.statut] || STATUTS_STL['a-verifier']
-            const a = f.analyse
-            return (
-              <li key={f.id} className="carte p-4">
-                <div className="flex flex-wrap items-start gap-3">
-                  <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-glace"><Icone nom="fichier" /></span>
-                  <div className="min-w-0 flex-1"><p className="truncate font-bold">{f.nom}</p><p className="text-xs text-gris">{f.code ? `${f.client} · ${f.code}` : 'Studio 3D'} · reçu le {new Date(f.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ton}`}>{t}</span>
-                </div>
-                <p className="mt-2 text-sm text-gris">{a ? `${a.triangles.toLocaleString('fr-FR')} triangles · ${a.dims.map((x) => Math.round(x)).join(' × ')} mm · ${a.volumeCm3.toFixed(1)} cm³ · étanche : ${a.etanche} · ` : ''}{Math.round(f.g || f.estimation?.g || 0)} g · {(f.h || f.estimation?.h || 0).toFixed(1)} h{f.prix || f.estimation ? ` · ${fcfa(f.prix || f.estimation.prix.total)}` : ''}</p>
-                {f.validation?.problemes?.map((p) => <p key={p.texte} className="text-sm font-semibold text-olive">{p.texte}</p>)}
-                {f.motif && <p className="text-sm">Motif : {f.motif}</p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => decider(f, 'valide')} className="btn-primaire !min-h-[36px] text-sm">Valider</button>
-                  <button type="button" onClick={() => decider(f, 'a-reparer')} className="btn-contour !min-h-[36px] text-sm">À réparer</button>
-                  <button type="button" onClick={() => decider(f, 'refuse')} className="btn !min-h-[36px] rounded-xl text-sm text-alerte hover:bg-[#FBEBEB]">Refuser</button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-        <aside className="carte h-fit space-y-3 p-5">
-          <h2 className="font-sans text-lg font-bold">Analyser un fichier reçu</h2>
-          <p className="text-sm text-gris">Fichier reçu par WhatsApp ou par e-mail : déposez-le ici pour vérifier dimensions, volume, étanchéité et prix.</p>
-          <label className="btn-contour w-full cursor-pointer text-sm"><Icone nom="fichier" taille={18} /> Choisir un fichier .STL<input type="file" accept=".stl" className="sr-only" onChange={(e) => { examiner(e.target.files[0]); e.target.value = '' }} /></label>
-          {analyse && (analyse.erreur ? <p className="text-sm font-semibold text-alerte">{analyse.nom} : {analyse.erreur}</p> : (
-            <div className="space-y-1.5 rounded-xl bg-white/80 p-3 text-sm">
-              <p className="font-bold">{analyse.nom}</p>
-              <p>{analyse.analyse.triangles.toLocaleString('fr-FR')} triangles · {analyse.analyse.dims.map((x) => Math.round(x)).join(' × ')} mm</p>
-              <p>{analyse.analyse.volumeCm3.toFixed(1)} cm³ · surface {analyse.analyse.surfaceCm2.toFixed(0)} cm² · étanche : {analyse.analyse.etanche}</p>
-              <p>Estimation : {Math.round(analyse.estimation.g)} g · {analyse.estimation.h.toFixed(1)} h · <b>{fcfa(analyse.estimation.prix.total)}</b></p>
-              <p className={`font-bold ${analyse.validation.statut === 'ok' ? 'text-valide' : analyse.validation.statut === 'refuse' ? 'text-alerte' : 'text-olive'}`}>{analyse.validation.statut === 'ok' ? 'Imprimable tel quel' : analyse.validation.statut === 'refuse' ? 'Non imprimable' : 'Imprimable après réparation'}</p>
-              {analyse.validation.problemes.map((p) => <p key={p.texte} className="text-xs">{p.texte}</p>)}
-            </div>
-          ))}
-        </aside>
-      </div>
-    </>
-  )
-}
-
 /* ====================== Créations sauvegardées ====================== */
 export function AtelierCreations() {
   const [liste, setListe] = useState(null)
   useEffect(() => { toutesLesCreations(jeton()).then(setListe) }, [])
   return (
     <>
-      <EnTete surtitre="Clients" titre="Créations sauvegardées" texte={`Packs et objets personnalisés gardés par les clients (code JMK, 90 jours). ${API ? 'Source : serveur.' : 'Source : cet appareil (sans serveur, chaque client garde ses créations sur son téléphone).'}`}><JetonServeur /></EnTete>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="max-w-2xl text-sm text-gris"><span>Packs et objets personnalisés gardés par les clients pendant 90 jours.</span> <span>{API ? 'Source : serveur.' : 'Chaque client garde ses créations sur son téléphone : seules celles de cet appareil s’affichent.'}</span></p><JetonServeur /></div>
       {liste === null ? <p className="text-gris">Chargement…</p> : liste.length === 0 ? <p className="rounded-2xl border border-dashed border-pierre p-6 text-center text-gris">Aucune création sauvegardée.</p> : (
         <div className="carte overflow-x-auto p-2">
           <table className="w-full min-w-[640px] text-sm">

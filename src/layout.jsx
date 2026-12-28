@@ -172,14 +172,15 @@ export function PiedDePage() {
 }
 
 export function Toast() {
-  const { toast, setToast } = useApp()
+  const { toast, setToast, route } = useApp()
+  const enHaut = route.page === 'admin' && !!toast // atelier : le message descend du haut de l'écran
   if (!toast) return null
   const { texte, action } = typeof toast === 'string' ? { texte: toast } : toast
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 lg:bottom-8">
-      <div className="apparait-doux pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl bg-encre py-2.5 pl-4 pr-2.5 text-sm font-bold text-creme shadow-lg">
+    <div role="status" className={`pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4 ${enHaut ? 'top-20 lg:top-6' : 'bottom-20 lg:bottom-8'}`}>
+      <div className={`${enHaut ? 'toast-descend' : 'apparait-doux'} pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl bg-encre py-2.5 pl-4 pr-2.5 text-sm font-bold text-creme shadow-lg`}>
         <Icone nom="ok" taille={18} className="flex-none text-ambre" /><span className="min-w-0">{texte}</span>
-        {action && <button type="button" onClick={() => { action.fn(); setToast(null) }} className="min-h-[36px] flex-none rounded-xl bg-ambre px-3 text-encre hover:brightness-95">{action.libelle}</button>}
+        {action && <button type="button" onClick={() => { action.fn(); setToast(null) }} className="min-h-[36px] flex-none rounded-xl bg-ambre px-3 text-[#0E1621] hover:brightness-95">{action.libelle}</button>}
       </div>
     </div>
   )

@@ -2,7 +2,7 @@ import { packsVisibles } from './packs.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { AccesAtelier, Icone, Conteneur, TitrePage, Pastille, CarteProduit, ImageCarte, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
-import { PRODUITS, CATEGORIES, STATUTS, STATUTS_DETAIL, fcfa, prixDepart, cheminSuivi } from './data.js'
+import { PRODUITS, CATEGORIES, STATUTS, STATUTS_DETAIL, PRETE, dejaRecu, resteAPayer, fcfa, prixDepart, cheminSuivi } from './data.js'
 import { FormCompte, FormConnexion } from './compte.jsx'
 import { BoutonRecu } from './suivi.jsx'
 
@@ -195,7 +195,7 @@ export function DetailCommande() {
       <a href="#/profil?onglet=commandes" className="btn-primaire mt-6">Mes commandes</a>
     </Conteneur>
   )
-  const reste = c.total - c.acompte
+  const recu = dejaRecu(c), reste = resteAPayer(c)
   const date = new Date(c.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   const recommander = () => {
     c.lignes.forEach((l) => { const p = PRODUITS.find((x) => l.nom.startsWith(x.nom)); if (p) ajouterAuPanier({ id: p.id, couleur: 'ambre', qte: l.qte, taille: 'M', texte: '', prix: l.prix }) })
@@ -205,8 +205,8 @@ export function DetailCommande() {
     <Conteneur className="py-8">
       <nav aria-label="Fil d’Ariane" className="mb-4 text-xs font-bold uppercase tracking-wider text-gris"><a href="#/" className="hover:underline">Accueil</a> / <a href="#/profil?onglet=commandes" className="hover:underline">Mon compte</a> / Commande {c.code}</nav>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-4xl font-extrabold md:text-5xl">Commande {c.code}</h1><p className="mt-1 text-gris">Passée le {date} · payée par {c.paiement || 'Wave'}</p></div>
-        <Pastille ton={c.statut === 4 ? 'vert' : 'ambre'}>{STATUTS[c.statut]}</Pastille>
+        <div><h1 className="text-4xl font-extrabold md:text-5xl">Commande {c.code}</h1><p className="mt-1 text-gris">Passée le {date} · paiement : {c.paiement || 'Wave'}</p></div>
+        <Pastille ton={c.statut >= PRETE ? 'vert' : 'ambre'}>{STATUTS[c.statut]}</Pastille>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
@@ -233,8 +233,8 @@ export function DetailCommande() {
           <section className="carte space-y-2 p-5 text-[15px]">
             <h2 className="mb-2 text-xl font-extrabold">Paiement</h2>
             <div className="flex justify-between"><span>Total</span><b>{fcfa(c.total)}</b></div>
-            <div className="flex justify-between"><span>Acompte payé</span><b className="text-valide">{fcfa(c.acompte)}</b></div>
-            <div className="flex justify-between border-t border-pierre pt-2"><span>{c.statut === 4 ? 'Solde' : 'Reste à la livraison'}</span><b>{c.statut === 4 ? 'Réglé' : fcfa(reste)}</b></div>
+            <div className="flex justify-between"><span>Déjà payé</span><b className="text-valide">{fcfa(recu)}</b></div>
+            <div className="flex justify-between border-t border-pierre pt-2"><span>Reste à payer</span><b>{fcfa(reste)}</b></div>
           </section>
           <section className="carte p-5 text-[15px]">
             <h2 className="mb-2 text-xl font-extrabold">Livraison</h2>

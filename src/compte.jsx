@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from './store.jsx'
 import { AccesAtelier, Icone, Conteneur, TitrePage, Pastille, CarteProduit } from './ui.jsx'
-import { PRODUITS, STATUTS, ZONES, fcfa, zoneValide, cheminSuivi } from './data.js'
+import { PRODUITS, STATUTS, PRETE, resteAPayer, ZONES, fcfa, zoneValide, cheminSuivi } from './data.js'
 
 export const REGIONS = ['Dakar', 'Diourbel', 'Fatick', 'Kaffrine', 'Kaolack', 'Kédougou', 'Kolda', 'Louga', 'Matam', 'Saint-Louis', 'Sédhiou', 'Tambacounda', 'Thiès', 'Ziguinchor']
 const telPropre = (t) => t.replace(/\D/g, '').replace(/^221/, '')
@@ -276,9 +276,9 @@ export function Profil() {
           {mes.length ? mes.map((c) => (
             <article key={c.code} className="carte flex flex-col gap-3 p-4 sm:flex-row sm:items-center md:p-5">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{c.code}</b><Pastille ton={c.statut === 4 ? 'vert' : 'ambre'}>{STATUTS[c.statut]}</Pastille></div>
+                <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{c.code}</b><Pastille ton={c.statut >= PRETE ? 'vert' : 'ambre'}>{STATUTS[c.statut]}</Pastille></div>
                 <p className="mt-1 truncate text-[15px] text-gris">{c.lignes.map((l) => `${l.qte} × ${l.nom}`).join(', ')}</p>
-                <p className="text-sm">Total {fcfa(c.total)} · {c.statut === 4 ? 'payée' : `reste ${fcfa(c.total - c.acompte)} à la livraison`}</p>
+                <p className="text-sm">Total {fcfa(c.total)} · {resteAPayer(c) ? `reste à payer : ${fcfa(resteAPayer(c))}` : 'payée'}</p>
               </div>
               <div className="flex flex-wrap gap-2"><a href={`#/detail/${c.code}`} className="btn-contour flex-1 sm:flex-none">Détail</a><a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire flex-1 sm:flex-none">Suivre</a><a href="#/catalogue" className="btn-contour flex-1 sm:flex-none">Recommander</a></div>
             </article>

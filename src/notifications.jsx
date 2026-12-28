@@ -6,7 +6,7 @@ import { cheminSuivi } from './data.js'
 /* ======================================================================
    Notifications : cloche, compteur et panneau, côté client et côté atelier.
    Les événements sont créés par signaler() (commande, paiement, statut,
-   devis, stock) et synchronisés entre les onglets ouverts.
+   devis) et synchronisés entre les onglets ouverts.
    ====================================================================== */
 
 const CHEMINS = {
@@ -16,7 +16,6 @@ const CHEMINS = {
   statut: 'M5 20h14M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M9 8h6l-1 3h-4L9 8Zm3 3v3',
   livraison: 'M3 6h11v10H3V6Zm11 4h4l3 3v3h-7v-6ZM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
   devis: 'M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4Zm0 0v4h4M9 13h6M9 17h4',
-  stock: 'M12 4 2.5 20h19L12 4Zm0 6v4m0 3h.01',
   info: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z',
   coche: 'M5 12.5l4.5 4.5L19 7.5',
   avis: 'M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.8l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8L12 3.4Z',
@@ -30,7 +29,6 @@ const TONS = {
   statut: 'bg-ambre/25 text-olive',
   livraison: 'bg-valide text-white',
   devis: 'bg-citron text-olive',
-  stock: 'bg-alerte/15 text-alerte',
   info: 'bg-ambre text-[#0E1621]',
   avis: 'bg-ambre/25 text-olive',
 }

@@ -133,3 +133,26 @@ h1, h2, h3 { text-wrap: balance; }
   @keyframes ajoutOk { 0% { transform: scale(1); } 35% { transform: scale(.85); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 }
 html.sombre .cadre-photo::after { background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.08) 50%, transparent 70%); }
+
+/* ---------- Espace atelier (V2) : survols, menus, fenêtres, chargement ---------- */
+.ligne-survol, .carte-survol { transition: background-color .2s ease-out, border-color .2s ease-out; }
+.ligne-survol:hover { background-color: #FFF8E1; border-color: #F4BD3F; }
+.carte-survol:hover { border-color: #F4BD3F; box-shadow: 0 0 0 1px #F4BD3F; }
+html.sombre .ligne-survol:hover { background-color: #1F2D40; border-color: #F4BD3F; }
+html.sombre .carte-survol:hover { border-color: #F4BD3F; }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-fondu { animation: fondu .25s ease-out both; }
+  .kpi-1 { animation: apparaitDoux .3s ease-out both; }
+  .kpi-2 { animation: apparaitDoux .35s ease-out .3s both; }
+  .menu-descend { animation: menuDescend .2s ease-out both; }
+  .toast-descend { animation: toastDescend .3s ease-out both; }
+  .squelette { animation: lueur .7s ease-in-out infinite alternate; }
+  .fenetre-fond { animation: fondu .2s ease-out both; }
+  .fenetre-boite { animation: monteFenetre .3s cubic-bezier(.22,.61,.36,1) both; }
+  .fenetre-sort { opacity: 0; animation: none; transition: opacity .18s ease-in; }
+  @media (min-width: 640px) { .fenetre-boite { animation: fondu .2s ease-out both; } }
+  @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes menuDescend { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes toastDescend { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+  @keyframes monteFenetre { from { transform: translateY(100%); } to { transform: none; } }
+}
