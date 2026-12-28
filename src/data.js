@@ -1,27 +1,28 @@
 // Données du catalogue Jeemko Lab et règles de prix.
 // Prix catalogue : chaque produit a un prix validé (champ prix, taille S ou taille unique).
 // Les tailles M et L suivent le facteur de taille, arrondies au 500 FCFA supérieur.
-// Devis d'un fichier STL client : Prix = Matière + Temps machine + Options + Marge
-//   Matière       = poids estimé du filament (g) × 30 FCFA (30 000 FCFA le kilo)
-//   Temps machine = durée d'impression estimée (h) × 500 FCFA
-//   Options       = texte, prénom ou logo : inclus (0 FCFA)
-//   Marge         = part du prix de vente selon la catégorie (66 % par défaut)
-// Poids et durée sont estimés avec le profil d'impression de la catégorie (remplissage,
-// vitesse), puis confirmés par l'atelier avec le logiciel de tranchage avant l'acompte.
+// Sur mesure et fichier STL client : Prix = (Matière + Temps machine) × coefficient
+//   Matière       = poids estimé (g) × 30 FCFA
+//   Temps machine = durée de fabrication estimée (h) × 500 FCFA
+//   Coefficient   = × 5 jusqu'à 1 h incluse, × 10 au-delà
+// Arrondi au 500 FCFA supérieur. Poids et durée sont estimés avec le profil de la catégorie
+// (remplissage, vitesse), puis confirmés par l'atelier avant l'acompte.
 // Tout est réglable dans l'espace atelier. Remplissage et vitesse : valeurs à confirmer.
 
-const PROFIL_DEFAUT = { marge: 0.66, remplissage: 0.35, gParHeure: 10 }
+const PROFIL_DEFAUT = { remplissage: 0.35, gParHeure: 10 }
 export const TAUX = {
   parGramme: 30,
   parHeure: 500,
-  options: { texte: 0, logo: 0 },
+  coefCourt: 5, // jusqu'à 1 h incluse
+  coefLong: 10, // au-delà de 1 h
+  ajustement: 0, // kits et lots : repris dans chaque devis, modifiable à la main
   categories: {
-    accessoires: { ...PROFIL_DEFAUT, marge: 0.73 },
+    accessoires: { ...PROFIL_DEFAUT },
     supports: { ...PROFIL_DEFAUT },
     deco: { ...PROFIL_DEFAUT },
     bureau: { ...PROFIL_DEFAUT },
     evenements: { ...PROFIL_DEFAUT },
-    education: { ...PROFIL_DEFAUT, marge: 0.79 },
+    education: { ...PROFIL_DEFAUT },
   },
 }
 export const profil = (cat) => ({ ...PROFIL_DEFAUT, ...(TAUX.categories?.[cat] || {}) })
@@ -30,19 +31,25 @@ export const MINIMUM_COMMANDE = 2500 // FCFA, hors livraison
 // Prix ronds : toujours au 500 FCFA supérieur (jamais 950 ni 2 350)
 export const arrondiPrix = (x) => Math.ceil(x / 500) * 500
 
-// Détail du devis d'une pièce : Matière + Temps machine + Options + Marge = total
-export function devis({ g, h, cat, texte = false, logo = false }, taux = TAUX) {
-  const c = { ...PROFIL_DEFAUT, ...(taux.categories?.[cat] || {}) }
+// Détail du devis d'une pièce : (Matière + Temps machine) × coefficient = total
+export function devis({ g, h }, taux = TAUX) {
   const matiere = Math.round(taux.parGramme * g)
   const machine = Math.round(taux.parHeure * h)
-  const options = (texte ? taux.options.texte : 0) + (logo ? taux.options.logo : 0)
-  const cout = matiere + machine + options
-  const total = arrondiPrix(cout / (1 - Math.min(c.marge, 0.95)))
-  return { matiere, machine, options, marge: total - cout, total }
+  const coef = h <= 1 ? taux.coefCourt : taux.coefLong
+  // Math.round avant l'arrondi au 500 FCFA : évite qu'un reste décimal fasse passer au palier suivant
+  return { matiere, machine, coef, total: arrondiPrix(Math.round((matiere + machine) * coef)) }
 }
-export const WHATSAPP = '221762677352' // numéro WhatsApp de l'atelier
-export const TELEPHONE = '76 267 73 52'
-export const EMAIL = 'jeemkolab3d@gmail.com'
+// Coordonnées de l'atelier, modifiables dans Paramètres (appliquerConfig met ces valeurs à jour partout)
+export const ENTREPRISE = { nom: 'Jeemko Lab', presentation: 'Atelier d’impression 3D à Dakar', telephone: '76 267 73 52', email: 'jeemkolab3d@gmail.com', adresse: 'Yeumbeul, Dakar' }
+export let WHATSAPP = '221762677352' // numéro WhatsApp de l'atelier
+export let TELEPHONE = ENTREPRISE.telephone
+export let EMAIL = ENTREPRISE.email
+
+// Paiement : moyens proposés au client et part de l'acompte, réglables dans Paramètres
+export const PAIEMENT = { wave: true, om: true, solde: true, acompte: 50 }
+// Sans solde à la livraison, la commande se paie en une fois
+export const partAcompte = () => (PAIEMENT.solde ? PAIEMENT.acompte : 100)
+export const calculAcompte = (total) => (partAcompte() >= 100 ? total : arrondi((total * partAcompte()) / 100))
 
 export const COULEURS = [
   { id: 'ambre', nom: 'Jaune', hex: '#F4BD3F' },
@@ -83,10 +90,10 @@ export const CATEGORIES = [
 /* Univers de l'accueil : « Envie d'un objet ? » ouvre ces gammes.
    Chaque univers regroupe des catégories et des objets précis ; « mots » sert aux suggestions de la demande libre. */
 export const UNIVERS = [
-  { id: 'bureau', nom: 'Outils de bureau', court: 'Bureau', accroche: 'Supports, organiseurs, pots à crayons', photo: 'photos/organiseur.jpg', cats: ['bureau', 'supports'], ids: ['range-cables'], mots: ['bureau', 'support', 'téléphone', 'telephone', 'ordinateur', 'pc', 'stylo', 'crayon', 'organiseur', 'câble', 'cable', 'horloge', 'travail'] },
-  { id: 'enfant', nom: 'Kits enfants', court: 'Enfants', accroche: 'Jeux, puzzles, chiffres et lettres', photo: 'photos/edu-trieur-formes.jpg', cats: ['education'], ids: ['flexi', 'libellule', 'porte-cles-articule'], mots: ['enfant', 'école', 'ecole', 'jeu', 'jouet', 'puzzle', 'chiffre', 'lettre', 'apprendre', 'dino', 'crèche', 'creche', 'braille'] },
-  { id: 'cadeau', nom: 'Kits cadeaux', court: 'Cadeaux', accroche: 'Porte-clés prénom, boîtes, fêtes', photo: 'photos/pc-prenoms-3d.jpg', cats: ['accessoires', 'evenements'], ids: ['chiffre'], mots: ['cadeau', 'prénom', 'prenom', 'porte-clés', 'porte-cles', 'clé', 'anniversaire', 'mariage', 'baptême', 'fête', 'offrir', 'message', 'coeur', 'cœur'] },
-  { id: 'deco', nom: 'Déco maison', court: 'Déco', accroche: 'Vases, lampes, objets à poser', photo: 'photos/vase-spirale.jpg', cats: ['deco'], ids: [], mots: ['déco', 'deco', 'maison', 'vase', 'lampe', 'plante', 'pot', 'mur', 'salon', 'bougie'] },
+  { id: 'bureau', nom: 'Bureau', court: 'Bureau', accroche: 'Organisez votre espace de travail.', photo: 'photos/organiseur.jpg', cats: ['bureau', 'supports'], ids: ['range-cables'], mots: ['bureau', 'support', 'téléphone', 'telephone', 'ordinateur', 'pc', 'stylo', 'crayon', 'organiseur', 'câble', 'cable', 'horloge', 'travail'] },
+  { id: 'enfant', nom: 'Enfants', court: 'Enfants', accroche: 'Apprenez et jouez autrement.', photo: 'real/chiffres.jpg', cats: ['education'], ids: ['flexi', 'libellule', 'porte-cles-articule'], mots: ['enfant', 'école', 'ecole', 'jeu', 'jouet', 'puzzle', 'chiffre', 'lettre', 'apprendre', 'dino', 'crèche', 'creche', 'braille'] },
+  { id: 'cadeau', nom: 'Cadeaux', court: 'Cadeaux', accroche: 'Offrez un objet qui a du sens.', photo: 'photos/pc-frederic.jpg', cats: ['accessoires', 'evenements'], ids: ['chiffre'], mots: ['cadeau', 'prénom', 'prenom', 'porte-clés', 'porte-cles', 'clé', 'anniversaire', 'mariage', 'baptême', 'fête', 'offrir', 'message', 'coeur', 'cœur'] },
+  { id: 'deco', nom: 'Maison et déco', court: 'Maison et déco', accroche: 'Personnalisez votre intérieur.', photo: 'photos/vase-spirale.jpg', cats: ['deco'], ids: [], mots: ['déco', 'deco', 'maison', 'vase', 'lampe', 'plante', 'pot', 'mur', 'salon', 'bougie'] },
 ]
 export const dansUnivers = (p, u) => !!u && (u.cats.includes(p.cat) || u.ids.includes(p.id))
 export const universDe = (id) => UNIVERS.find((u) => u.id === id)
@@ -114,18 +121,37 @@ export const ZONES = [
 // Zone connue, sinon Dakar (anciennes zones dk2, dk3 ou zone supprimée par l’atelier)
 export const zoneValide = (id) => (ZONES.some((z) => z.id === id) ? id : (ZONES[0] || {}).id)
 
-export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Prête', 'Livrée']
+// Parcours unique d'une commande, le même pour l'atelier et pour le client
+export const STATUTS = ['Reçue', 'Validée', 'En fabrication', 'Contrôle qualité', 'Prête', 'Livrée']
+export const EN_FABRICATION = 2, PRETE = 4, LIVREE = 5
 export const STATUTS_DETAIL = [
-  'Acompte reçu, votre commande est enregistrée.',
+  'Votre commande est enregistrée.',
   "L'atelier a vérifié votre personnalisation ou votre fichier.",
-  'Votre objet est en cours d’impression, couche par couche.',
+  'Votre objet est en cours de fabrication, couche par couche.',
+  'Nous vérifions la solidité, les finitions et la lisibilité du texte.',
   'Contrôlée et emballée : prête à être livrée ou retirée à l’atelier.',
   'Livrée. Merci de votre confiance !',
 ]
 
-// Suivi côté client : 3 étapes simples (l'atelier garde le détail des 5 statuts)
+// Suivi côté client : 3 étapes simples (l'atelier garde le détail des 6 statuts)
 export const ETAPES_CLIENT = ['Reçue', 'En fabrication', 'Prête']
-export const etapeClient = (statut) => (statut <= 1 ? 0 : statut === 2 ? 1 : 2)
+export const etapeClient = (statut) => (statut < EN_FABRICATION ? 0 : statut < PRETE ? 1 : 2)
+
+/* ---------- Paiement d'une commande ----------
+   L'état est tenu par l'atelier et ne dépend pas de la livraison : une commande livrée peut rester à payer. */
+export const ETATS_PAIEMENT = { 'a-verifier': 'À vérifier', acompte: 'Acompte payé', paye: 'Payé', impaye: 'Impayé', rembourse: 'Remboursé' }
+export const etatPaiement = (c) => (ETATS_PAIEMENT[c.etatPaiement] ? c.etatPaiement : 'acompte')
+export const dejaRecu = (c) => ({ acompte: c.acompte, paye: c.total })[etatPaiement(c)] || 0
+export const resteAPayer = (c) => (etatPaiement(c) === 'rembourse' ? 0 : c.total - dejaRecu(c))
+
+/* ---------- Demandes et devis : 6 étapes ----------
+   Les demandes arrivent avec le statut « Reçue » ; les anciens noms restent lisibles. */
+export const ETAPES_DEVIS = ['Demande reçue', 'Demande étudiée', 'Devis préparé', 'Devis envoyé', 'Devis accepté', 'Commande créée']
+const ANCIENS_DEVIS = { Reçue: 0, Acceptée: 5 }
+export const devisRefuse = (d) => d.statut === 'Refusée'
+export const etapeDevis = (d) => (devisRefuse(d) ? d.etapeAvantRefus || 0 : ANCIENS_DEVIS[d.statut] ?? Math.max(0, ETAPES_DEVIS.indexOf(d.statut)))
+export const devisATraiter = (d) => !devisRefuse(d) && etapeDevis(d) < 3
+export const objetDevis = (d) => (d.type === 'lot' ? `${d.quantite} × ${d.objet}` : d.usage || d.objet || 'Demande sur mesure')
 
 // Lien de suivi personnel : un jeton propre à la commande, impossible à deviner à partir du numéro.
 // Prototype : jeton calculé dans le navigateur. En production, jeton aléatoire créé par le serveur.
@@ -256,19 +282,20 @@ export const FAQ = [
   { q: 'Dois-je créer un compte ?', r: 'Non. Vous parcourez le catalogue, enregistrez vos favoris, personnalisez et commandez sans compte. Après la commande, vous pouvez créer un compte en un clic pour retrouver vos commandes et vos favoris. Le suivi marche aussi avec votre code et votre téléphone.' },
   { q: 'Quelle matière utilisez-vous ?', r: 'Du PLA+, un plastique d’origine végétale, solide et agréable au toucher. Couches de 0,2 mm.' },
   { q: 'Livrez-vous en régions ?', r: 'Oui, partout au Sénégal par envoi groupé, pour 2 000 FCFA. À Dakar, la livraison coûte 1 000 FCFA dans tous les quartiers, et le retrait à l’atelier de Yeumbeul est gratuit.' },
-  { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le site analyse le fichier et calcule un devis : matière (30 FCFA le gramme), temps machine (500 FCFA l’heure), options incluses et marge de l’atelier. Ce prix est une estimation que l’atelier confirme avant l’acompte.' },
+  { q: 'Puis-je envoyer mon propre fichier 3D ?', r: 'Oui, au format .STL jusqu’à 20 Mo dans le Studio. Le prix affiché est alors une estimation que l’atelier confirme avant l’acompte.' },
   { q: 'Y a-t-il un minimum de commande ?', r: 'Oui, 2 500 FCFA par commande, hors livraison. Un porte-clés à 1 500 FCFA se commande donc avec un deuxième objet.' },
 ]
 
 /* ---------- Réglages de l'espace atelier ----------
-   L'atelier peut modifier les prix, les zones, le catalogue, le stock de filaments et les limites.
+   L'atelier peut modifier ses coordonnées, les prix, les zones, le catalogue, les couleurs et les limites.
    Les réglages sont enregistrés sur l'appareil (prototype) et appliqués à tout le site. */
-export const LIMITES = { logoMo: 5, stlMo: 20, plateau: '220 × 220 × 250 mm', objectifPilote: 10, seuilBas: 250, bobine: 1000, imprimantes: 2 }
+export const LIMITES = { logoMo: 5, stlMo: 20, plateau: '220 × 220 × 250 mm', objectifPilote: 10 }
 export const ADMIN = { identifiant: 'atelier', motDePasse: 'jeemko2026' }
-export const STOCK_INITIAL = { ambre: 1850, noir: 2400, blanc: 1120, gris: 900, bleu: 650, orange: 420, rose: 300, vert: 180, rouge: 1200, turquoise: 800, or: 950, argent: 700 }
+// Couleurs épuisées tant que l'atelier n'a rien changé (Catalogue › Couleurs)
+export const EPUISEES_DEFAUT = ['rouge']
 export const TOUS_PRODUITS = PRODUITS.slice()
 const ORIGINE = {
-  taux: structuredClone(TAUX), limites: { ...LIMITES }, admin: { ...ADMIN },
+  taux: structuredClone(TAUX), entreprise: { ...ENTREPRISE }, paiement: { ...PAIEMENT }, limites: { ...LIMITES }, admin: { ...ADMIN },
   zones: ZONES.map((z) => ({ ...z })), couleurs: COULEURS.map((c) => ({ ...c })), produits: PRODUITS.map((p) => ({ ...p })),
 }
 export const origine = ORIGINE
@@ -291,26 +318,22 @@ export function saisonActive(id, conf = {}, date = new Date()) {
 export function lireConfig() {
   try { return JSON.parse(globalThis.localStorage?.getItem('jeemko.config')) || {} } catch { return {} }
 }
-// Stock d'une couleur : grammes restants, seuil d'alerte, épuisée ou non
-export function stockDe(conf, id) {
-  const s = conf.stock?.[id] || {}
-  const g = s.g ?? STOCK_INITIAL[id] ?? LIMITES.bobine
-  return { g, seuil: s.seuil ?? LIMITES.seuilBas, epuise: !!s.epuise || g <= 0 }
-}
+export const couleursEpuisees = (conf = {}) => conf.epuisees || EPUISEES_DEFAUT
 // Applique les réglages en place : toutes les pages lisent les mêmes tableaux
 export function appliquerConfig(conf = {}) {
-  // Un conf.taux de l'ancienne formule (marge × 2, sans catégories) est ignoré
-  const t = conf.taux?.categories ? conf.taux : {}, o = structuredClone(ORIGINE.taux)
-  TAUX.parGramme = t.parGramme ?? o.parGramme
-  TAUX.parHeure = t.parHeure ?? o.parHeure
-  TAUX.options = { ...o.options, ...(t.options || {}) }
+  const t = conf.taux || {}, o = structuredClone(ORIGINE.taux)
+  ;['parGramme', 'parHeure', 'coefCourt', 'coefLong', 'ajustement'].forEach((k) => { TAUX[k] = t[k] ?? o[k] })
   TAUX.categories = Object.fromEntries(Object.entries(o.categories).map(([k, v]) => [k, { ...v, ...(t.categories?.[k] || {}) }]))
+  Object.assign(ENTREPRISE, ORIGINE.entreprise, conf.entreprise || {})
+  TELEPHONE = ENTREPRISE.telephone; EMAIL = ENTREPRISE.email
+  WHATSAPP = `221${TELEPHONE.replace(/\D/g, '').replace(/^221/, '')}`
+  Object.assign(PAIEMENT, ORIGINE.paiement, conf.paiement || {})
   Object.assign(LIMITES, ORIGINE.limites, conf.limites || {})
   Object.assign(ADMIN, ORIGINE.admin, conf.admin || {})
   ZONES.splice(0, ZONES.length, ...(conf.zones || ORIGINE.zones).map((z) => ({ ...z })))
-  const couleurs = [...ORIGINE.couleurs, ...(conf.couleursAjout || [])]
-  COULEURS.splice(0, COULEURS.length, ...couleurs.map((c) => ({ ...c, rupture: stockDe(conf, c.id).epuise })))
-  TOUS_PRODUITS.splice(0, TOUS_PRODUITS.length, ...ORIGINE.produits.map((p) => ({ ...p, ...(conf.produits?.[p.id] || {}) })), ...(conf.ajouts || []))
+  const couleurs = [...ORIGINE.couleurs, ...(conf.couleursAjout || [])], epuisees = couleursEpuisees(conf)
+  COULEURS.splice(0, COULEURS.length, ...couleurs.map((c) => ({ ...c, rupture: epuisees.includes(c.id) })))
+  TOUS_PRODUITS.splice(0, TOUS_PRODUITS.length, ...ORIGINE.produits.map((p) => ({ ...p, ...(conf.produits?.[p.id] || {}) })).filter((p) => !p.supprime), ...(conf.ajouts || []))
   PRODUITS.splice(0, PRODUITS.length, ...TOUS_PRODUITS.filter((p) => p.actif !== false && (!p.saison || saisonActive(p.saison, conf))))
 }
 appliquerConfig(lireConfig())

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { useApp, telPropre } from './store.jsx'
-import { PRODUITS, STATUTS, ETAPES_CLIENT, etapeClient, jetonSuivi, cheminSuivi, lienSuivi, fcfa } from './data.js'
+import { PRODUITS, STATUTS, PRETE, LIVREE, dejaRecu, resteAPayer, etatPaiement, ETAPES_CLIENT, etapeClient, jetonSuivi, cheminSuivi, lienSuivi, fcfa } from './data.js'
 import { telechargerRecu } from './recu.js'
 import { Icone, TitrePage, Conteneur, Pastille, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
 
@@ -40,7 +40,7 @@ export function QrSuivi({ code, taille = 132 }) {
 /* Barre de 3 étapes : reçue → en fabrication → prête */
 export function BarreEtapes({ statut, retrait = false }) {
   const etape = etapeClient(statut)
-  const termine = statut >= 3 // prête (3) ou remise (4) : les 3 étapes sont faites
+  const termine = statut >= PRETE // prête ou remise : les 3 étapes sont faites
   return (
     <ol className="grid grid-cols-3" aria-label="Avancement de votre commande">
       {ETAPES_CLIENT.map((t, i) => {
@@ -104,7 +104,7 @@ export function LienSuivi({ commande: c }) {
         <MessageLien commande={c} canal={canal} />
       </div>
       <div className="grid gap-2 p-5 sm:grid-cols-2">
-        <a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire">Ouvrir mon suivi <Icone nom="fleche" taille={18} /></a>
+        <a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire">Suivre ma commande <Icone nom="fleche" taille={18} /></a>
         {canal === 'sms'
           ? <a href={lienSms(c.tel, texte)} className="btn-contour"><Icone nom="bulle" taille={18} /> Me le renvoyer par SMS</a>
           : <a href={`https://wa.me/221${telPropre(c.tel)}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Me le renvoyer sur WhatsApp</a>}
@@ -113,13 +113,14 @@ export function LienSuivi({ commande: c }) {
   )
 }
 
-// Ce qui se passe ensuite, selon le statut atelier (0 à 4) : le client sait toujours quelle est la suite
+// Ce qui se passe ensuite, selon le statut atelier (0 à 5) : le client sait toujours quelle est la suite
 const suiteDe = (c) => {
   const retrait = estRetrait(c)
   return [
     { titre: 'L’atelier vérifie votre commande', texte: 'Sous 2 h ouvrées, nous contrôlons votre personnalisation et vous écrivons si besoin.', quand: 'Aujourd’hui' },
     { titre: 'Lancement de l’impression', texte: 'Votre objet passe sur l’imprimante 3D dans les 24 h, couche par couche.', quand: 'Sous 24 h' },
     { titre: 'Impression en cours', texte: 'Nous vérifions ensuite les finitions et vous prévenons dès que c’est prêt.', quand: 'Sous 24 à 48 h' },
+    { titre: 'Contrôle qualité', texte: 'Nous vérifions la solidité, les finitions et la lisibilité avant de vous prévenir.', quand: 'Bientôt prête' },
     retrait
       ? { titre: 'Prête : venez la chercher', texte: 'À l’atelier de Yeumbeul, montrez le QR code de votre reçu. Nous le scannons et vous remettons votre commande. Solde en espèces, Wave ou Orange Money.', quand: 'Dès maintenant' }
       : { titre: 'Prête : le livreur arrive', texte: 'Le livreur vous appelle avant de passer. Montrez-lui le QR code de votre reçu et réglez le solde (Wave, Orange Money ou espèces).', quand: 'Sous 24 h' },
@@ -148,16 +149,16 @@ export function SuiviPerso() {
       <section className="carte p-5 md:p-7" aria-live="polite">
         <BarreEtapes statut={c.statut} retrait={retrait} />
         <div className="mt-6 flex items-start gap-3 rounded-2xl bg-creme p-4">
-          <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${c.statut >= 3 ? 'bg-valide text-white' : 'bg-ambre text-[#0E1621]'}`}><Icone nom={c.statut >= 3 ? 'ok' : 'horloge'} taille={20} /></span>
+          <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${c.statut >= PRETE ? 'bg-valide text-white' : 'bg-ambre text-[#0E1621]'}`}><Icone nom={c.statut >= PRETE ? 'ok' : 'horloge'} taille={20} /></span>
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2"><b className="text-lg leading-tight">{suite.titre}</b><span className="text-xs font-bold uppercase tracking-wider text-gris">{suite.quand}</span></p>
             <p className="mt-1 text-[15px]">{suite.texte}</p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          {c.statut === 4 && premier
+          {c.statut === LIVREE && premier
             ? <a href={`#/produit/${premier.id}?avis=1`} className="btn-primaire !min-h-[44px] text-sm"><Icone nom="etoile" taille={18} /> Donner mon avis</a>
-            : <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-primaire !min-h-[44px] text-sm"><IconeWhatsApp /> Une question ? WhatsApp</a>}
+            : <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-primaire !min-h-[44px] text-sm"><IconeWhatsApp /> Contacter l’atelier</a>}
           <button type="button" onClick={() => aller('catalogue')} className="btn-contour !min-h-[44px] text-sm">Continuer mes achats</button>
         </div>
       </section>
@@ -175,9 +176,11 @@ export function SuiviPerso() {
           <h2 className="font-sans text-base font-extrabold">Votre commande</h2>
           {c.lignes.map((l, i) => (<p key={i}>{l.qte} × {l.nom} <span className="text-gris">({l.couleur})</span></p>))}
           <p className="border-t border-pierre pt-2">{retrait ? 'Retrait : atelier, Yeumbeul' : `Livraison : ${c.zone.split(' (')[0]}`}</p>
-          <p>Acompte payé : <b>{fcfa(c.acompte)}</b></p>
-          <p>{c.statut === 4 ? 'Solde : ' : retrait ? 'Reste à payer au retrait : ' : 'Solde à la livraison : '}<b>{c.statut === 4 ? 'réglé' : fcfa(c.total - c.acompte)}</b></p>
-          <div className="border-t border-pierre pt-3"><BoutonRecu commande={c} texte="Mon reçu (PDF)" className="btn-contour w-full !min-h-[44px] text-sm" /></div>
+          {etatPaiement(c) === 'rembourse' ? <p><b>Commande remboursée</b></p> : <>
+            <p><span>{etatPaiement(c) === 'paye' ? 'Déjà payé :' : 'Acompte payé :'}</span> <b>{dejaRecu(c) ? fcfa(dejaRecu(c)) : 'en attente de vérification'}</b></p>
+            <p><span>Reste à payer :</span> <b>{fcfa(resteAPayer(c))}</b></p>
+          </>}
+          <div className="border-t border-pierre pt-3"><BoutonRecu commande={c} texte="Télécharger mon reçu" className="btn-contour w-full !min-h-[44px] text-sm" /></div>
         </aside>
       </div>
       <div className="mt-5"><FilCommentaires c={c} auteur="client" /></div>
@@ -249,9 +252,9 @@ export function Suivi() {
       <ul className="grid gap-2">{items.map((x) => (
         <li key={x.code}>
           <a href={`#/${cheminSuivi(x.code)}`} className="flex w-full items-center gap-3 rounded-2xl border border-pierre bg-white/80 p-3 text-left transition hover:bg-white">
-            <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${x.statut === 4 ? 'bg-valide text-white' : 'bg-ambre text-[#0E1621]'}`}><Icone nom={x.statut === 4 ? 'ok' : 'cube'} taille={20} /></span>
+            <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${x.statut === LIVREE ? 'bg-valide text-white' : 'bg-ambre text-[#0E1621]'}`}><Icone nom={x.statut === LIVREE ? 'ok' : 'cube'} taille={20} /></span>
             <span className="min-w-0 flex-1"><b className="block truncate">{x.lignes[0]?.nom}{x.lignes.length > 1 ? ` + ${x.lignes.length - 1}` : ''}</b><span className="text-sm text-gris">{new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · {fcfa(x.total)}</span></span>
-            <Pastille ton={x.statut >= 3 ? 'vert' : 'ambre'}>{x.statut === 4 ? STATUTS[4] : ETAPES_CLIENT[etapeClient(x.statut)]}</Pastille>
+            <Pastille ton={x.statut >= PRETE ? 'vert' : 'ambre'}>{x.statut === LIVREE ? STATUTS[LIVREE] : ETAPES_CLIENT[etapeClient(x.statut)]}</Pastille>
           </a>
         </li>))}
       </ul>

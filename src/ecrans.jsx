@@ -50,7 +50,7 @@ export function Contact() {
   const tel = `+221 ${TELEPHONE}`
   return (
     <Conteneur className="py-8">
-      <TitrePage surtitre="Assistance Dakar" titre="Une question ? Écrivez à l’atelier">Un fichier STL, un délai ou une commande : nous répondons sous 24 h, souvent bien plus vite sur WhatsApp.</TitrePage>
+      <TitrePage surtitre="Assistance Dakar" titre="Nous sommes là pour vous aider.">Un fichier STL, un délai ou une commande : nous répondons sous 24 h, souvent bien plus vite sur WhatsApp.</TitrePage>
       <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-3xl bg-[#25D366] p-5 text-[#0E1621] shadow-lg hover:bg-[#1ebe5a]">
@@ -94,72 +94,6 @@ export function Contact() {
             </form>
           )}
         </section>
-      </div>
-    </Conteneur>
-  )
-}
-
-/* ---------- Demande sur mesure (particuliers) ---------- */
-export function SurMesure() {
-  const { utilisateur, devis, setDevis, signaler, retenirTel } = useApp()
-  const [f, setF] = useState({ titre: '', description: '', budget: '', nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '' })
-  const [fichier, setFichier] = useState(null)
-  const [err, setErr] = useState('')
-  const [ref, setRef] = useState(null)
-  const joindre = (x) => {
-    setErr(''); if (!x) return
-    if (!/\.(png|jpe?g|pdf|stl|svg)$/i.test(x.name)) return setErr('Formats acceptés : photo (PNG, JPG), croquis SVG, PDF ou STL.')
-    if (x.size > 20 * 1024 * 1024) return setErr('Fichier trop lourd : 20 Mo au maximum.')
-    const r = new FileReader(); r.onload = () => setFichier({ nom: x.name, apercu: /^image\/(png|jpe?g)/.test(x.type) ? r.result : null }); r.readAsDataURL(x)
-  }
-  const envoyer = (e) => {
-    e.preventDefault()
-    if (!f.titre.trim() || f.description.trim().length < 10 || !f.nom.trim() || f.tel.replace(/\D/g, '').length < 9) { setErr('Donnez un titre, une description d’au moins 10 caractères, votre nom et un téléphone à 9 chiffres.'); return }
-    const code = `JKL-SM-${String(devis.length + 101).padStart(3, '0')}`
-    setDevis((d) => [{ code, type: 'mesure', orga: 'Particulier', contact: f.nom, tel: f.tel, usage: `${f.titre} : ${f.description}`, dimensions: '', budget: f.budget, fichier: fichier?.nom || '', date: new Date().toISOString(), statut: 'Reçue' }, ...d])
-    signaler({ pour: 'atelier', type: 'devis', titre: 'Nouvelle demande sur mesure', texte: `${code} · ${f.nom.trim()} · ${f.titre.trim()}`, lien: 'admin/devis' },
-      { pour: 'client', tel: f.tel, type: 'devis', titre: 'Demande de devis reçue', texte: `${code} : réponse sous 24 h.` })
-    retenirTel(f.tel)
-    setRef(code)
-  }
-  if (ref) return (
-    <Conteneur className="max-w-xl py-12 text-center">
-      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
-      <h1 className="mt-5 text-4xl font-extrabold">Demande envoyée</h1>
-      <p className="mt-2 text-lg text-gris">Référence <b className="text-encre">{ref}</b>. Un modeleur de l’atelier vous répond sous 24 h avec une proposition et un prix. Un acompte de 50 % lance la fabrication.</p>
-      <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row"><a href="#/" className="btn-primaire">Retour à l’accueil</a><a href={lienWhatsApp(`Bonjour Jeemko Lab, je viens d’envoyer la demande ${ref}.`)} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp taille={18} /> Suivre sur WhatsApp</a></div>
-    </Conteneur>
-  )
-  return (
-    <Conteneur className="py-8">
-      <TitrePage surtitre="Atelier PLA+ Dakar" titre="Demande de création sur mesure">Pas de fichier 3D ? Décrivez votre idée ou joignez une photo, un croquis ou un PDF : nous modélisons l’objet pour vous.</TitrePage>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <form onSubmit={envoyer} noValidate className="carte space-y-4 p-5 md:p-7">
-          <div><label htmlFor="sm-titre" className="etiquette">Titre du projet</label><input id="sm-titre" value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} className="champ" placeholder="Ex. support mural pour box internet" /></div>
-          <div><label htmlFor="sm-desc" className="etiquette">Description et dimensions approximatives</label><textarea id="sm-desc" rows={5} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className="champ py-3" placeholder="Taille en cm, couleur PLA+ souhaitée, usage de l’objet…" /></div>
-          <div>
-            <span className="etiquette">Photo, croquis ou fichier (facultatif)</span>
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#C3CFDA] bg-white/60 p-5 text-center hover:bg-white">
-              {fichier?.apercu ? <img src={fichier.apercu} alt="" className="h-28 rounded-xl object-cover" /> : <Icone nom="envoi" taille={28} />}
-              <span className="font-bold">{fichier ? fichier.nom : 'Joindre une photo, un croquis ou un PDF'}</span>
-              <span className="text-sm text-gris">PNG, JPG, SVG, PDF ou STL · 20 Mo au maximum</span>
-              <input type="file" accept=".png,.jpg,.jpeg,.svg,.pdf,.stl" className="sr-only" onChange={(e) => joindre(e.target.files[0])} />
-            </label>
-          </div>
-          <div><label htmlFor="sm-budget" className="etiquette">Budget indicatif (facultatif)</label><input id="sm-budget" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} className="champ" inputMode="numeric" placeholder="Ex. 10 000 FCFA" /></div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><label htmlFor="sm-nom" className="etiquette">Nom complet</label><input id="sm-nom" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} className="champ" autoComplete="name" /></div>
-            <div><label htmlFor="sm-tel" className="etiquette">Téléphone ou WhatsApp</label><input id="sm-tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} className="champ" type="tel" inputMode="numeric" placeholder="77 123 45 67" /></div>
-          </div>
-          {err && <p role="alert" className="font-semibold text-alerte">{err}</p>}
-          <button type="submit" className="btn-primaire w-full text-base">Envoyer ma demande gratuite</button>
-        </form>
-        <aside className="space-y-3">
-          {[['idee', 'On part de votre idée', 'Une photo, un croquis à main levée ou quelques mots suffisent.'], ['cube', 'Modélisation par l’atelier', 'Nous créons le fichier 3D et vous envoyons un aperçu.'], ['portefeuille', 'Prix annoncé avant tout paiement', 'Vous validez le devis, puis versez 50 % d’acompte.'], ['ecole', 'Écoles et entreprises', 'Pour une série, passez par la commande en lot.']].map(([i, t, d]) => (
-            <div key={t} className="carte flex gap-3 p-4"><span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-citron"><Icone nom={i} /></span><div><b>{t}</b><p className="text-sm text-gris">{d}</p></div></div>
-          ))}
-          <a href="#/pro" className="btn-contour w-full justify-between">Commande en lot ou devis entreprise <Icone nom="fleche" taille={18} /></a>
-        </aside>
       </div>
     </Conteneur>
   )

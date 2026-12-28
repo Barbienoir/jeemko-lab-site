@@ -27,14 +27,14 @@ function useLocal(cle, initial, synchro = false) {
 
 // Commandes de démonstration visibles dans l'espace atelier
 const DEMO = [
-  { code: 'JKL-1047', nonLu: true, commentaires: [{ auteur: 'client', texte: 'Bonjour, pouvez-vous livrer après 18 h à Mermoz ?', date: '2026-12-20T10:12:00Z' }], nom: 'Moussa Diop', tel: '774581290', adresse: 'Mermoz, près de la pharmacie', lignes: [{ nom: 'Support de téléphone « MOUSSA »', couleur: 'Jaune', qte: 1, prix: 5000, details: 'grotesque relief S', g: 40, h: 2 }, { nom: 'Porte-clés prénom', couleur: 'Noir', qte: 1, prix: 1500, details: 'logo-dakar-tech.svg · relief +2 mm', g: 8, h: 0.5, fichier: 'logo-dakar-tech.svg' }], total: 7500, acompte: 3800, zone: 'Dakar', paiement: 'Wave', statut: 2, imprimante: 1, debut: new Date(Date.now() - 1.3 * 3600e3).toISOString(), date: '2026-12-06T18:20:00Z' },
+  { code: 'JKL-1047', nonLu: true, commentaires: [{ auteur: 'client', texte: 'Bonjour, pouvez-vous livrer après 18 h à Mermoz ?', date: '2026-12-20T10:12:00Z' }], nom: 'Moussa Diop', tel: '774581290', adresse: 'Mermoz, près de la pharmacie', lignes: [{ nom: 'Support de téléphone « MOUSSA »', couleur: 'Jaune', qte: 1, prix: 5000, details: 'grotesque relief S', g: 40, h: 2 }, { nom: 'Porte-clés prénom', couleur: 'Noir', qte: 1, prix: 1500, details: 'logo-dakar-tech.svg · relief +2 mm', g: 8, h: 0.5, fichier: 'logo-dakar-tech.svg' }], total: 7500, acompte: 3800, zone: 'Dakar', paiement: 'Wave', statut: 2, note: 'Vérifier l’orthographe de « MOUSSA » avant l’impression.', historique: [{ statut: 0, date: '2026-12-06T18:20:00Z' }, { statut: 1, date: '2026-12-06T18:45:00Z' }, { statut: 2, date: '2026-12-07T09:10:00Z' }], date: '2026-12-06T18:20:00Z' },
   { code: 'JKL-1046', nom: 'Fatou Ndiaye', tel: '782194410', adresse: 'Plateau, rue Carnot', lignes: [{ nom: 'Fichier boitier-capteur.stl', couleur: 'Noir', qte: 1, prix: 12000, details: 'fichier client à vérifier', g: 68, h: 3.25, fichier: 'boitier-capteur.stl' }], total: 13000, acompte: 6500, zone: 'Dakar', paiement: 'Orange Money', statut: 0, date: '2026-12-06T16:05:00Z' },
   { code: 'JKL-1045', nom: 'Awa Sow', tel: '701234588', adresse: 'Parcelles U17', lignes: [{ nom: 'Porte-clés cœur message « Merci maîtresse »', couleur: 'Rose', qte: 12, prix: 2000, details: 'ronde relief', g: 8, h: 0.5 }], total: 25000, acompte: 12500, zone: 'Dakar', paiement: 'Wave', statut: 1, date: '2026-12-06T11:40:00Z' },
-  { code: 'JKL-1044', nom: 'Ibrahima Fall', tel: '763018815', adresse: 'Almadies, villa 12', lignes: [{ nom: 'Organiseur de bureau modulable', couleur: 'Blanc', qte: 1, prix: 10000, details: 'S', g: 160, h: 8 }], total: 10000, acompte: 5000, zone: 'Retrait à l\'atelier', paiement: 'Carte bancaire', statut: 3, imprimante: 2, date: '2026-12-05T14:10:00Z' },
-  { code: 'JKL-1043', nom: 'Aminata Ba', tel: '775553311', adresse: 'Thiès, Grand Standing', lignes: [{ nom: 'Kit maths tactile (chiffres, signes, Braille)', couleur: 'Jaune', qte: 1, prix: 33000, details: 'pour une classe', g: 200, h: 12 }], total: 35000, acompte: 17500, zone: 'Régions du Sénégal', paiement: 'Wave', statut: 4, date: '2026-12-03T09:00:00Z' },
-  { code: 'JKL-1041', nom: 'Fatou S.', tel: '771112233', adresse: 'Sacré-Cœur 3', lignes: [{ nom: 'Support de téléphone', couleur: 'Noir', qte: 1, prix: 11500, details: 'L', g: 40, h: 2 }], total: 12500, acompte: 6300, zone: 'Dakar', paiement: 'Orange Money', statut: 4, date: '2026-12-02T10:20:00Z' },
-  { code: 'JKL-1040', nom: 'Ousmane F.', tel: '781234567', adresse: 'Point E', lignes: [{ nom: 'Lot 30 supports logo (devis)', couleur: 'Blanc', qte: 30, prix: 6000, details: 'logo entreprise', g: 40, h: 2, fichier: 'logo-entreprise.svg' }], total: 181000, acompte: 90500, zone: 'Dakar', paiement: 'Wave', statut: 4, date: '2026-11-28T15:00:00Z' },
-  { code: 'JKL-1038', nom: 'Ibrahima K.', tel: '761234567', adresse: 'Saint-Louis, Sor', lignes: [{ nom: 'Fichier support-velo.stl', couleur: 'Gris', qte: 1, prix: 12500, details: 'fichier client validé', g: 90, h: 4, fichier: 'support-velo.stl' }], total: 14500, acompte: 7300, zone: 'Régions du Sénégal', paiement: 'Paiement à la livraison', statut: 4, date: '2026-11-25T09:00:00Z' },
+  { code: 'JKL-1044', nom: 'Ibrahima Fall', tel: '763018815', adresse: 'Almadies, villa 12', lignes: [{ nom: 'Organiseur de bureau modulable', couleur: 'Blanc', qte: 1, prix: 10000, details: 'S', g: 160, h: 8 }], total: 10000, acompte: 5000, zone: 'Retrait à l\'atelier', paiement: 'Orange Money', etatPaiement: 'acompte', statut: 3, date: '2026-12-05T14:10:00Z' },
+  { code: 'JKL-1043', nom: 'Aminata Ba', tel: '775553311', adresse: 'Thiès, Grand Standing', lignes: [{ nom: 'Kit maths tactile (chiffres, signes, Braille)', couleur: 'Jaune', qte: 1, prix: 33000, details: 'pour une classe', g: 200, h: 12 }], total: 35000, acompte: 17500, zone: 'Régions du Sénégal', paiement: 'Wave', etatPaiement: 'paye', statut: 5, date: '2026-12-03T09:00:00Z' },
+  { code: 'JKL-1041', nom: 'Fatou S.', tel: '771112233', adresse: 'Sacré-Cœur 3', lignes: [{ nom: 'Support de téléphone', couleur: 'Noir', qte: 1, prix: 11500, details: 'L', g: 40, h: 2 }], total: 12500, acompte: 6300, zone: 'Dakar', paiement: 'Orange Money', etatPaiement: 'paye', statut: 5, date: '2026-12-02T10:20:00Z' },
+  { code: 'JKL-1040', nom: 'Ousmane F.', tel: '781234567', adresse: 'Point E', lignes: [{ nom: 'Lot 30 supports logo (devis)', couleur: 'Blanc', qte: 30, prix: 6000, details: 'logo entreprise', g: 40, h: 2, fichier: 'logo-entreprise.svg' }], total: 181000, acompte: 90500, zone: 'Dakar', paiement: 'Wave', etatPaiement: 'paye', statut: 5, date: '2026-11-28T15:00:00Z' },
+  { code: 'JKL-1038', nom: 'Ibrahima K.', tel: '761234567', adresse: 'Saint-Louis, Sor', lignes: [{ nom: 'Fichier support-velo.stl', couleur: 'Gris', qte: 1, prix: 12500, details: 'fichier client validé', g: 90, h: 4, fichier: 'support-velo.stl' }], total: 14500, acompte: 7300, zone: 'Régions du Sénégal', paiement: 'Wave', etatPaiement: 'paye', statut: 5, date: '2026-11-25T09:00:00Z' },
 ]
 const DEMO_DEVIS = [
   { code: 'DEV-002', type: 'lot', orga: 'Dakar Tech Hub', contact: 'Khady Mbaye', tel: '778123000', quantite: '50', objet: 'Porte-clés prénom', usage: 'Porte-clés au logo pour un événement', fichier: 'logo-hub.svg', delai: '2 semaines', date: '2026-12-06T22:00:00Z', statut: 'Reçue' },
@@ -47,13 +47,24 @@ const DEMO_ALERTES = [
   { id: 'n-dev2', pour: 'atelier', type: 'devis', titre: 'Nouvelle demande de devis', texte: 'DEV-002 · Dakar Tech Hub · 50 × Porte-clés prénom', lien: 'admin/devis', date: '2026-12-06T22:00:00Z', lu: false },
   { id: 'n-1047p', pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: '3 800 FCFA via Wave · JKL-1047', lien: 'admin/commandes?code=JKL-1047', date: '2026-12-06T18:21:00Z', lu: false },
   { id: 'n-1047', pour: 'atelier', type: 'commande', titre: 'Nouvelle commande', texte: 'JKL-1047 · Moussa Diop · 7 500 FCFA', lien: 'admin/commandes?code=JKL-1047', date: '2026-12-06T18:20:00Z', lu: false },
-  { id: 'n-vert', pour: 'atelier', type: 'stock', titre: 'Stock bas', texte: 'Vert : 180 g restants', lien: 'admin/filaments', date: '2026-12-06T17:10:00Z', lu: false },
   { id: 'n-1046p', pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: '6 500 FCFA via Orange Money · JKL-1046', lien: 'admin/commandes?code=JKL-1046', date: '2026-12-06T16:06:00Z', lu: true },
   { id: 'n-1046', pour: 'atelier', type: 'commande', titre: 'Fichier client à vérifier', texte: 'JKL-1046 · Fatou Ndiaye · boitier-capteur.stl', lien: 'admin/commandes?code=JKL-1046', date: '2026-12-06T16:05:00Z', lu: true },
-  { id: 'n-rouge', pour: 'atelier', type: 'stock', titre: 'Stock reçu', texte: 'Rouge : bobines reçues pour la collection Noël.', lien: 'admin/filaments', date: '2026-12-06T09:30:00Z', lu: true },
   { id: 'n-dev1', pour: 'atelier', type: 'devis', titre: 'Nouvelle demande sur mesure', texte: 'DEV-001 · Abdoulaye Sarr · Pièce de remplacement : charnière de placard (croquis)', lien: 'admin/devis', date: '2026-12-05T19:30:00Z', lu: true },
 ]
 export const telPropre = (t) => String(t || '').replace(/\D/g, '').replace(/^221/, '')
+
+// V2 : le parcours passe de 5 à 6 étapes (« Contrôle qualité » avant « Prête ») et le paiement a son propre état.
+// Une seule fois, avant toute autre mise à jour : Prête passe de 3 à 4 et Livrée de 4 à 5.
+try {
+  if (localStorage.getItem('jeemko.etapes6') !== '1') {
+    const l = JSON.parse(localStorage.getItem('jeemko.commandes') || 'null')
+    const six = (s) => (s >= 3 ? s + 1 : s)
+    if (l) localStorage.setItem('jeemko.commandes', JSON.stringify(l.map((c) => ({ ...c, statut: six(c.statut), etatPaiement: c.etatPaiement || (c.statut === 4 ? 'paye' : 'acompte'), ...(c.historique ? { historique: c.historique.map((h) => ({ ...h, statut: six(h.statut) })) } : {}) }))))
+    const a = JSON.parse(localStorage.getItem('jeemko.alertes') || 'null')
+    if (a) localStorage.setItem('jeemko.alertes', JSON.stringify(a.filter((x) => x.type !== 'stock')))
+    localStorage.setItem('jeemko.etapes6', '1')
+  }
+} catch { /* rien */ }
 
 // Ajoute une seule fois les exemples manquants aux données déjà enregistrées sur l'appareil
 function completer(cle, liste) {
@@ -110,6 +121,9 @@ try {
   }
 } catch { /* rien */ }
 
+// Écrans avec des modifications non enregistrées : une fonction qui renvoie true retient le changement d'adresse
+export const gardes = new Set()
+
 export function Fournisseur({ children }) {
   const [route, setRoute] = useState(routeDepuisHash)
   const [panier, setPanier] = useLocal('panier', [])
@@ -128,7 +142,7 @@ export function Fournisseur({ children }) {
   const [modaleCompte, setModaleCompte] = useState(null) // { apres: fonction } quand ouverte
   const utilisateur = comptes.find((c) => c.tel === session) || null
   const [toast, setToast] = useState(null)
-  // Réglages de l'atelier (prix, zones, catalogue, stock, limites), appliqués à tout le site
+  // Réglages de l'atelier (prix, zones, catalogue, couleurs, limites), appliqués à tout le site
   const [config, setConfig] = useState(lireConfig)
   const majConfig = useCallback((fn) => setConfig((c) => {
     const n = typeof fn === 'function' ? fn(c) : fn
@@ -139,7 +153,7 @@ export function Fournisseur({ children }) {
   const [atelier, setAtelier] = useLocal('atelier', false) // session de l'espace atelier
 
   useEffect(() => {
-    const f = () => { const r = routeDepuisHash(); setRoute(r); window.scrollTo(0, 0); if (!['studio', 'favoris'].includes(r.page)) setModaleCompte(null) }
+    const f = (e) => { for (const retenir of gardes) if (retenir(e)) return; const r = routeDepuisHash(); setRoute(r); window.scrollTo(0, 0); if (!['studio', 'favoris'].includes(r.page)) setModaleCompte(null) }
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])

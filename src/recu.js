@@ -2,7 +2,7 @@
    Le client le garde sur son téléphone ou l'imprime : il le montre au livreur ou à l'atelier
    au moment du retrait, et son QR code rouvre le suivi de la commande. */
 import QRCode from 'qrcode'
-import { STATUTS, TELEPHONE, lienSuivi } from './data.js'
+import { STATUTS, TELEPHONE, dejaRecu, resteAPayer, etatPaiement, lienSuivi } from './data.js'
 
 // Montants sans espace fine (les polices PDF standard ne l'ont pas)
 const montant = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[\s  ]/g, ' ')} FCFA`
@@ -38,7 +38,7 @@ export async function telechargerRecu(c) {
   const encre = [14, 22, 33], gris = [96, 108, 122], ambre = [244,189,63], creme = [250, 246, 238], vert = [31, 122, 77]
   const sous = c.lignes.reduce((s, l) => s + l.prix * l.qte, 0)
   const frais = Math.max(0, c.total - sous)
-  const solde = c.total - c.acompte
+  const recu = dejaRecu(c), solde = resteAPayer(c), etat = etatPaiement(c)
   const retrait = /atelier/i.test(c.zone)
   const [qr, logo] = await Promise.all([QRCode.toDataURL(lienSuivi(c.code), { margin: 1, width: 360 }).catch(() => null), logoPng()])
 
@@ -58,8 +58,8 @@ export async function telechargerRecu(c) {
   doc.setFillColor(...creme); doc.roundedRect(M, y, L - 2 * M, 22, 3, 3, 'F')
   doc.setFontSize(9); doc.setTextColor(...gris); doc.text('N° DE COMMANDE', M + 6, y + 8)
   doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...encre); doc.text(c.code, M + 6, y + 17)
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text('ACOMPTE', 100, y + 8)
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...vert); doc.text(`Payé · ${propre(c.paiement)}`, 100, y + 16)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text('PAIEMENT', 100, y + 8)
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...(recu ? vert : encre)); doc.text(recu ? `${etat === 'paye' ? 'Payé' : 'Acompte'} · ${propre(c.paiement)}` : etat === 'rembourse' ? 'Remboursé' : 'À recevoir', 100, y + 16)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text('ÉTAPE', 150, y + 8)
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...encre); doc.text(STATUTS[c.statut] || 'Reçue', 150, y + 16)
 
@@ -101,9 +101,9 @@ export async function telechargerRecu(c) {
   ligneTotal('Sous-total', montant(sous))
   ligneTotal(retrait ? 'Retrait atelier' : 'Livraison', frais ? montant(frais) : 'Gratuit')
   ligneTotal('Total de la commande', montant(c.total), true)
-  ligneTotal(`Acompte payé (${propre(c.paiement)})`, `- ${montant(c.acompte)}`, false, vert)
+  if (recu) ligneTotal(`${etat === 'paye' ? 'Déjà payé' : 'Acompte payé'} (${propre(c.paiement)})`, `- ${montant(recu)}`, false, vert)
   doc.setFillColor(...ambre); doc.roundedRect(76, y - 4, L - M - 76, 12, 2, 2, 'F'); y += 4
-  ligneTotal(c.statut === 4 ? 'Solde' : retrait ? 'Reste à payer au retrait' : 'Reste à payer à la livraison', c.statut === 4 ? 'Réglé' : montant(solde), true)
+  ligneTotal(!solde ? 'Solde' : retrait ? 'Reste à payer au retrait' : 'Reste à payer à la livraison', !solde ? (etat === 'rembourse' ? 'Remboursé' : 'Réglé') : montant(solde), true)
 
   // Suivi et retrait
   y = Math.max(y + 8, 196)

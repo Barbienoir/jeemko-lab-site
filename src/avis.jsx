@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp, telPropre } from './store.jsx'
-import { PRODUITS, AVIS_EXEMPLES, TEMOIGNAGES, AFFICHER_EXEMPLES, moyenneNotes, noteAffichee } from './data.js'
+import { PRODUITS, LIVREE, AVIS_EXEMPLES, TEMOIGNAGES, AFFICHER_EXEMPLES, moyenneNotes, noteAffichee } from './data.js'
 import { Icone, Pastille, Conteneur } from './ui.jsx'
 
 /* ======================================================================
@@ -146,7 +146,7 @@ function FormulaireAvis({ p, fermer }) {
     const code = v.code.trim().toUpperCase()
     const c = commandes.find((x) => x.code.toUpperCase() === code)
     if (!c || c.tel !== telPropre(v.tel)) return setErr('Aucune commande ne correspond. Vérifiez le code (format JKL-0000) et le téléphone utilisé.')
-    if (c.statut !== 4) return setErr('Vous pourrez donner votre avis dès que la commande sera livrée.')
+    if (c.statut !== LIVREE) return setErr('Vous pourrez donner votre avis dès que la commande sera livrée.')
     if (!c.lignes.some((l) => l.nom.startsWith(p.nom))) return setErr('Cet objet ne fait pas partie de cette commande.')
     if (avis.some((a) => a.code === c.code && a.produit === p.id)) return setErr('Vous avez déjà donné votre avis sur cet objet pour cette commande.')
     if (!v.note) return setErr('Choisissez une note de 1 à 5 étoiles.')
