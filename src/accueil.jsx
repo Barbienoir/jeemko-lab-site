@@ -12,6 +12,56 @@ export function Imprimante() {
   return ok ? <Imprimante3D /> : <ImprimanteSvg />
 }
 
+/* Bloc « En direct de l'atelier » : fond nuit, trois garanties, la photo de l'imprimante
+   avec son vase, puis trois chiffres. */
+export function Atelier() {
+  return (
+    <section aria-labelledby="titre-atelier" className="mx-auto w-full max-w-6xl md:px-8">
+      <div className="relative">
+        <div className="nuit absolute inset-x-0 bottom-28 top-0 rounded-t-3xl md:bottom-0 md:rounded-3xl" aria-hidden="true" />
+        <div className="relative grid gap-6 px-4 pt-7 text-creme md:grid-cols-2 md:items-center md:gap-10 md:p-10">
+          <div className="nuit">
+            <p className="inline-flex items-center gap-2 rounded-full bg-ambre px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0E1621]"><span className="h-2 w-2 rounded-full bg-[#0E1621]" aria-hidden="true" /><span>En direct de l’atelier · Dakar</span></p>
+            <h2 id="titre-atelier" className="mt-3 text-[28px] font-extrabold leading-tight text-[#F1F5F9] md:text-4xl">Un atelier local, des objets qui vous ressemblent.</h2>
+            <ul className="mt-4 space-y-2.5 text-[15px] text-[#DCE4EC] md:text-base">
+              {['Découpage du modèle en 300 couches', 'Buse chauffée à 210 °C', 'Contrôle de chaque pièce avant livraison'].map((t) => <li key={t} className="flex items-center gap-2.5"><Icone nom="ok" taille={18} className="flex-none text-ambre" /><span>{t}</span></li>)}
+            </ul>
+          </div>
+          <div className="relative aspect-[5/3] overflow-hidden rounded-2xl bg-pierre shadow-[0_18px_36px_-18px_rgba(14,22,33,.6)]">
+            <img src="photos/atelier-imprimante-vase.jpg" alt="Imprimante 3D de bureau avec un vase couleur terre cuite sur le plateau" loading="lazy" className="h-full w-full object-cover" />
+            <span className="absolute left-3 top-3 rounded-full bg-[#0E1621]/85 px-3 py-1 text-xs font-bold text-white">PLA+ · 0,2 mm</span>
+          </div>
+        </div>
+      </div>
+      <dl className="mt-5 grid grid-cols-3 gap-2.5 px-4 md:gap-5 md:px-0">
+        {[['couches', '0,2 mm', 'Précision'], ['horloge', '24–72 h', 'Délai moyen'], ['carte', '14', 'Régions desservies']].map(([i, v, t]) => (
+          <div key={t} className="carte flex flex-col items-center px-1.5 py-4 text-center">
+            <Icone nom={i} taille={26} className="text-ambre" />
+            <dt className="order-3 text-[13px] leading-tight text-gris">{t}</dt>
+            <dd className="mt-2 text-base font-extrabold md:text-xl">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+/* Entreprises, écoles, événements : demande de devis ou idée libre */
+export function EncartEquipes() {
+  return (
+    <section aria-labelledby="titre-equipes" className="carte p-5 md:flex md:items-center md:gap-6 md:p-8">
+      <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-citron text-olive md:h-16 md:w-16"><Icone nom="equipe" taille={26} /></span>
+      <div className="mt-4 flex-1 md:mt-0">
+        <h2 id="titre-equipes" className="text-2xl font-extrabold md:text-3xl">Des objets à votre image</h2>
+        <p className="mt-1 text-[15px] text-gris md:text-base">Créations personnalisées pour vos équipes, événements et projets pédagogiques.</p>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2.5 md:mt-0">
+        <a href="#/pro" className="btn-noir flex-1 whitespace-nowrap !px-2.5 text-sm md:!px-5">Demander un devis</a>
+        <a href="#/demande" className="btn-contour flex-1 whitespace-nowrap !px-2.5 text-sm md:!px-5">Parler de mon idée</a>
+      </div>
+    </section>
+  )
+}
+
 const PHASES = { decoupage: 0, chauffe: 1, impression: 2, controle: 3 }
 function Imprimante3D() {
   const hote = useRef(null)

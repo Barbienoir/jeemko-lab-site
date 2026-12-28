@@ -4,8 +4,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { PRODUITS, UNIVERS, CATEGORIES, LIMITES, dansUnivers, universDe, suggestions, deviner, fcfa, prixDepart } from './data.js'
-import { Icone, CarteProduit, Conteneur, ImageCarte } from './ui.jsx'
+import { Icone, CarteProduit, Conteneur, ImageCarte, Etiquette } from './ui.jsx'
 import { Temoignages } from './avis.jsx'
+import { Atelier, EncartEquipes } from './accueil.jsx'
 
 const populaires = (l) => [...l].sort((a, b) => (b.populaire || 0) - (a.populaire || 0))
 const sansAccents = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -19,11 +20,11 @@ function TuileUnivers({ u }) {
   const n = PRODUITS.filter((p) => dansUnivers(p, u)).length
   return (
     <a href={`#/univers/${u.id}`} className="carte group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-encre">
-      <ImageCarte src={u.photo} alt="" ratio="aspect-[4/3]" className="m-2 rounded-2xl bg-pierre/40" />
-      <span className="flex flex-1 flex-col gap-1 px-4 pb-4 pt-1">
-        <span className="flex items-center justify-between gap-2"><b className="font-titre text-lg leading-tight md:text-xl">{u.nom}</b><Icone nom="fleche" taille={20} className="flex-none transition group-hover:translate-x-1" /></span>
+      <ImageCarte src={u.photo} alt="" ratio="aspect-[4/3]" />
+      <span className="flex flex-1 flex-col items-stretch gap-1 px-3 pb-4 pt-3 sm:px-4">
+        <span><Etiquette>{`${n} modèles`}</Etiquette></span>
+        <span className="mt-1 flex items-center justify-between gap-2"><b className="font-titre text-lg leading-tight md:text-xl">{u.nom}</b><Icone nom="fleche" taille={20} className="flex-none transition group-hover:translate-x-1" /></span>
         <span className="text-sm text-gris">{u.accroche}</span>
-        <span className="mt-auto pt-1 text-xs font-bold text-olive">{n} modèles</span>
       </span>
     </a>
   )
@@ -114,6 +115,9 @@ export function Accueil() {
           ))}
         </ol>
       </Conteneur>
+
+      <Atelier />
+      <Conteneur className="py-8 md:py-12"><EncartEquipes /></Conteneur>
 
       <Temoignages />
     </>

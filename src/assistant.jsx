@@ -1,3 +1,4 @@
+import { achatEnCours } from './layout.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { PRODUITS, COULEURS, fcfa, prixDepart } from './data.js'
@@ -5,11 +6,12 @@ import { Icone, IconeWhatsApp, lienWhatsApp, Visuel, Conteneur } from './ui.jsx'
 
 /* Bouton flottant unique : WhatsApp, un humain de l'atelier */
 export function BoutonWhatsApp() {
-  const { route } = useApp()
+  const { route, panier } = useApp()
   if (route.page === 'assistant') return null
+  const achat = achatEnCours({ route, panier }) // sur mobile, la bulle couvrirait le bouton de l'étape
   return (
     <a href={lienWhatsApp()} target="_blank" rel="noreferrer" aria-label="Écrire à l'atelier sur WhatsApp"
-      className={`group fixed right-3 z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] ${route.page === 'studio' ? 'bottom-[150px]' : 'bottom-[76px]'} text-white shadow-[0_10px_24px_-8px_rgba(37,211,102,.8)] ring-2 ring-white/90 transition hover:scale-105 hover:bg-[#1ebe5a] lg:bottom-5 lg:right-5`}>
+      className={`group fixed right-3 z-40 ${achat ? 'hidden lg:grid' : 'grid'} h-12 w-12 place-items-center rounded-full bg-[#25D366] ${route.page === 'studio' ? 'bottom-[150px]' : 'bottom-[76px]'} text-white shadow-[0_10px_24px_-8px_rgba(37,211,102,.8)] ring-2 ring-white/90 transition hover:scale-105 hover:bg-[#1ebe5a] lg:bottom-5 lg:right-5`}>
       <IconeWhatsApp taille={24} />
       <span className="pointer-events-none absolute right-14 hidden whitespace-nowrap rounded-full bg-encre px-3 py-1.5 text-xs font-bold text-creme opacity-0 shadow-lg transition group-hover:opacity-100 md:block">Écrire à l’atelier</span>
     </a>

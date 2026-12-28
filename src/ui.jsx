@@ -29,6 +29,12 @@ const P = {
   recu: 'M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h3',
   telecharger: 'M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14',
   telephone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18h2',
+  appel: 'M5 4h4l1.8 4.6-2.3 1.6a12 12 0 0 0 5.3 5.3l1.6-2.3L20 15v4a1.5 1.5 0 0 1-1.6 1.5A15.5 15.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z',
+  courriel: 'M3 6h18v12H3zM3.5 6.5 12 13l8.5-6.5',
+  billet: 'M2.5 6.5h19v11h-19zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6 12h.01M18 12h.01',
+  couches: 'M12 3 3 7.5l9 4.5 9-4.5L12 3ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5',
+  equipe: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6.5 9a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.5a6.5 6.5 0 0 1 3 5.5',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.2 0 1.9-.9 1.9-1.9 0-1.3-1-1.6-1-2.7 0-.9.8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3ZM7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01',
   menu: 'M4 7h16M4 12h16M4 17h16',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z',
   copie: 'M8 8h11v13H8zM5 16V3h11',
@@ -103,11 +109,15 @@ export function Pastille({ children, ton = 'clair' }) {
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${t}`}>{children}</span>
 }
 
+/* Étiquette ambre pâle placée sous la photo des cartes */
+export const Etiquette = ({ children }) => <span className="inline-flex max-w-full items-center rounded-full bg-citron px-2 py-1 text-[11px] font-bold leading-none text-olive sm:px-2.5 sm:text-xs sm:leading-none"><span className="truncate leading-tight">{children}</span></span>
+
 // Micro-animations partagées : fondu d'une photo chargée, rebond d'un bouton
 export const imageChargee = (e) => { e.currentTarget.classList.add('charge'); e.currentTarget.parentElement?.classList.add('fini') }
 /* Le fond flouté passe par une variable CSS lue dans la feuille de style : une URL relative y serait
    résolue depuis /assets/ une fois le site compilé (404). On la rend absolue par rapport à la page. */
 export const fondCss = (src) => ({ '--fond': `url("${new URL(src, document.baseURI).href}")` })
+
 const rebond = (el) => { el.classList.remove('ajout-ok'); void el.offsetWidth; el.classList.add('ajout-ok') }
 
 /* Image de carte : même cadre pour toutes les cartes, photo jamais rognée (object-contain)
@@ -121,39 +131,44 @@ export function ImageCarte({ src, alt = '', ratio = 'aspect-[4/3]', className = 
   )
 }
 
+/* Libellé court affiché sous la photo quand l'objet n'a pas de badge */
+const FAMILLES = { accessoires: 'Accessoire', supports: 'Support', deco: 'Déco', bureau: 'Bureau', evenements: 'Fête', education: 'Éducation' }
+const familleDe = (p) => p.badge || (/^porte-cl/i.test(p.nom) ? 'Porte-clés' : FAMILLES[p.cat]) || 'Objet 3D'
+
+/* Carte produit : photo bord à bord, étiquette, nom, prix, délai, puis palette (personnaliser),
+   favori et panier alignés sur une même ligne. Rien n'est posé sur la photo ; le panier ajoute le modèle standard. */
 export function CarteProduit({ p }) {
-  const { aller, favoris, basculerFavori, ajouterAuPanier, panier } = useApp()
+  const { favoris, basculerFavori, ajouterAuPanier, panier } = useApp()
   const fav = favoris.includes(p.id)
-  // Bouton panier actif tant que l'objet est dans le panier : le client voit ce qu'il a déjà choisi
-  const qteChoisie = panier.filter((l) => l.id === p.id).reduce((n, l) => n + (l.qte || 1), 0)
-  const choisi = qteChoisie > 0
-  // Commande directe : modèle standard, couleur jaune, taille la plus petite, sans texte
-  const commander = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
+  const photo = p.images?.[0] || p.photo
+  const qte = panier.filter((l) => l.id === p.id).reduce((n, l) => n + (l.qte || 1), 0)
+  const ajouter = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
   return (
     <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-[#C3CFDA]">
-      <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col focus:outline-none">
-        <ImageCarte src={p.images?.[0] || p.photo} alt={p.nom} fondu={!!(p.images?.[0] || p.photo)} className="m-1.5 rounded-2xl bg-[#EEF2F6] sm:m-2">
-          {!(p.images?.[0] || p.photo) && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
-          {p.badge && <span className="absolute left-3 top-3"><Pastille ton="ambre">{p.badge}</Pastille></span>}
-        </ImageCarte>
-        <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2 sm:p-3.5">
-          <h3 className="line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
-          <p className="text-[15px] font-extrabold">{p.prixFixe || p.tailles === false ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
-          <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} /> Fabriqué en {p.delai}</p>
+      <div className="relative">
+        <a href={`#/produit/${p.id}`} tabIndex={-1} aria-hidden="true" className="block">
+          <ImageCarte src={photo} fondu={!!photo}>
+            {!photo && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
+          </ImageCarte>
+        </a>
+      </div>
+      <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col items-start gap-1 px-3 pt-3 sm:px-4">
+          <span className="flex max-w-full"><Etiquette>{familleDe(p)}</Etiquette></span>
+          <h3 className="mt-1 line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
+          <p className="text-[15px] font-semibold text-gris">{p.prixFixe || p.tailles === false ? '' : 'Dès '}{fcfa(prixDepart(p))}</p>
+          <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} className="flex-none" /> <span>{`Fabrication : ${p.delai}`}</span></p>
         </div>
       </a>
-      <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className="btn-fav absolute right-2.5 top-2.5 grid h-11 w-11 place-items-center rounded-full bg-white/90 text-encre shadow-sm hover:bg-white">
-        <Icone nom="coeur" plein={fav} />
-      </button>
-      {/* Personnaliser et commander directement : toujours visibles */}
-      <div className="flex items-center gap-1.5 px-3 pb-3 sm:gap-2 sm:px-3.5 sm:pb-3.5">
-        {p.forme
-          ? <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-2 text-[13px] sm:!px-3 sm:text-sm">Personnaliser</button>
-          : <a href={`#/produit/${p.id}`} className="btn-primaire min-w-0 flex-1 !min-h-[42px] !px-2 text-[13px] sm:!px-3 sm:text-sm">Commander</a>}
-        {p.forme && <button type="button" onClick={(e) => { rebond(e.currentTarget); commander() }} aria-pressed={choisi} aria-label={choisi ? `${p.nom} est dans le panier (${qteChoisie}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={choisi ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`relative grid h-[42px] w-[42px] flex-none place-items-center rounded-xl border-2 border-ambre text-encre transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_36px_-12px_rgba(244,189,63,.95)] ${choisi ? 'btn-panier-actif bg-ambre !text-[#0E1621] shadow-[0_14px_28px_-12px_rgba(244,189,63,.95)]' : 'bg-white shadow-lueur hover:bg-ambre'}`}>
-          <Icone nom="panier" taille={20} plein={false} />
-          {choisi && <span key={qteChoisie} className="badge-saut absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-encre px-1 text-[11px] font-extrabold text-ambre ring-2 ring-white">{qteChoisie > 1 ? qteChoisie : <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>}</span>}
-        </button>}
+      <div className="flex gap-1 p-3 min-[390px]:gap-1.5 sm:gap-2 sm:px-4 sm:pb-4">
+        {p.forme && <a href={`#/studio/${p.id}`} aria-label={`Personnaliser : ${p.nom}`} title="Personnaliser" className="btn-carte btn-carte-palette"><Icone nom="palette" taille={24} /></a>}
+        <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className="btn-carte btn-fav">
+          <Icone nom="coeur" taille={24} plein={fav} />
+        </button>
+        <button type="button" onClick={(e) => { rebond(e.currentTarget); ajouter() }} aria-label={qte ? `${p.nom} est dans le panier (${qte}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={qte ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`btn-carte ${qte ? 'btn-carte-ajoute' : ''}`}>
+          <Icone nom="panier" taille={24} />
+          {qte > 0 && <span key={qte} className="badge-saut absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#D99E45] px-1 text-[11px] font-extrabold text-[#0E1621]">{qte}</span>}
+        </button>
       </div>
     </article>
   )
@@ -206,29 +221,20 @@ export function TitrePage({ surtitre, titre, children }) {
 
 export const Conteneur = ({ children, className = '' }) => <div className={`mx-auto w-full max-w-6xl px-4 md:px-8 ${className}`}>{children}</div>
 
-/* Timeline du parcours d'achat : chaque étape passée reçoit une coche animée */
-const PARCOURS = ['Panier', 'Livraison', 'Paiement', 'Validation']
-export function TimelineCommande({ etape, direct = false }) {
+/* Étapes d'achat en pastilles : 1. Panier — 2. Livraison — 3. Paiement.
+   « etape » va de 0 à 3 (3 = tout est terminé) ; « liens » rend cliquables les étapes déjà passées. */
+const PARCOURS = ['Panier', 'Livraison', 'Paiement']
+export function TimelineCommande({ etape, direct = false, liens = [] }) {
   return (
-    <ol className="relative mb-7 grid grid-cols-4" aria-label="Étapes de la commande">
-      {(direct ? ['Votre objet', ...PARCOURS.slice(1)] : PARCOURS).map((t, i) => {
+    <ol className="mb-5 flex items-center" aria-label="Étapes de la commande">
+      {(direct ? ['Objet', ...PARCOURS.slice(1)] : PARCOURS).map((t, i) => {
         const fait = i < etape, actuel = i === etape
+        const contenu = <>{fait ? <Icone nom="ok" taille={15} className="flex-none" /> : <span aria-hidden="true">{i + 1}.</span>}<span>{t}</span>{(fait || actuel) && <span className="sr-only">{fait ? ' : terminé' : ' : en cours'}</span>}</>
+        const style = `flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold sm:px-5 sm:text-sm ${fait || actuel ? 'bg-encre text-creme' : 'bg-pierre/70 text-gris'}`
         return (
-          <li key={t} aria-current={actuel ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
-            {i > 0 && (
-              <span className="absolute right-1/2 top-[17px] h-1 w-full -translate-y-1/2 overflow-hidden rounded-full bg-pierre" aria-hidden="true">
-                <span className="block h-full rounded-full bg-valide transition-[width] duration-700 ease-out" style={{ width: i <= etape ? '100%' : '0%', transitionDelay: `${(i - 1) * 120}ms` }} />
-              </span>
-            )}
-            <span className={`relative z-10 grid h-9 w-9 place-items-center rounded-full border-[3px] text-sm font-extrabold transition-colors duration-500 ${fait ? 'border-valide bg-valide text-white' : actuel ? 'border-encre bg-ambre text-encre shadow-lueur' : 'border-pierre bg-white text-gris'}`}>
-              {fait ? (
-                <svg key={`v${i}-${etape}`} viewBox="0 0 24 24" width="18" height="18" className="coche-pop" aria-hidden="true" style={{ animationDelay: `${i * 120}ms` }}>
-                  <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="coche-trait" style={{ animationDelay: `${i * 120 + 120}ms` }} />
-                </svg>
-              ) : i + 1}
-              {actuel && <span className="absolute inset-0 animate-ping rounded-full border-2 border-ambre opacity-60" aria-hidden="true" />}
-            </span>
-            <span className={`text-xs font-bold sm:text-sm ${fait ? 'text-valide' : actuel ? 'text-encre' : 'text-gris'}`}>{t}<span className="sr-only">{fait ? ' : terminé' : actuel ? ' : en cours' : ''}</span></span>
+          <li key={t} aria-current={actuel ? 'step' : undefined} className={`flex items-center ${i ? 'flex-1' : ''}`}>
+            {i > 0 && <span className={`h-0.5 min-w-2 flex-1 ${i <= etape ? 'bg-encre' : 'bg-pierre'}`} aria-hidden="true" />}
+            {fait && liens[i] ? <a href={liens[i]} className={`${style} hover:bg-nuit hover:text-white`}>{contenu}</a> : <span className={style}>{contenu}</span>}
           </li>
         )
       })}

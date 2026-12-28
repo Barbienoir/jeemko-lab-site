@@ -17,7 +17,6 @@ export default {
       fontFamily: {
         titre: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
         sans: ['Manrope', 'system-ui', 'sans-serif'],
-        manuscrite: ['Caveat', 'cursive'], // titre « Avis client » uniquement
       },
     },
   },

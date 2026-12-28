@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useApp, telPropre } from './store.jsx'
 import { PRODUITS, AVIS_EXEMPLES, TEMOIGNAGES, AFFICHER_EXEMPLES, moyenneNotes, noteAffichee } from './data.js'
 import { Icone, Pastille, Conteneur } from './ui.jsx'
@@ -199,50 +199,33 @@ function useTemoignages() {
   return { liste: TEMOIGNAGES.filter((t) => t.exemple), exemples: true }
 }
 
-/* Organisme · Testimonials (« Avis client ») : titre manuscrit, note dans une pastille blanche,
-   carte blanche centrée avec grands guillemets ambre et nom du client dans une étiquette ambre.
-   Un témoignage à la fois, flèches et points ; défilement automatique coupé au survol,
-   au focus et quand l'appareil demande moins d'animations. */
-export function Temoignages({ titre = 'Avis client', className = '' }) {
+/* Organisme · Testimonials : titre, moyenne, puis une carte par client.
+   La mention « Achat vérifié » n'apparaît que pour un avis relié à une vraie commande livrée. */
+export function Temoignages({ titre = 'Ils ont commandé chez Jeemko Lab', className = '' }) {
   const { liste, exemples } = useTemoignages()
-  const [i, setI] = useState(0)
-  const [pause, setPause] = useState(false)
-  const n = liste.length
-  useEffect(() => {
-    if (n < 2 || pause || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setI((x) => (x + 1) % n), 7000)
-    return () => clearInterval(id)
-  }, [n, pause])
-  if (!n) return null
-  const t = liste[i % n]
-  const aller = (d) => setI((x) => (x + d + n) % n)
+  if (!liste.length) return null
+  const notes = liste.filter((t) => t.note)
   return (
-    <section aria-labelledby="titre-temoignages" aria-roledescription="carrousel" className={`relative overflow-hidden pb-6 pt-14 md:pb-8 md:pt-20 ${className}`}>
-      <div className="points absolute inset-0 opacity-50" aria-hidden="true" />
-      <div className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-ambre/30 blur-3xl" aria-hidden="true" />
-      <Conteneur className="relative flex flex-col items-center text-center">
-        <h2 id="titre-temoignages" className="font-manuscrite text-[56px] font-bold leading-none tracking-normal text-encre md:text-[76px]">{titre}</h2>
-        <div className="-mt-1 grid h-12 min-w-[220px] place-items-center rounded-2xl bg-white px-6 shadow-verre md:min-w-[260px]">
-          {t.note ? <Etoiles note={t.note} taille={30} /> : <span className="text-sm font-bold text-gris">Clients de l’atelier</span>}
-        </div>
-        {exemples && <p className="mt-3 text-sm text-gris"><b className="text-encre">Témoignages d’exemple</b> pour la maquette.</p>}
-        <div className="relative mt-10 w-full max-w-2xl" onMouseEnter={() => setPause(true)} onMouseLeave={() => setPause(false)} onFocus={() => setPause(true)} onBlur={() => setPause(false)}>
-          <figure key={t.id} aria-roledescription="diapositive" aria-label={`${(i % n) + 1} sur ${n}`} className="apparait-doux relative rounded-3xl bg-white px-8 pb-14 pt-12 shadow-verre sm:px-20 sm:pt-12">
-            <span className="absolute left-4 top-1 font-titre text-[88px] font-extrabold leading-none text-ambre sm:left-6 sm:text-[110px]" aria-hidden="true">“</span>
-            <blockquote className="relative text-[18px] font-semibold leading-relaxed text-encre sm:text-[21px]">{t.citation}</blockquote>
-            {t.role && <p className="relative mt-4 text-sm font-semibold text-gris">{t.role}</p>}
-            {t.exemple && <span className="relative mt-3 inline-block"><PastilleExemple /></span>}
-            <span className="absolute -bottom-6 right-4 font-titre text-[88px] font-extrabold leading-none text-ambre sm:right-6 sm:text-[110px]" aria-hidden="true">”</span>
-            <figcaption className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ambre px-6 py-2.5 text-[15px] font-extrabold uppercase tracking-[0.2em] text-[#0E1621] shadow-lueur">{t.nom}</figcaption>
-          </figure>
-        </div>
-        {n > 1 && (
-          <div className="mt-12 flex items-center gap-4">
-            <button type="button" onClick={() => aller(-1)} aria-label="Témoignage précédent" className="grid h-11 w-11 place-items-center rounded-full border border-white/90 bg-white/70 shadow-verre hover:bg-white"><Icone nom="retour" taille={20} /></button>
-            <div className="flex gap-1.5">{liste.map((x, k) => (<button key={x.id} type="button" onClick={() => setI(k)} aria-label={`Témoignage ${k + 1} : ${x.nom}`} aria-current={k === i % n ? 'true' : undefined} className="grid h-6 w-6 place-items-center"><span className={`block h-2 rounded-full transition-all ${k === i % n ? 'w-6 bg-ambre' : 'w-2 bg-gris/40'}`} /></button>))}</div>
-            <button type="button" onClick={() => aller(1)} aria-label="Témoignage suivant" className="grid h-11 w-11 place-items-center rounded-full border border-white/90 bg-white/70 shadow-verre hover:bg-white"><Icone nom="fleche" taille={20} /></button>
-          </div>
-        )}
+    <section aria-labelledby="titre-temoignages" className={`border-t border-[#E1E7ED] bg-white py-10 md:py-14 ${className}`}>
+      <Conteneur>
+        <h2 id="titre-temoignages" className="max-w-[14em] text-[28px] font-extrabold leading-tight md:max-w-none md:text-4xl">{titre}</h2>
+        {notes.length > 0 && <p className="mt-2 flex items-center gap-1.5 text-[15px] font-semibold text-gris"><Icone nom="etoile" taille={18} plein className="text-ambre" /><span>{`${noteAffichee(moyenneNotes(notes))} / 5`}</span><span aria-hidden="true">·</span><span>{`${notes.length} avis`}</span></p>}
+        {exemples && <p className="mt-2 text-sm text-gris"><b className="text-encre">Témoignages d’exemple</b> pour la maquette.</p>}
+        <ul className="mt-5 grid gap-3 md:grid-cols-3 md:gap-5">
+          {liste.map((t) => (
+            <li key={t.id} className="carte p-4 md:p-5">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[#E6EDF3] text-lg font-bold text-gris" aria-hidden="true">{t.nom[0]}</span>
+                <div className="min-w-0">
+                  <p className="text-[15px] leading-snug"><b>{t.nom}</b>{t.verifie ? <span className="text-sm text-gris"> · <span>Achat vérifié</span></span> : t.role && <span className="text-sm text-gris"> · <span>{t.role}</span></span>}</p>
+                  {t.note && <Etoiles note={t.note} taille={17} />}
+                </div>
+              </div>
+              <blockquote className="mt-3 text-[15px] leading-relaxed">{t.citation}</blockquote>
+              {t.exemple && <span className="mt-3 inline-block"><PastilleExemple /></span>}
+            </li>
+          ))}
+        </ul>
       </Conteneur>
     </section>
   )

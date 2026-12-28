@@ -50,13 +50,13 @@ function PrixPack({ p, grand = false }) {
 export function CartePack({ p }) {
   const [a] = p.images || []
   return (
-    <article className="carte group flex h-full flex-col overflow-hidden p-2 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(30,60,90,.35)]">
-      <a href={`#/pack/${p.id}`} className="block overflow-hidden rounded-2xl">
+    <article className="carte group flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-[#C3CFDA]">
+      <a href={`#/pack/${p.id}`} className="block">
         <ImageCarte src={a} alt={p.nom}>
           {p.etiquette && <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold ${p.saison ? 'bg-alerte text-white' : 'bg-citron text-[#0E1621]'}`}>{p.etiquette}</span>}
         </ImageCarte>
       </a>
-      <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-4">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="truncate text-[11px] font-extrabold uppercase tracking-wider text-olive">{p.surtitre}</p>
         <h3 className="line-clamp-2 min-h-[2.5em] font-sans text-[19px] font-bold leading-tight"><a href={`#/pack/${p.id}`} className="hover:underline">{p.nom}</a></h3>
         <p className="line-clamp-2 min-h-[2.75em] text-sm leading-snug text-gris" title={p.desc}>{p.desc}</p>
@@ -64,7 +64,7 @@ export function CartePack({ p }) {
         <div className="mt-auto pt-1"><PrixPack p={p} /></div>
         {p.surDevis
           ? <a href={`#/pro?pack=${p.id}`} className="btn-contour w-full !min-h-[46px] text-[15px]">Demander un devis</a>
-          : <a href={`#/composer/${p.id}`} className="btn-primaire w-full !min-h-[46px] text-[15px]">Composer ce pack</a>}
+          : <a href={`#/composer/${p.id}`} className="btn-noir w-full !min-h-[46px] text-[15px]">Composer ce pack</a>}
       </div>
     </article>
   )
