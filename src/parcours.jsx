@@ -1,7 +1,7 @@
 /* Parcours V2 : « Envie d'un objet ? » → univers → objets les plus demandés → personnalisation.
    Le client n'est pas forcé de passer par un catalogue : il choisit une gamme, ou demande librement
    ce qu'il veut (texte, photo ou fichier STL). */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
 import { PRODUITS, UNIVERS, CATEGORIES, LIMITES, dansUnivers, universDe, suggestions, deviner, fcfa, prixDepart } from './data.js'
 import { Icone, CarteProduit, Conteneur, ImageCarte } from './ui.jsx'
@@ -46,6 +46,63 @@ export function EncartDemande({ u }) {
   )
 }
 
+/* Carrousel de l'accroche : fondu automatique, pause (bouton, survol ou clavier), points et balayage au doigt */
+const PHOTOS_ACCROCHE = [
+  ['photos/marque-porte-cles.jpg', 'Porte-clés jaune et son étiquette Jeemko Lab'],
+  ['photos/marque-support-tel.jpg', 'Support de téléphone noir avec carte Jeemko Lab'],
+  ['photos/marque-pot.jpg', 'Pot hexagonal jaune personnalisé'],
+  ['photos/marque-volumes.jpg', 'Volumes éducatifs : cube, sphère, cylindre et cône'],
+  ['photos/pc-prenoms-3d.jpg', 'Porte-clés prénoms en relief'],
+  ['photos/vase-spirale.jpg', 'Vase spirale rouge'],
+  ['photos/support-vague.jpg', 'Supports de téléphone en vague'],
+  ['photos/dragons.jpg', 'Dragons articulés multicolores'],
+]
+const mouvementReduit = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function CarrouselAccroche() {
+  const n = PHOTOS_ACCROCHE.length
+  const [vue, setVue] = useState(0)
+  const [lecture, setLecture] = useState(() => !mouvementReduit())
+  const [retenu, setRetenu] = useState(false) // survol à la souris ou focus clavier
+  const depart = useRef(null)
+  useEffect(() => {
+    if (!lecture || retenu) return
+    const id = setTimeout(() => setVue((v) => (v + 1) % n), 4200)
+    return () => clearTimeout(id)
+  }, [lecture, retenu, vue, n])
+  const finGeste = (e) => {
+    if (depart.current === null) return
+    const dx = e.changedTouches[0].clientX - depart.current
+    depart.current = null
+    if (Math.abs(dx) > 40) setVue((v) => (v + (dx < 0 ? 1 : n - 1)) % n)
+  }
+  return (
+    <div role="group" aria-roledescription="carrousel" aria-label="Objets imprimés par Jeemko Lab" className="relative"
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setRetenu(true) }} onPointerLeave={() => setRetenu(false)}
+      onFocus={(e) => { if (e.target.matches(':focus-visible')) setRetenu(true) }} onBlur={() => setRetenu(false)}
+      onTouchStart={(e) => { depart.current = e.touches[0].clientX }} onTouchEnd={finGeste} onTouchCancel={() => { depart.current = null }}>
+      <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[2rem] bg-pierre/40">
+        {PHOTOS_ACCROCHE.map(([src, alt], i) => (
+          <img key={src} src={src} alt={i === vue ? alt : ''} aria-hidden={i !== vue} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none ${i === vue ? 'opacity-100' : 'opacity-0'}`} />
+        ))}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0E1621]/55 to-transparent" aria-hidden="true" />
+        <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+          <div className="flex">
+            {PHOTOS_ACCROCHE.map(([src, alt], i) => (
+              <button key={src} type="button" onClick={() => setVue(i)} aria-label={`Photo ${i + 1} : ${alt}`} aria-current={i === vue ? 'true' : undefined} className="grid h-11 w-6 place-items-center">
+                <span className={`block h-2 rounded-full transition-all ${i === vue ? 'w-5 bg-[#F4BD3F]' : 'w-2 bg-[#F1F5F9]'}`} />
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setLecture(!lecture)} aria-label={lecture ? 'Mettre le carrousel en pause' : 'Lancer le carrousel'} className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[#0E1621]/80 text-[#F1F5F9] hover:bg-[#0E1621]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={lecture ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} /></svg>
+          </button>
+        </div>
+      </div>
+      <span className="absolute -top-4 right-4 rounded-2xl border-2 border-[#0E1621] bg-[#FFFFFF] px-3 py-1.5 font-titre text-sm font-extrabold text-[#0E1621] md:px-4 md:py-2 md:text-lg">Fabriqué à Dakar · 24 à 72 h</span>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ Accueil */
 export function Accueil() {
   const [filtre, setFiltre] = useState('tous')
@@ -67,10 +124,7 @@ export function Accueil() {
               <a href="#/demande" className="font-bold text-olive underline underline-offset-4">J’ai déjà une idée précise</a>
             </div>
           </div>
-          <div className="relative hidden md:block">
-            <img src="photos/marque-porte-cles.jpg" alt="Porte-clés jaune Jeemko Lab" className="aspect-[5/4] w-full rounded-[2rem] object-cover" />
-            <span className="absolute -bottom-4 left-6 rounded-2xl border-2 border-encre bg-white px-4 py-2 font-titre text-lg font-extrabold text-[#0E1621]">Fabriqué à Dakar · 24 à 72 h</span>
-          </div>
+          <CarrouselAccroche />
         </Conteneur>
       </section>
 

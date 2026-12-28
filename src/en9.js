@@ -2,6 +2,8 @@
    nouveaux objets du catalogue (éducation, Noël, événements) et écrans atelier ajoutés ensuite
    (Fichiers STL, Packs et collections, Créations clients). */
 export default {
+  'Objets imprimés par Jeemko Lab': 'Objects printed by Jeemko Lab', 'Mettre le carrousel en pause': 'Pause the carousel', 'Lancer le carrousel': 'Play the carousel',
+  'Espace atelier (admin)': 'Workshop area (admin)', 'Commandes, production, catalogue et devis. Réservé à l’équipe Jeemko Lab.': 'Orders, production, catalog and quotes. For the Jeemko Lab team only.',
   // Collections, types et filtres de packs
   'Bureau & études': 'Office & study',
   'Cadeaux': 'Gifts',

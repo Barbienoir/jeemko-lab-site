@@ -235,3 +235,14 @@ export function TimelineCommande({ etape, direct = false }) {
     </ol>
   )
 }
+
+/* Accès à l'espace atelier (administration), réservé à l'équipe */
+export function AccesAtelier({ className = '' }) {
+  return (
+    <a href="#/admin" className={`carte flex min-h-[56px] items-center gap-3 p-4 hover:border-encre ${className}`}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-olive" aria-hidden="true"><path d="M6 11h12v9H6v-9Zm2 0V8a4 4 0 0 1 8 0v3" /></svg>
+      <span className="min-w-0 flex-1"><b className="block">Espace atelier (admin)</b><span className="text-sm text-gris">Commandes, production, catalogue et devis. Réservé à l’équipe Jeemko Lab.</span></span>
+      <Icone nom="fleche" taille={20} className="flex-none" />
+    </a>
+  )
+}

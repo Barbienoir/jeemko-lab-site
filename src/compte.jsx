@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from './store.jsx'
-import { Icone, Conteneur, TitrePage, Pastille, CarteProduit } from './ui.jsx'
+import { AccesAtelier, Icone, Conteneur, TitrePage, Pastille, CarteProduit } from './ui.jsx'
 import { PRODUITS, STATUTS, ZONES, fcfa, zoneValide, cheminSuivi } from './data.js'
 
 export const REGIONS = ['Dakar', 'Diourbel', 'Fatick', 'Kaffrine', 'Kaolack', 'Kédougou', 'Kolda', 'Louga', 'Matam', 'Saint-Louis', 'Sédhiou', 'Tambacounda', 'Thiès', 'Ziguinchor']
@@ -232,6 +232,7 @@ export function Profil() {
       <h1 className="mt-5 text-4xl font-extrabold">Mon profil</h1>
       <p className="mt-2 text-gris">Connectez-vous pour retrouver vos favoris, vos créations et vos commandes.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2"><a href="#/connexion" className="btn-primaire">Se connecter</a><a href="#/connexion/inscription" className="btn-contour">Créer un compte</a></div>
+      <AccesAtelier className="mt-8 text-left" />
     </Conteneur>
   )
   const u = utilisateur
@@ -291,6 +292,7 @@ export function Profil() {
         favs.length ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{favs.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
           : <div className="carte p-8 text-center"><p className="text-lg font-bold">Pas encore de favoris</p><p className="mt-1 text-gris">Touchez le cœur d’un objet pour le retrouver ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Voir le catalogue</a></div>
       )}
+      <AccesAtelier className="mt-8" />
     </Conteneur>
   )
 }
