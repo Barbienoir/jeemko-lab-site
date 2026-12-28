@@ -7,13 +7,14 @@ import QRCode from 'qrcode'
 import { useApp, telPropre } from './store.jsx'
 import { PRODUITS, STATUTS, PRETE, LIVREE, dejaRecu, resteAPayer, etatPaiement, ETAPES_CLIENT, etapeClient, jetonSuivi, cheminSuivi, lienSuivi, fcfa } from './data.js'
 import { telechargerRecu } from './recu.js'
+import { SERVEUR } from './serveur.js'
 import { Icone, TitrePage, Conteneur, Pastille, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
 
 export const telLisible = (t) => String(t).replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4')
 export const estRetrait = (c) => /atelier/i.test(c.zone)
 // Lien affiché dans le message : court et lisible (le vrai lien complet est dans le bouton)
-export const lienCourt = (code) => `jeemkolab.sn/${cheminSuivi(code)}`
-export const messageSuivi = (c) => `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab est bien reçue. Suivez-la ici : ${lienSuivi(c.code)}${estRetrait(c) ? '\nPour la récupérer à l’atelier, montrez le QR code de votre reçu.' : ''}`
+export const lienCourt = (c) => `jeemkolab.sn/${cheminSuivi(c)}`
+export const messageSuivi = (c) => `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab est bien reçue. Suivez-la ici : ${lienSuivi(c)}${estRetrait(c) ? '\nPour la récupérer à l’atelier, montrez le QR code de votre reçu.' : ''}`
 const lienSms = (tel, texte) => `sms:+221${telPropre(tel)}?body=${encodeURIComponent(texte)}`
 
 /* Bouton de téléchargement du reçu PDF (confirmation, suivi, détail de commande) */
@@ -29,11 +30,12 @@ export function BoutonRecu({ commande, className = 'btn-primaire', texte = 'Tél
 }
 
 /* QR code d'une commande : il contient le lien personnel (l'atelier le scanne au retrait) */
-export function QrSuivi({ code, taille = 132 }) {
+export function QrSuivi({ commande, taille = 132 }) {
+  const { code } = commande, lien = lienSuivi(commande)
   const [src, setSrc] = useState('')
   useEffect(() => {
-    QRCode.toDataURL(lienSuivi(code), { margin: 1, width: taille * 2, color: { dark: '#0E1621', light: '#FFFFFF' } }).then(setSrc).catch(() => setSrc(''))
-  }, [code, taille])
+    QRCode.toDataURL(lien, { margin: 1, width: taille * 2, color: { dark: '#0E1621', light: '#FFFFFF' } }).then(setSrc).catch(() => setSrc(''))
+  }, [lien, taille])
   return src ? <img src={src} width={taille} height={taille} alt={`QR code de la commande ${code}`} className="rounded-xl bg-white p-1.5 shadow-verre" /> : <span style={{ width: taille, height: taille }} className="block rounded-xl bg-pierre" />
 }
 
@@ -75,7 +77,7 @@ export function MessageLien({ commande: c, canal = 'whatsapp' }) {
       <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-white p-3 text-[15px] leading-snug shadow-sm">
         <p>Bonjour {c.nom.split(' ')[0]}, votre commande Jeemko Lab est bien reçue ✅</p>
         <p className="mt-1.5">Suivez-la ici :</p>
-        <a href={`#/${cheminSuivi(c.code)}`} className="mt-0.5 block break-all font-bold text-[#1F6FB2] underline">{lienCourt(c.code)}</a>
+        <a href={`#/${cheminSuivi(c)}`} className="mt-0.5 block break-all font-bold text-[#1F6FB2] underline">{lienCourt(c)}</a>
         {estRetrait(c) && <p className="mt-1.5">Pour la récupérer à l’atelier, montrez le QR code de votre reçu.</p>}
       </div>
     </figure>
@@ -104,7 +106,7 @@ export function LienSuivi({ commande: c }) {
         <MessageLien commande={c} canal={canal} />
       </div>
       <div className="grid gap-2 p-5 sm:grid-cols-2">
-        <a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire">Suivre ma commande <Icone nom="fleche" taille={18} /></a>
+        <a href={`#/${cheminSuivi(c)}`} className="btn-primaire">Suivre ma commande <Icone nom="fleche" taille={18} /></a>
         {canal === 'sms'
           ? <a href={lienSms(c.tel, texte)} className="btn-contour"><Icone nom="bulle" taille={18} /> Me le renvoyer par SMS</a>
           : <a href={`https://wa.me/221${telPropre(c.tel)}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Me le renvoyer sur WhatsApp</a>}
@@ -130,13 +132,24 @@ const suiteDe = (c) => {
 
 /* Page ouverte par le lien personnel (#/s/<jeton>) */
 export function SuiviPerso() {
-  const { route, commandes, aller, retenirTel } = useApp()
-  const c = commandes.find((x) => jetonSuivi(x.code) === route.id)
+  const { route, commandes, aller, retenirTel, serveurEtat } = useApp()
+  const c = commandes.find((x) => jetonSuivi(x) === route.id)
   useEffect(() => { if (c) retenirTel(c.tel) }, [c?.code]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!c && SERVEUR && serveurEtat.lien !== 'lu') return (
+    <Conteneur className="max-w-xl py-12 text-center">
+      {serveurEtat.lien === 'erreur' ? (
+        <>
+          <h1 className="text-3xl font-extrabold">Connexion impossible</h1>
+          <p className="mt-2 text-gris">Vérifiez votre connexion internet, puis réessayez.</p>
+          <button type="button" onClick={serveurEtat.rafraichir} className="btn-primaire mt-6">Réessayer</button>
+        </>
+      ) : <p role="status" className="text-lg font-bold">Recherche de votre commande…</p>}
+    </Conteneur>
+  )
   if (!c) return (
     <Conteneur className="max-w-xl py-12 text-center">
       <h1 className="text-3xl font-extrabold">Ce lien de suivi n’est plus valide</h1>
-      <p className="mt-2 text-gris">Vérifiez le message reçu par SMS ou WhatsApp, ou retrouvez votre commande avec votre numéro.</p>
+      <p className="mt-2 text-gris">{SERVEUR ? 'Vérifiez le message reçu par SMS ou WhatsApp, ou écrivez à l’atelier.' : 'Vérifiez le message reçu par SMS ou WhatsApp, ou retrouvez votre commande avec votre numéro.'}</p>
       <a href="#/suivi" className="btn-primaire mt-6">Retrouver ma commande</a>
     </Conteneur>
   )
@@ -165,7 +178,7 @@ export function SuiviPerso() {
 
       <div className="mt-5 grid gap-5 md:grid-cols-[1fr_300px]">
         <section className="carte flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:text-left md:flex-col md:text-center" aria-labelledby="qr-retrait">
-          <QrSuivi code={c.code} taille={150} />
+          <QrSuivi commande={c} taille={150} />
           <div>
             <h2 id="qr-retrait" className="font-sans text-lg font-extrabold">{retrait ? 'Votre QR code de retrait' : 'Votre QR code de livraison'}</h2>
             <p className="mt-1 text-sm text-gris">{retrait ? 'À l’atelier, montrez ce QR code (ou votre reçu) : nous le scannons et vous remettons votre commande.' : 'Montrez ce QR code au livreur : il confirme que c’est bien votre commande.'} Rien à retenir.</p>
@@ -234,7 +247,8 @@ export function Suivi() {
   const [err, setErr] = useState('')
   // Anciens liens (#/suivi/JKL-1047) et notifications : ils mènent au suivi personnel
   useEffect(() => {
-    if (route.id && commandes.some((x) => x.code === route.id.toUpperCase())) aller(cheminSuivi(route.id.toUpperCase()))
+    const c = route.id && commandes.find((x) => x.code === route.id.toUpperCase())
+    if (c) aller(cheminSuivi(c))
   }, [route.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const telsAppareil = [...new Set([...(utilisateur ? [utilisateur.tel] : []), ...(mesTels || [])])]
   const surCetAppareil = commandes.filter((x) => telsAppareil.includes(telPropre(x.tel)))
@@ -249,9 +263,9 @@ export function Suivi() {
   const listeCommandes = (items, titre) => (
     <section className="carte mt-4 p-4 md:p-5" aria-label={titre}>
       <h2 className="mb-3 font-sans text-base font-extrabold">{titre}</h2>
-      <ul className="grid gap-2">{items.map((x) => (
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{items.map((x) => (
         <li key={x.code}>
-          <a href={`#/${cheminSuivi(x.code)}`} className="flex w-full items-center gap-3 rounded-2xl border border-pierre bg-white/80 p-3 text-left transition hover:bg-white">
+          <a href={`#/${cheminSuivi(x)}`} className="flex w-full items-center gap-3 rounded-2xl border border-pierre bg-white/80 p-3 text-left transition hover:bg-white">
             <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl ${x.statut === LIVREE ? 'bg-valide text-white' : 'bg-ambre text-[#0E1621]'}`}><Icone nom={x.statut === LIVREE ? 'ok' : 'cube'} taille={20} /></span>
             <span className="min-w-0 flex-1"><b className="block truncate">{x.lignes[0]?.nom}{x.lignes.length > 1 ? ` + ${x.lignes.length - 1}` : ''}</b><span className="text-sm text-gris">{new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · {fcfa(x.total)}</span></span>
             <Pastille ton={x.statut >= PRETE ? 'vert' : 'ambre'}>{x.statut === LIVREE ? STATUTS[LIVREE] : ETAPES_CLIENT[etapeClient(x.statut)]}</Pastille>
@@ -262,9 +276,16 @@ export function Suivi() {
   )
   return (
     <Conteneur className="max-w-3xl py-8">
-      <TitrePage surtitre="Sans compte, sans code" titre="Suivre ma commande">Après votre commande, vous avez reçu un lien de suivi par SMS ou WhatsApp : ouvrez-le. Lien perdu ? Votre numéro suffit.</TitrePage>
+      <TitrePage surtitre="Sans compte, sans code" titre="Suivre ma commande">Après votre commande, vous avez reçu un lien de suivi par SMS ou WhatsApp : ouvrez-le. <span>{SERVEUR ? 'Lien perdu ? L’atelier vous le renvoie.' : 'Lien perdu ? Votre numéro suffit.'}</span></TitrePage>
       {surCetAppareil.length > 0 && listeCommandes(surCetAppareil, 'Vos commandes sur ce téléphone')}
-      <form onSubmit={chercher} noValidate className="carte mt-4 p-5">
+      {/* Avec le serveur, pas de recherche par numéro : n'importe qui pourrait lire l'adresse d'un client */}
+      {SERVEUR ? (
+        <section className="carte mt-4 p-5" aria-labelledby="lien-perdu">
+          <h2 id="lien-perdu" className="font-sans text-lg font-extrabold">Lien perdu ?</h2>
+          <p className="mt-1 text-gris">Écrivez à l’atelier depuis le numéro utilisé pour la commande : nous vous renvoyons votre lien. Personne d’autre ne peut voir votre commande.</p>
+          <a href={lienWhatsApp('Bonjour, j’ai perdu le lien de suivi de ma commande. Pouvez-vous me le renvoyer ?')} target="_blank" rel="noreferrer" className="btn-primaire mt-4 w-full"><IconeWhatsApp /> Demander mon lien</a>
+        </section>
+      ) : <form onSubmit={chercher} noValidate className="carte mt-4 p-5">
         <label htmlFor="tel-suivi" className="etiquette">Numéro utilisé pour la commande</label>
         <div className="flex gap-2">
           <span className="grid h-[46px] flex-none place-items-center rounded-xl border border-[#C3CFDA] bg-pierre px-3 font-bold">+221</span>
@@ -272,7 +293,7 @@ export function Suivi() {
         </div>
         <button type="submit" className="btn-primaire mt-3 w-full">Renvoyer mon lien de suivi</button>
         <p className="mt-3 text-sm text-gris">Nous renvoyons le lien au numéro de la commande, par SMS ou WhatsApp. Personne d’autre ne peut voir votre commande.</p>
-      </form>
+      </form>}
       {err && <p role="alert" className="mt-4 rounded-xl border border-alerte bg-[#FBEBEB] p-3 font-semibold text-alerte">{err} <a href={lienWhatsApp('Je ne retrouve pas ma commande')} className="underline" target="_blank" rel="noreferrer">Aide WhatsApp</a></p>}
       {liste && (
         <>
@@ -280,7 +301,7 @@ export function Suivi() {
           {listeCommandes(liste.items, 'Démo : ouvrir le lien reçu')}
         </>
       )}
-      {!liste && <p className="mt-6 text-sm text-gris">Pour la démo : saisissez le <b>77 458 12 90</b> (commande en fabrication) ou le <b>77 111 22 33</b> (commande livrée).</p>}
+      {!SERVEUR && !liste && <p className="mt-6 text-sm text-gris">Pour la démo : saisissez le <b>77 458 12 90</b> (commande en fabrication) ou le <b>77 111 22 33</b> (commande livrée).</p>}
     </Conteneur>
   )
 }

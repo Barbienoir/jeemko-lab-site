@@ -11,6 +11,7 @@
     "serveur": "node server/index.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "jspdf": "^4.2.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

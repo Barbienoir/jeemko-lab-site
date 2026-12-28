@@ -179,7 +179,7 @@ function erreursLivraison(f, zone) {
   return x
 }
 export function Commande() {
-  const { panier: lePanier, setPanier, achatDirect, setAchatDirect, route, commandes, setCommandes, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
+  const { panier: lePanier, setPanier, achatDirect, setAchatDirect, route, creerCommande, aller, utilisateur, majCompte, signaler, retenirTel, setModaleCompte } = useApp()
   // « Commander » depuis la fiche produit : seul cet objet est commandé, le panier n'est pas touché
   const direct = route.query.get('direct') === '1' && !!achatDirect?.length
   const panier = direct ? achatDirect : lePanier
@@ -227,22 +227,30 @@ export function Commande() {
   const payer = () => { setEchec(''); setReussi(false); setEtape(3) }
   const confirmerPaiement = () => {
     setEncours(true); setEchec('')
-    setTimeout(() => {
+    setTimeout(async () => {
+      if (simuler) { setEncours(false); setEchec(simuler); setSimuler(''); setEtape(2); return }
+      let c
+      try { c = await enregistrer() } catch { setEncours(false); setEchec('envoi'); setEtape(2); return }
       setEncours(false)
-      if (simuler) { setEchec(simuler); setSimuler(''); setEtape(2); return }
       setReussi(true)
-      setTimeout(() => finaliser(), 1400)
+      setTimeout(() => finaliser(c), 1400)
     }, 1300)
   }
-  const finaliser = () => {
-    const max = Math.max(1041, ...commandes.map((c) => +c.code.split('-')[1]))
-    const code = `JKL-${max + 1}`, maintenant = new Date().toISOString()
+  // Un nouvel essai de la même commande garde la même clé : le serveur ne crée pas de doublon
+  const envoi = useRef({})
+  const enregistrer = () => {
     const lignes = panier.map((l) => { const p = produitLigne(l); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, ...(l.stl ? { fichier: l.stl.nom } : l.logo && !l.motif ? { fichier: l.logoNom || 'Logo du client', ...(/^data:/.test(l.logo) && l.logo.length < 400000 ? { apercu: l.logo } : {}) } : {}), details: l.pack ? detailPack(l) : [l.police, l.relief, l.taille, l.motif && `motif ${l.motif}`].filter(Boolean).join(' · '), g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h, ...(l.pack ? { pack: l.pack.id } : {}) } })
-    setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: zone === 'atelier' ? '' : f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, canal, statut: 0, etatPaiement: acompte >= total ? 'paye' : 'acompte', historique: [{ statut: 0, date: maintenant }], date: maintenant }, ...c])
+    const commande = { nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: zone === 'atelier' ? '' : f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, canal, etatPaiement: acompte >= total ? 'paye' : 'acompte' }
+    const contenu = JSON.stringify(commande)
+    if (envoi.current.contenu !== contenu) envoi.current = { contenu, cle: crypto.randomUUID?.() }
+    return creerCommande(commande, envoi.current.cle)
+  }
+  const finaliser = (c) => {
+    const { code, lignes } = c
     try { localStorage.setItem('jeemko.canal', canal) } catch { /* rien */ }
     const nom = f.nom.trim(), moyen = MOYENS[mode].nom
     signaler(
-      { pour: 'client', tel: f.tel, type: 'paiement', titre: 'Acompte reçu', texte: `Commande ${code} confirmée : ${fcfa(acompte)} payés via ${moyen}.`, code },
+      { pour: 'client', tel: f.tel, code, jeton: c.jeton, ...(etatPaiement(c) === 'a-verifier' ? { type: 'commande', titre: 'Commande reçue', texte: `${code} : l’atelier vérifie votre acompte.` } : { type: 'paiement', titre: 'Acompte reçu', texte: `Commande ${code} confirmée : ${fcfa(acompte)} payés via ${moyen}.` }) },
       { pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: `${fcfa(acompte)} via ${moyen} · ${code}`, lien: `admin/commandes?code=${code}` },
       { pour: 'atelier', type: 'commande', titre: lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${code} · ${nom} · ${fcfa(total)}`, lien: `admin/commandes?code=${code}` },
     )
@@ -257,7 +265,7 @@ export function Commande() {
   const choix = (on) => `flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3.5 py-2 transition ${on ? 'border-encre bg-white' : 'border-transparent bg-white shadow-[0_0_0_1px_#E1E7ED] hover:border-[#C3CFDA] dark:shadow-[0_0_0_1px_#243246]'}`
   return (
     <PageAchat etape={etape === 1 ? 1 : reussi ? 3 : 2} direct={direct} liens={etape === 3 ? [] : liens} retour={reussi || encours ? null : etape === 1 ? liens[0] : `#/${adresseEtape(etape - 1)}`}
-      titre={etape === 1 ? 'Comment souhaitez-vous recevoir votre commande ?' : etape === 2 ? (echec === 'delai' ? 'Le délai de paiement est dépassé' : echec ? 'Le paiement n’a pas abouti' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : 'Validez le paiement sur votre téléphone'}
+      titre={etape === 1 ? 'Comment souhaitez-vous recevoir votre commande ?' : etape === 2 ? (echec === 'envoi' ? 'La commande n’a pas été envoyée' : echec === 'delai' ? 'Le délai de paiement est dépassé' : echec ? 'Le paiement n’a pas abouti' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : 'Validez le paiement sur votre téléphone'}
       recap={<Recapitulatif nb={nb} sous={sous} zone={zoneChoisie} />} recapMobile={etape === 2}>
       {direct && etape === 1 && (() => {
         const l = panier[0], p = produitLigne(l)
@@ -333,7 +341,7 @@ export function Commande() {
       ) : echec ? (
         <div role="alert" className="carte flex flex-col items-center p-6 text-center md:p-10">
           <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FBEBEB] text-alerte"><Icone nom={echec === 'delai' ? 'horloge' : 'croix'} taille={30} /></span>
-          <p className="mt-4 max-w-md text-[17px]">{echec === 'delai' ? 'L’acompte n’a pas été payé dans les 24 h. La fabrication n’est pas lancée, mais votre panier est conservé.' : 'Vérifiez votre solde, puis réessayez. Votre panier est conservé.'}</p>
+          <p className="mt-4 max-w-md text-[17px]">{echec === 'delai' ? 'L’acompte n’a pas été payé dans les 24 h. La fabrication n’est pas lancée, mais votre panier est conservé.' : echec === 'envoi' ? 'Vérifiez votre connexion internet, puis réessayez. Votre panier est conservé.' : 'Vérifiez votre solde, puis réessayez. Votre panier est conservé.'}</p>
           <div className="mt-6 grid w-full max-w-md gap-2 sm:grid-cols-2">
             <button type="button" onClick={payer} className="btn-primaire">{echec === 'delai' ? 'Reprendre le paiement' : 'Réessayer'}</button>
             {echec === 'delai' ? <a href={liens[0]} className="btn-contour">{direct ? 'Voir mon objet' : 'Voir mon panier'}</a> : <button type="button" onClick={() => setEchec('')} className="btn-contour">Changer de moyen de paiement</button>}
@@ -410,13 +418,13 @@ export function Confirmation() {
       <div className="mx-auto max-w-2xl text-center">
         <span className="coche-pop mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
         <h1 className="mt-5 text-[32px] font-extrabold leading-tight md:text-5xl">{`Merci ${c.nom.split(' ')[0]}, votre commande est confirmée !`}</h1>
-        <p className="mt-3 text-lg text-gris">{etatPaiement(c) === 'paye' ? 'Votre paiement est bien reçu. Nous lançons la fabrication.' : 'Votre acompte est bien reçu. Nous lançons la fabrication.'}</p>
+        <p className="mt-3 text-lg text-gris">{etatPaiement(c) === 'a-verifier' ? 'L’atelier vérifie votre acompte, puis lance la fabrication.' : etatPaiement(c) === 'paye' ? 'Votre paiement est bien reçu. Nous lançons la fabrication.' : 'Votre acompte est bien reçu. Nous lançons la fabrication.'}</p>
       </div>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           <section className="carte overflow-hidden" aria-labelledby="titre-recu">
             <div className="flex items-center gap-4 p-5">
-              <QrSuivi code={c.code} taille={96} />
+              <QrSuivi commande={c} taille={96} />
               <div className="min-w-0 flex-1"><p className="text-sm font-bold text-gris">Votre reçu</p><h2 id="titre-recu" className="text-2xl font-extrabold leading-tight">Commande {c.code}</h2></div>
             </div>
             <dl className="space-y-1.5 border-t border-pierre/70 px-5 py-4 text-[15px]">

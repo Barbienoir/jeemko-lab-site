@@ -1,5 +1,5 @@
 /* Espace atelier · Demandes et devis : de la demande reçue à la commande créée, en 6 étapes */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useApp, telPropre } from './store.jsx'
 import { AtelierCreations } from './atelier.jsx'
 import { ETAPES_DEVIS, TAUX, devis as chiffrer, etapeDevis, devisRefuse, devisATraiter, objetDevis, calculAcompte, partAcompte, fcfa } from './data.js'
@@ -79,7 +79,7 @@ const CONSIGNES = [
 ]
 
 function FicheDevis({ d }) {
-  const { setDevis, commandes, setCommandes, notifier, signaler } = useApp()
+  const { setDevis, creerCommande, notifier, signaler } = useApp()
   const [prix, setPrix] = useState(d.prix ? String(d.prix) : '')
   const [delai, setDelai] = useState(d.delaiProd || '')
   const [calcul, setCalcul] = useState(d.calcul || '')
@@ -99,11 +99,17 @@ function FicheDevis({ d }) {
     notifier('Devis envoyé')
   }
   // La commande part sans paiement reçu : l'atelier vérifie l'acompte, puis complète la zone et la couleur
-  const creer = () => {
+  const [creation, setCreation] = useState(false)
+  const cle = useRef(null)
+  const creer = async () => {
     const total = +d.prix || 0
-    const code = `JKL-${Math.max(1041, ...commandes.map((c) => +c.code.split('-')[1] || 0)) + 1}`
-    const date = new Date().toISOString()
-    setCommandes((l) => [{ code, nom: d.contact, tel: telPropre(d.tel), adresse: '', lignes: [{ nom: `${d.type === 'lot' ? d.objet : objetDevis(d)} (devis ${d.code})`.slice(0, 110), couleur: 'À préciser', qte: quantite, prix: total / quantite, details: [d.dimensions, d.type === 'lot' ? d.usage : ''].filter(Boolean).join(' · '), fichier: d.fichier || '', apercu: d.apercu }], total, acompte: calculAcompte(total), etatPaiement: 'a-verifier', zone: 'À préciser', paiement: 'À préciser', statut: 0, date, historique: [{ statut: 0, date }] }, ...l])
+    let code
+    setCreation(true)
+    try {
+      cle.current ??= crypto.randomUUID?.()
+      ;({ code } = await creerCommande({ nom: d.contact, tel: telPropre(d.tel), adresse: '', lignes: [{ nom: `${d.type === 'lot' ? d.objet : objetDevis(d)} (devis ${d.code})`.slice(0, 110), couleur: 'À préciser', qte: quantite, prix: total / quantite, details: [d.dimensions, d.type === 'lot' ? d.usage : ''].filter(Boolean).join(' · '), fichier: d.fichier || '', apercu: d.apercu }], total, acompte: calculAcompte(total), etatPaiement: 'a-verifier', zone: 'À préciser', paiement: 'À préciser' }, cle.current))
+    } catch { setCreation(false); return notifier('Commande non créée : vérifiez votre connexion, puis réessayez.') }
+    setCreation(false)
     passer(5, { commande: code })
     signaler({ pour: 'client', tel: d.tel, type: 'commande', titre: 'Devis accepté', texte: `Commande ${code} créée à partir du devis ${d.code}.`, code })
     notifier('Commande créée', { libelle: 'Ouvrir', fn: () => { window.location.hash = `/admin/commandes?code=${code}` } })
@@ -115,7 +121,7 @@ function FicheDevis({ d }) {
     <button key="1" type="button" disabled={!complet} onClick={preparer} className="btn-primaire w-full">Enregistrer le devis</button>,
     <button key="2" type="button" disabled={!complet} onClick={() => setFenetre('envoyer')} className="btn-primaire w-full">Envoyer le devis par WhatsApp</button>,
     <button key="3" type="button" onClick={() => { passer(4); notifier('Devis accepté') }} className="btn-primaire w-full">Le client a accepté</button>,
-    <button key="4" type="button" onClick={creer} className="btn-primaire w-full">Créer la commande</button>,
+    <button key="4" type="button" disabled={creation} onClick={creer} className="btn-primaire w-full">Créer la commande</button>,
     <a key="5" href={`#/admin/commandes?code=${d.commande}`} className="btn-primaire w-full">Ouvrir la commande</a>,
   ][etape]
   return (

@@ -237,7 +237,7 @@ export function DetailCommande() {
             <p>{c.nom}</p><p className="text-gris">{c.zone.split(' (')[0]}{c.adresse ? ` · ${c.adresse}` : ''}</p><p className="text-gris">+221 {c.tel}</p>
           </section>
           <div className="grid gap-2">
-            <a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire">Suivre la fabrication</a>
+            <a href={`#/${cheminSuivi(c)}`} className="btn-primaire">Suivre la fabrication</a>
             <BoutonRecu commande={c} texte="Télécharger le reçu (PDF)" className="btn-contour" />
             <button type="button" onClick={recommander} className="btn-contour">Recommander ces objets</button>
             <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Une question ?</a>

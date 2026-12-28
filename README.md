@@ -28,6 +28,11 @@ Chaque envoi sur la branche `main` construit le site et le publie sur GitHub Pag
   L'étape est dans l'adresse (`#/commande?etape=2`), le bouton retour du téléphone recule d'une étape.
 - Accueil : bloc atelier et encart équipes dans `src/accueil.jsx`, avis clients dans `src/avis.jsx`.
 
+## Commandes sur le serveur
+
+Les commandes vont dans une base Supabase quand `.env.production` est rempli : voir
+[supabase/LISEZMOI.md](supabase/LISEZMOI.md). Code : `src/serveur.js` (appels) et `src/commandesServeur.js` (état).
+
 ## Packs, créations et serveur
 
 - Packs personnalisables et collection Noël (visible du 1er au 31 décembre, réglable
