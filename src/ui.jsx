@@ -230,10 +230,10 @@ export function TimelineCommande({ etape, direct = false, liens = [] }) {
       {(direct ? ['Objet', ...PARCOURS.slice(1)] : PARCOURS).map((t, i) => {
         const fait = i < etape, actuel = i === etape
         const contenu = <>{fait ? <Icone nom="ok" taille={15} className="flex-none" /> : <span aria-hidden="true">{i + 1}.</span>}<span>{t}</span>{(fait || actuel) && <span className="sr-only">{fait ? ' : terminé' : ' : en cours'}</span>}</>
-        const style = `flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold sm:px-5 sm:text-sm ${fait || actuel ? 'bg-encre text-creme' : 'bg-pierre/70 text-gris'}`
+        const style = `flex min-h-[36px] items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold sm:px-5 sm:text-sm ${etape >= PARCOURS.length ? 'bg-valide text-white' : fait || actuel ? 'bg-encre text-creme' : 'bg-pierre/70 text-gris'}`
         return (
           <li key={t} aria-current={actuel ? 'step' : undefined} className={`flex items-center ${i ? 'flex-1' : ''}`}>
-            {i > 0 && <span className={`h-0.5 min-w-2 flex-1 ${i <= etape ? 'bg-encre' : 'bg-pierre'}`} aria-hidden="true" />}
+            {i > 0 && <span className={`h-0.5 min-w-2 flex-1 ${etape >= PARCOURS.length ? 'bg-valide' : i <= etape ? 'bg-encre' : 'bg-pierre'}`} aria-hidden="true" />}
             {fait && liens[i] ? <a href={liens[i]} className={`${style} hover:bg-nuit hover:text-white`}>{contenu}</a> : <span className={style}>{contenu}</span>}
           </li>
         )

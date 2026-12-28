@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icone } from './ui.jsx'
 import { reduit } from './motion.js'
+import { gardes } from './store.jsx'
 import { STATUTS, ETATS_PAIEMENT, etatPaiement } from './data.js'
 
 const P = {
@@ -259,16 +260,15 @@ export function useGarde(modifie) {
   useEffect(() => { actif.current = modifie }, [modifie])
   useEffect(() => {
     const change = (e) => {
-      if (!actif.current) return
-      e.stopImmediatePropagation()
-      const voulu = new URL(e.newURL).hash
+      if (!actif.current) return false
       history.pushState(null, '', e.oldURL)
-      setCible(voulu)
+      setCible(new URL(e.newURL).hash)
+      return true
     }
     const ferme = (e) => { if (actif.current) e.preventDefault() }
-    window.addEventListener('hashchange', change, true)
+    gardes.add(change)
     window.addEventListener('beforeunload', ferme)
-    return () => { window.removeEventListener('hashchange', change, true); window.removeEventListener('beforeunload', ferme) }
+    return () => { gardes.delete(change); window.removeEventListener('beforeunload', ferme) }
   }, [])
   const liberer = () => { actif.current = false }
   const fenetre = cible !== null && (

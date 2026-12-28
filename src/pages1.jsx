@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from './store.jsx'
 import { UNIVERS, dansUnivers, PRODUITS, COULEURS, REALISATIONS, INSPIRATIONS, FAQ, fcfa, prixDepart, TELEPHONE, EMAIL } from './data.js'
 import { Icone, Visuel, CarteProduit, ImageCarte, TitrePage, Conteneur, Pastille, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
-import { AvisProduit, NoteProduit, Temoignages } from './avis.jsx'
+import { AvisProduit, Temoignages } from './avis.jsx'
 
 export function Fiche() {
   const { route, aller, favoris, basculerFavori, ajouterAuPanier, commanderDirect } = useApp()
@@ -12,14 +12,14 @@ export function Fiche() {
   const demandeAvis = route.query.get('avis') === '1' // lien « Donner mon avis » depuis le suivi d'une commande livrée
   const [onglet, setOnglet] = useState(demandeAvis ? 'avis' : 'desc')
   useEffect(() => { if (demandeAvis) setTimeout(() => document.getElementById('infos-produit')?.scrollIntoView({ behavior: 'smooth' }), 350) }, [demandeAvis])
-  const voirAvis = () => { setOnglet('avis'); document.getElementById('infos-produit')?.scrollIntoView({ behavior: 'smooth' }) }
+  const ligne = () => ({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })
   const fav = favoris.includes(p.id)
   const similaires = PRODUITS.filter((x) => x.cat === p.cat && x.id !== p.id).slice(0, 4)
   const photos = [...new Set([...(p.images || []), ...(p.photo ? [p.photo] : [])])]
   const galerie = [...(p.photo ? [] : [{ nom: 'Votre modèle' }]), ...photos.map((img, i) => ({ nom: i === 0 && p.photo ? 'Photo' : 'Exemple', img }))].slice(0, 4)
   return (
     <Conteneur className="py-6">
-      <nav aria-label="Fil d'Ariane" className="mb-4 text-sm text-gris"><a href="#/" className="hover:underline">Accueil</a>{UNIVERS.find((u) => dansUnivers(p, u)) && <> › <a href={`#/univers/${UNIVERS.find((u) => dansUnivers(p, u)).id}`} className="hover:underline">{UNIVERS.find((u) => dansUnivers(p, u)).nom}</a></>} › <span className="font-semibold text-encre">{p.nom}</span></nav>
+      <nav aria-label="Fil d'Ariane" className="mb-4 text-sm text-gris"><a href="#/catalogue" className="hover:underline">Catalogue</a>{UNIVERS.find((u) => dansUnivers(p, u)) && <> › <a href={`#/univers/${UNIVERS.find((u) => dansUnivers(p, u)).id}`} className="hover:underline">{UNIVERS.find((u) => dansUnivers(p, u)).nom}</a></>} › <span className="font-semibold text-encre">{p.nom}</span></nav>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2">
         <div className="min-w-0">
           <div className="carte relative aspect-square overflow-hidden bg-gradient-to-br from-white to-glace/70">
@@ -34,11 +34,10 @@ export function Fiche() {
         <div>
           <div className="mb-3 flex flex-wrap gap-2">{p.badge && <Pastille ton="ambre">{p.badge}</Pastille>}<Pastille ton="vert"><Icone nom="ok" taille={14} /> Fabriqué à Dakar</Pastille></div>
           <h1 className="text-[34px] font-extrabold leading-tight md:text-5xl">{p.nom}</h1>
-          <NoteProduit id={p.id} ouvrir={voirAvis} />
           <p className="mt-3 text-lg text-gris">{p.desc}</p>
-          <p className="mt-4 text-3xl font-extrabold">{p.prixFixe || p.tailles === false ? '' : 'dès '}{fcfa(prixDepart(p))}</p>
-          <p className="mt-1 flex items-center gap-1.5 font-semibold"><Icone nom="horloge" taille={18} /> Fabriqué en {p.delai} après l'acompte</p>
-          <div className="mt-6">
+          <p className="mt-4 text-3xl font-extrabold"><span className="mr-1.5 text-lg text-gris">Dès</span><span>{fcfa(prixDepart(p))}</span></p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold"><Icone nom="horloge" taille={18} /> <span>{`Fabrication en ${p.delai} après validation et acompte`}</span></p>
+          {p.couleurChoix !== false && <div className="mt-6">
             <p className="etiquette">Couleur : {COULEURS.find((c) => c.id === couleur).nom}</p>
             <div className="flex flex-wrap gap-2.5">
               {COULEURS.map((c) => (
@@ -48,21 +47,17 @@ export function Fiche() {
                 </button>
               ))}
             </div>
-          </div>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap xl:flex-nowrap">
-            {p.forme ? <>
-              <button type="button" onClick={() => aller(`studio/${p.id}`)} className="btn-primaire flex-1 whitespace-nowrap text-base"><Icone nom="cube" /> Personnaliser ce modèle</button>
-              <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
-            </> : <>
-              <button type="button" onClick={() => commanderDirect({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })} className="btn-primaire flex-1 whitespace-nowrap text-base">Commander <Icone nom="fleche" /></button>
-              <a href={lienWhatsApp(`Bonjour Jeemko Lab, je voudrais une variante de « ${p.nom} » (taille, couleur ou détail).`)} target="_blank" rel="noreferrer" className="btn-contour flex-1 whitespace-nowrap text-base"><IconeWhatsApp /> Demander une variante</a>
-            </>}
-            <div className="flex gap-3">
-              {!p.forme && <button type="button" onClick={() => ajouterAuPanier({ id: p.id, couleur, texte: '', police: 'grotesque', taille: 'S', qte: 1 })} aria-label="Ajouter au panier" title="Ajouter au panier (pour commander plusieurs objets)" className="btn-contour flex-1 !px-3 sm:flex-none"><Icone nom="panier" /><span className="sm:sr-only">Ajouter au panier</span></button>}
-              <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour btn-fav !px-3"><Icone nom="coeur" plein={fav} /></button>
+          </div>}
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+            {p.forme && <button type="button" onClick={() => aller(`studio/${p.id}?etape=1`)} className="btn-primaire whitespace-nowrap text-base sm:col-span-2 md:col-span-1 lg:col-span-2"><Icone nom="cube" /> Personnaliser cet objet</button>}
+            <button type="button" onClick={() => commanderDirect(ligne())} className={`${p.forme ? 'btn-noir' : 'btn-primaire sm:col-span-2 md:col-span-1 lg:col-span-2'} whitespace-nowrap text-base`}>Commander</button>
+            <div className={`flex gap-3 ${p.forme ? '' : 'sm:col-span-2 md:col-span-1 lg:col-span-2'}`}>
+              <button type="button" onClick={() => ajouterAuPanier(ligne())} className="btn-contour flex-1 whitespace-nowrap text-base"><Icone nom="panier" /> Ajouter au panier</button>
+              <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'} className="btn-contour btn-fav flex-none !px-3"><Icone nom="coeur" plein={fav} /></button>
             </div>
           </div>
-          <a href="#/pro" className="mt-4 inline-flex items-center gap-1.5 font-bold text-olive underline underline-offset-4"><Icone nom="ecole" taille={18} /> Commander en lot (entreprises, écoles)</a>
+          <p className="mt-4 flex flex-wrap items-center gap-x-1.5 text-[15px]"><span>Une autre idée ?</span><a href={lienWhatsApp(`Bonjour Jeemko Lab, je voudrais une variante de « ${p.nom} » (taille, couleur ou détail).`)} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center font-bold text-olive underline underline-offset-4">Demander une variante</a></p>
+          <a href="#/pro" className="inline-flex min-h-[40px] items-center gap-1.5 font-bold text-olive underline underline-offset-4"><Icone nom="ecole" taille={18} /> Commander en lot (entreprises, écoles)</a>
           <ul className="carte mt-6 grid grid-cols-2 gap-4 p-4 text-sm">
             <li className="flex gap-2"><Icone nom="cube" /><span><b className="block">PLA+</b>couches de 0,2 mm</span></li>
             <li className="flex gap-2"><Icone nom="grille" /><span><b className="block">Dimensions</b>{p.dims}</span></li>
@@ -73,7 +68,7 @@ export function Fiche() {
       </div>
       <section id="infos-produit" className="mt-10 scroll-mt-28">
         <div role="tablist" aria-label="Informations produit" className="flex gap-1 border-b border-pierre sm:gap-2">
-          {[['desc', 'Description'], ['dims', 'Dimensions et matière'], ['avis', 'Avis clients']].map(([id, t]) => (
+          {[['desc', 'Description'], ['dims', 'Dimensions et matière'], ...(demandeAvis ? [['avis', 'Mon avis']] : [])].map(([id, t]) => (
             <button key={id} role="tab" type="button" aria-selected={onglet === id} onClick={() => setOnglet(id)} className={`-mb-px min-h-[44px] border-b-[3px] px-2 text-[15px] font-bold sm:px-3 sm:text-base ${onglet === id ? 'border-ambre' : 'border-transparent text-gris'}`}>{t}</button>
           ))}
         </div>
@@ -83,7 +78,7 @@ export function Fiche() {
           {onglet === 'avis' && <AvisProduit key={p.id} p={p} formulaireOuvert={demandeAvis} />}
         </div>
       </section>
-      {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Dans la même catégorie</h2><div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
+      {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Vous pourriez aussi aimer</h2><div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
     </Conteneur>
   )
 }
@@ -93,9 +88,9 @@ export function Favoris() {
   const l = PRODUITS.filter((p) => favoris.includes(p.id))
   return (
     <Conteneur className="py-8">
-      <TitrePage surtitre="Mes envies" titre="Mes favoris">Enregistrés dans votre compte. Retrouvez-les quand vous voulez.</TitrePage>
+      <TitrePage surtitre="Mes envies" titre="Mes favoris">Enregistrés sur cet appareil. Retrouvez-les quand vous voulez.</TitrePage>
       {l.length ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{l.map((p) => <CarteProduit key={p.id} p={p} />)}</div> : (
-        <div className="carte p-10 text-center"><Icone nom="coeur" taille={40} className="mx-auto text-gris" /><p className="mt-3 text-lg font-bold">Aucun favori pour l'instant.</p><p className="text-gris">Touchez le cœur d'un objet pour le garder ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Parcourir le catalogue</a></div>
+        <div className="carte p-10 text-center"><Icone nom="coeur" taille={40} className="mx-auto text-gris" /><p className="mt-3 text-lg font-bold">Aucun favori pour le moment</p><p className="text-gris">Touchez le cœur d’un objet pour le retrouver ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Voir le catalogue</a></div>
       )}
     </Conteneur>
   )

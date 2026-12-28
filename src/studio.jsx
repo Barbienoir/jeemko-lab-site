@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis } from './data.js'
-import { Icone, Conteneur } from './ui.jsx'
+import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis, calculAcompte, partAcompte } from './data.js'
+import { Icone, Conteneur, Visuel } from './ui.jsx'
 import { Visionneuse, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
 import { analyserFichierStl } from './lib/stl.js'
@@ -15,6 +15,13 @@ const CINQ = ['ambre', 'noir', 'blanc', 'bleu', 'rouge']
 const POLICES_3D = [['bric', 'Bricolage', 'grotesque', '"Bricolage Grotesque"'], ['manr', 'Manrope', 'ronde', 'Manrope']]
 const hex = (id) => (COULEURS.find((c) => c.id === id) || COULEURS[0]).hex
 const nomCouleur = (id) => (COULEURS.find((c) => c.id === id) || COULEURS[0]).nom
+const disponible = (id) => (COULEURS.find((c) => c.id === id && !c.rupture) || COULEURS.find((c) => !c.rupture) || COULEURS[0]).id
+// Motifs prêts à poser, en plus du logo du client
+const MOTIFS = [
+  ['Logo Jeemko', null] /* contours lus dans logo-mark.svg */,
+  ['Cœur', 'M32 57 C10 40 4 28 6 18 C8 8 22 4 32 18 C42 4 56 8 58 18 C60 28 54 40 32 57 Z'],
+  ['Étoile', 'M32 4 L40 24 L61 25 L44 38 L50 59 L32 47 L14 59 L20 38 L3 25 L24 24 Z'],
+]
 const PARTIES = { corps: 'Corps de la pièce', texte: 'Texte en relief', logo: 'Logo en relief' }
 const ECHELLE = { S: 0.85, M: 1, L: 1.18 }
 
@@ -61,13 +68,14 @@ function EtatImport({ imp, fermer }) {
 }
 
 export function Studio() {
-  const { route, aller, ajouterAuPanier, utilisateur } = useApp()
+  const { route, aller, ajouterAuPanier, commanderDirect, utilisateur } = useApp()
   const modeStl = route.id === 'stl'
   const p = PRODUITS.find((x) => x.id === route.id) || PRODUITS.find((x) => x.id === 'support-tel')
   const modele3d = modeStl ? null : MODELES_3D[p.id]
-  const [etape, setEtape] = useState(0)
-  const [corps, setCorps] = useState('ambre')
-  const [couleurTexte, setCouleurTexte] = useState('noir')
+  const [etape, setEtape] = useState(+route.query.get('etape') || 0)
+  const [avance, setAvance] = useState(false) // mode avancé : toutes les couleurs, texte et logo d'une autre couleur
+  const [corps, setCorps] = useState(() => disponible('ambre'))
+  const [couleurTexte, setCouleurTexte] = useState(() => disponible('noir'))
   const [identique, setIdentique] = useState(false)
   const [texte, setTexte] = useState(modeStl ? '' : p.id === 'chiffre' ? '7' : p.texteMax ? 'AWA' : '')
   const [police, setPolice] = useState('bric')
@@ -82,6 +90,8 @@ export function Studio() {
   const [, setMesure] = useState(null)
   const [sans3d, setSans3d] = useState(false)
   const [angle, setAngle] = useState({ x: -12, y: -24 })
+  const etapeUrl = route.query.get('etape')
+  useEffect(() => { if (etapeUrl) setEtape(+etapeUrl || 0) }, [etapeUrl]) // eslint-disable-line react-hooks/exhaustive-deps
   const hote = useRef(null)
   const scene = useRef(null)
 
@@ -114,8 +124,8 @@ export function Studio() {
   useEffect(() => { scene.current?.recentrer() }, [stl, modele3d, avec3d])
 
   // Prix et chiffres affichés
-  // Fichier STL : devis détaillé (Matière + Temps machine + Options + Marge). Catalogue : prix validé.
-  const detail = stl ? devis({ g: stl.g, h: stl.h, cat: p.cat }) : null
+  // Fichier STL : (matière + temps machine) × coefficient. Catalogue : prix validé.
+  const detail = stl ? devis({ g: stl.g, h: stl.h }) : null
   const unitaire = detail ? detail.total : prixUnitaire(p, { taille: tailleOk ? taille : 'M', texte: !!texte, logo: !!logo })
   const total = unitaire * qte
   const estimatif = !!stl
@@ -137,6 +147,7 @@ export function Studio() {
       else { const r = new FileReader(); r.onload = () => setLogo({ nom: fichier.name, image: r.result }); r.readAsDataURL(fichier) }
     } catch (e) { setMsg(e.message) }
   }
+  const choisirMotif = async (nom, d) => { setMsg(''); try { setLogo({ nom, contours: svgVersContours(d ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="${d}"/></svg>` : await (await fetch('logo-mark.svg')).text()) }) } catch (e) { setMsg(e.message) } }
   const chargerStl = async (fichier) => {
     setMsg(''); if (!fichier) return
     const nom = fichier.name, taille = fichier.size
@@ -154,8 +165,8 @@ export function Studio() {
   }
   // Fichier choisi sur la page Demande : analysé dès l'ouverture du Studio
   useEffect(() => { if (modeStl) { const f = prendreStlEnAttente(); if (f) chargerStl(f) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const ligne = () => ({ id: p.id, couleur: corps, couleurTexte: teinteTexte, texte, police: police === 'bric' ? 'grotesque' : 'ronde', taille: tailleOk ? taille : 'M', relief: 'relief', logo: logo?.image || (logo ? 'svg' : null), qte, stl: stl ? { nom: stl.nom, g: stl.g, h: stl.h } : null, prix: unitaire })
-  const valider = () => { ajouterAuPanier(ligne()); aller('commande') }
+  const ligne = () => ({ id: p.id, couleur: corps, couleurTexte: teinteTexte, texte, police: police === 'bric' ? 'grotesque' : 'ronde', taille: tailleOk ? taille : 'M', relief: 'relief', logo: logo?.image || (logo ? 'svg' : null), ...(logo ? (MOTIFS.some(([nom]) => nom === logo.nom) ? { motif: logo.nom } : { logoNom: logo.nom }) : {}), qte, stl: stl ? { nom: stl.nom, g: stl.g, h: stl.h } : null, prix: unitaire })
+  const valider = () => commanderDirect(ligne())
   // Créations sauvegardées : code JMK, reprise via #/studio/<objet>?creation=JMK-…
   const [sauvee, setSauvee] = useState(null)
   const sauver = async () => {
@@ -179,20 +190,36 @@ export function Studio() {
   // Étapes du parcours : une seule chose à faire par écran
   const etapes = modeStl
     ? [['fichier', 'Fichier'], ['couleur', 'Couleur'], ['prix', 'Prix']]
-    : [['couleur', 'Couleur'], ...(p.texteMax > 0 ? [['texte', 'Texte']] : []), ['logo', 'Logo ou photo'], ['prix', 'Prix']]
+    : [['modele', 'Modèle'], ...(p.couleurChoix !== false ? [['couleur', 'Couleur']] : []), ...(p.texteMax > 0 ? [['texte', 'Texte']] : []), ...(p.logoClient !== false ? [['logo', 'Logo']] : []), ['prix', 'Validation']]
   const prixTexte = modeStl && !stl ? '—' : fcfa(total)
   const n = Math.min(etape, etapes.length - 1)
   const [cle] = etapes[n]
   const derniere = n === etapes.length - 1
   const suivantOk = !(cle === 'fichier' && !stl)
-  const couleursCourtes = COULEURS.filter((c) => CINQ.includes(c.id))
+  const couleursCourtes = avance ? COULEURS : COULEURS.filter((c) => CINQ.includes(c.id))
+  const allerA = (id) => setEtape(etapes.findIndex(([x]) => x === id))
+  const modeles = PRODUITS.filter((x) => x.forme || x.id === p.id)
   const choix = [
+    ['Objet', modeStl ? 'Votre fichier 3D' : p.nom],
     ['Couleur', <span key="c" className="inline-flex items-center gap-1.5"><span className="h-3.5 w-3.5 rounded-full border border-black/15" style={{ background: hex(corps) }} />{nomCouleur(corps)}</span>],
     ...(!stl && p.texteMax > 0 ? [['Texte', texte || 'Aucun']] : []),
-    ...(!stl ? [['Logo ou photo', logo ? 'Ajouté' : 'Aucun']] : [['Fichier', stl?.nom || '—']]),
+    ...(!stl ? (p.logoClient !== false ? [['Logo', logo ? logo.nom : 'Aucun']] : []) : [['Fichier', stl?.nom || '—']]),
+    ['Dimensions', stl ? `${stl.dims.map((x) => Math.round(x)).join(' × ')} mm` : p.dims],
   ]
 
   const panneaux = {
+    modele: (
+      <ul className="grid max-h-[380px] grid-cols-2 gap-2 overflow-y-auto pr-1">
+        {modeles.map((x) => (
+          <li key={x.id}>
+            <button type="button" aria-pressed={x.id === p.id} onClick={() => (x.id === p.id ? setEtape(1) : aller(`studio/${x.id}?etape=1`))} className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left ${x.id === p.id ? 'border-encre' : 'border-[#E1E7ED] hover:border-[#C3CFDA]'}`}>
+              <span className="block aspect-[4/3] w-full bg-[#EEF3F7]">{x.images?.[0] || x.photo ? <img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Visuel produit={x} className="mx-auto h-full" />}</span>
+              <span className="p-2 text-sm font-bold leading-tight">{x.nom}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    ),
     fichier: (
       <div className="space-y-4">
         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#C3CFDA] p-6 text-center hover:border-encre">
@@ -211,7 +238,8 @@ export function Studio() {
     couleur: (
       <div className="space-y-6">
         <div><p className="etiquette">Couleur de l’objet · {nomCouleur(corps)}</p><Pastilles valeur={corps} choisir={setCorps} liste={couleursCourtes} /></div>
-        {!stl && (texte || logo) && <div><p className="etiquette">Couleur du texte et du logo · {nomCouleur(teinteTexte)}</p><Pastilles valeur={teinteTexte} choisir={(c) => { setIdentique(false); setCouleurTexte(c) }} liste={couleursCourtes} /></div>}
+        <label className="flex min-h-[44px] items-center gap-2.5 text-[15px] font-bold"><input type="checkbox" checked={avance} onChange={(e) => setAvance(e.target.checked)} className="h-5 w-5 accent-encre" /> <span>Mode avancé</span><span className="text-sm font-normal text-gris">toutes les couleurs</span></label>
+        {avance && !stl && (texte || logo) && <div><p className="etiquette">Couleur du texte et du logo · {nomCouleur(teinteTexte)}</p><Pastilles valeur={teinteTexte} choisir={(c) => { setIdentique(false); setCouleurTexte(c) }} liste={couleursCourtes} /></div>}
       </div>
     ),
     texte: (
@@ -229,7 +257,14 @@ export function Studio() {
     ),
     logo: (
       <div className="space-y-4">
-        {logo ? (
+        <p className="etiquette !mb-0">Logo ou motif</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2">
+          {MOTIFS.map(([nom, d]) => (
+            <button key={nom} type="button" aria-pressed={logo?.nom === nom} onClick={() => choisirMotif(nom, d)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${logo?.nom === nom ? 'border-encre' : 'border-[#E1E7ED]'}`}>{d ? <svg width="30" height="30" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d={d} /></svg> : <img src="logo-mark.svg" alt="" className="h-9 w-9" />}<span>{nom}</span></button>
+          ))}
+          <button type="button" aria-pressed={!logo} onClick={() => setLogo(null)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${!logo ? 'border-encre' : 'border-[#E1E7ED]'}`}><Icone nom="croix" taille={26} /><span>Sans logo</span></button>
+        </div>
+        {logo && !MOTIFS.some(([nom]) => nom === logo.nom) ? (
           <div className="flex items-center gap-3 rounded-2xl border border-[#C3CFDA] p-2">
             <span className="grid h-16 w-16 flex-none place-items-center overflow-hidden rounded-xl bg-creme">{logo.image ? <img src={logo.image} alt="" className="h-full w-full object-contain" /> : <Icone nom="ok" className="text-valide" />}</span>
             <span className="min-w-0 flex-1 truncate text-sm font-bold">{logo.nom}</span>
@@ -237,25 +272,27 @@ export function Studio() {
           </div>
         ) : (
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[#C3CFDA] p-6 text-center hover:border-encre">
-            <Icone nom="envoi" taille={28} /><b>Ajouter un logo ou une photo</b><span className="text-sm text-gris">PNG, JPG ou SVG · {LIMITES.logoMo} Mo max.</span>
+            <Icone nom="envoi" taille={28} /><b>Ajouter votre logo ou une photo</b><span className="text-sm text-gris">PNG, JPG ou SVG · {LIMITES.logoMo} Mo max.</span>
             <input type="file" accept=".svg,.png,.jpg,.jpeg" className="sr-only" onChange={(e) => { chargerLogo(e.target.files[0]); e.target.value = '' }} />
           </label>
         )}
-        <p className="text-sm text-gris">Facultatif. Passez à l’étape suivante si vous n’en voulez pas.</p>
       </div>
     ),
     prix: (
       <div className="space-y-5">
-        <dl className="divide-y divide-[#E1E7ED] rounded-2xl border border-[#E1E7ED]">
+        <div><h3 className="font-sans text-lg font-extrabold">Vérifiez avant fabrication</h3><p className="text-[15px] text-gris">Rien n’est imprimé sans votre accord.</p></div>
+        <dl className="divide-y divide-pierre/70 rounded-2xl border border-[#E1E7ED]">
           {choix.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]"><dt className="text-gris">{k}</dt><dd className="min-w-0 truncate text-right font-bold">{v}</dd></div>)}
         </dl>
+        {!modeStl && <div className="flex flex-wrap gap-2">{[['couleur', 'Modifier la couleur'], ['texte', 'Modifier le texte'], ['logo', 'Modifier le logo']].filter(([id]) => etapes.some(([x]) => x === id)).map(([id, t]) => <button key={id} type="button" onClick={() => allerA(id)} className="puce !min-h-[44px]">{t}</button>)}</div>}
         {tailleOk && <fieldset><legend className="etiquette">Taille</legend><div className="flex gap-2">{TAILLES.map((t) => (<button key={t.id} type="button" aria-pressed={taille === t.id} onClick={() => setTaille(t.id)} className={`puce min-w-[56px] justify-center ${taille === t.id ? 'puce-on' : ''}`}>{t.nom}</button>))}</div></fieldset>}
         <div className="flex items-center justify-between"><span className="etiquette !mb-0">Quantité</span><Compteur v={qte} set={setQte} /></div>
         <div className="rounded-2xl bg-citron/70 p-4">
-          <p className="text-sm font-bold text-olive">{estimatif ? 'Prix estimé' : 'Total'}</p>
+          <p className="text-sm font-bold text-olive">Prix estimé</p>
           <p key={total} className="valeur-maj font-titre text-4xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
-          <p className="mt-1 text-sm">Acompte {fcfa(total / 2)} · prêt en {p.delai}</p>
+          <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))} · fabrication en ${p.delai}`}</span></p>
         </div>
+        <p className="flex gap-2.5 text-sm"><Icone nom="horloge" taille={19} className="mt-0.5 flex-none text-olive" /><span><b className="block">Merci de patienter après la commande</b><span className="text-gris">L’atelier contrôle votre création, puis vous confirme le prix et le délai définitifs.</span></span></p>
         <div className="grid gap-2">
           <button type="button" onClick={valider} disabled={bloque} className="btn-primaire w-full text-base">Commander</button>
           <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour w-full">Ajouter au panier</button>
@@ -267,7 +304,7 @@ export function Studio() {
 
   return (
     <Conteneur className="py-5 pb-36 md:py-8 md:pb-12">
-      <a href={modeStl ? '#/demande?mode=stl' : '#/'} className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> {modeStl ? 'Demande libre' : 'Changer d’objet'}</a>
+      <a href={modeStl ? '#/demande?mode=stl' : '#/catalogue'} className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> {modeStl ? 'Sur mesure' : 'Catalogue'}</a>
       <h1 className="text-[28px] font-extrabold leading-tight md:text-4xl">{modeStl ? 'Votre fichier 3D' : p.nom}</h1>
 
       {/* Pagination des étapes */}
@@ -276,7 +313,7 @@ export function Studio() {
           <li key={id}>
             <button type="button" onClick={() => (i <= n || suivantOk) && setEtape(i)} aria-current={i === n ? 'step' : undefined} className="block w-full text-left">
               <span className={`block h-1.5 rounded-full ${i <= n ? 'bg-ambre' : 'bg-pierre'}`} />
-              <span className={`mt-1.5 block truncate text-xs font-bold md:text-sm ${i === n ? 'text-encre' : 'text-gris'}`}>{i + 1}. {t}</span>
+              <span className={`mt-1.5 block truncate text-xs font-bold md:text-sm ${i === n ? 'text-encre' : 'text-gris'}`}><span className="hidden sm:inline">{i + 1}. </span><span>{t}</span></span>
             </button>
           </li>
         ))}
@@ -305,7 +342,7 @@ export function Studio() {
             <div className="p-2"><Visionneuse produit={p} couleur={corps} texte={texte} police={police === 'bric' ? 'grotesque' : 'ronde'} logo={logo?.image} angle={angle} setAngle={setAngle} /></div>
           )}
           {/* Couleurs toujours à portée : changement instantané de l'aperçu */}
-          {cle !== 'couleur' && <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-3">
+          {cle !== 'couleur' && cle !== 'modele' && p.couleurChoix !== false && <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-3">
             <span className="text-sm font-bold">{nomCouleur(corps)}</span>
             <Pastilles petit valeur={corps} choisir={setCorps} liste={couleursCourtes} />
           </div>}

@@ -78,13 +78,12 @@ export function Recherche() {
       ) : (
         <section aria-live="polite" className="givre mx-auto max-w-2xl rounded-[2rem] p-8 text-center md:p-12">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white shadow-verre"><Icone nom="recherche" taille={30} className="text-gris" /></span>
-          <h2 className="mt-4 text-3xl font-extrabold">Aucun résultat</h2>
-          <p className="mt-2 text-gris">Aucun objet ne correspond à « {q.trim()} ». Essayez un autre mot, ou décrivez-nous votre idée : nous la fabriquons sur mesure.</p>
+          <h2 className="mt-4 text-3xl font-extrabold">Cet objet n’est pas encore au catalogue</h2>
+          <p className="mt-2 text-gris">Nous pouvons le fabriquer pour vous. Décrivez votre idée, ajoutez une photo ou un croquis : l’atelier vous répond avec un prix et un délai.</p>
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => { setQ(''); champ.current?.focus() }} className="btn-primaire">Effacer la recherche</button>
-            <button type="button" onClick={() => aller('catalogue')} className="btn-contour">Voir toutes les créations</button>
+            <a href="#/demande" className="btn-primaire">Demander un objet sur mesure</a>
+            <button type="button" onClick={() => aller('catalogue')} className="btn-contour">Voir tout le catalogue</button>
           </div>
-          <a href="#/sur-mesure" className="mt-4 inline-block text-sm font-bold text-olive underline">Faire une demande sur mesure</a>
         </section>
       )}
     </Conteneur>
@@ -103,26 +102,23 @@ export function Categories() {
     <Conteneur className="py-8">
       <TitrePage surtitre="Catalogue" titre="Toutes les catégories">Des objets utiles, à votre façon. Choisissez un univers pour voir ses créations.</TitrePage>
       <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-        <a href="#/packs" className="carte group flex items-center gap-4 p-3 ring-2 ring-ambre transition hover:-translate-y-0.5 sm:flex-col sm:items-stretch sm:p-2.5">
-          <ImageCarte src="packs/bureau-noir.jpg" ratio="aspect-square sm:aspect-[4/3]" className="h-24 w-24 flex-none rounded-2xl sm:h-auto sm:w-auto" />
-          <span className="min-w-0 flex-1 sm:px-2 sm:pb-2">
-            <span className="flex items-center justify-between gap-2"><b className="text-lg leading-tight">Packs personnalisables</b><Icone nom="fleche" taille={18} className="flex-none text-gris transition group-hover:translate-x-0.5 group-hover:text-encre" /></span>
-            <span className="mt-0.5 block text-sm text-gris">Bureau, cadeaux, étudiant, entreprise, décoration, Noël : plusieurs objets assortis, −10 %.</span>
-            <span className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold"><Pastille>{packsVisibles(config).length} packs</Pastille><Pastille ton="ambre">Nouveau</Pastille></span>
-          </span>
-        </a>
         {CATEGORIES.map((c) => (
           <a key={c.id} href={`#/catalogue?cat=${c.id}`} className="carte group flex items-center gap-4 p-3 transition hover:-translate-y-0.5 sm:flex-col sm:items-stretch sm:p-2.5">
             <ImageCarte src={VISUELS_CAT[c.id]} ratio="aspect-square sm:aspect-[4/3]" className="h-24 w-24 flex-none rounded-2xl sm:h-auto sm:w-auto" />
             <span className="min-w-0 flex-1 sm:px-2 sm:pb-2">
               <span className="flex items-center justify-between gap-2"><b className="text-lg leading-tight">{c.nom}</b><Icone nom="fleche" taille={18} className="flex-none text-gris transition group-hover:translate-x-0.5 group-hover:text-encre" /></span>
               <span className="mt-0.5 block text-sm text-gris">{ACCROCHES[c.id]}</span>
-              <span className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold"><Pastille>{n(c.id)} objet{n(c.id) > 1 ? 's' : ''}</Pastille>{des(c.id) && <Pastille ton="ambre">dès {fcfa(des(c.id))}</Pastille>}</span>
+              <span className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold"><Pastille>{`${n(c.id)} objet${n(c.id) > 1 ? 's' : ''}`}</Pastille>{des(c.id) && <Pastille ton="ambre">{`Dès ${fcfa(des(c.id))}`}</Pastille>}</span>
             </span>
           </a>
         ))}
       </div>
-      <div className="nuit mt-8 flex flex-col items-start gap-4 rounded-[2rem] p-6 text-creme md:flex-row md:items-center md:justify-between md:p-8">
+      <a href="#/packs" className="carte mt-4 flex items-center gap-4 p-4 transition hover:border-encre lg:mt-5">
+        <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-citron text-olive"><Icone nom="couches" /></span>
+        <span className="min-w-0 flex-1"><b className="block text-lg leading-tight">Packs personnalisables</b><span className="text-sm text-gris">{`${packsVisibles(config).length} packs`}</span></span>
+        <Icone nom="fleche" taille={18} className="flex-none" />
+      </a>
+      <div className="nuit mt-6 flex flex-col items-start gap-4 rounded-[2rem] p-6 text-creme md:flex-row md:items-center md:justify-between md:p-8">
         <div><p className="text-2xl font-extrabold">Vous ne trouvez pas votre objet ?</p><p className="text-creme/75">Décrivez votre besoin, l’atelier vous propose une forme et un prix.</p></div>
         <div className="flex flex-wrap gap-2"><a href="#/sur-mesure" className="btn-primaire">Demande sur mesure</a><a href="#/recherche" className="btn-contour !bg-white/10 !text-creme">Rechercher</a></div>
       </div>

@@ -12,10 +12,10 @@ import Admin from './admin.jsx'
 import { useApparitions } from './motion.js'
 import { ModaleCompte, Profil } from './compte.jsx'
 import { Conteneur } from './ui.jsx'
-import { Recherche, Connexion, DetailCommande } from './ecrans2.jsx'
-import { MesCreations } from './packs.jsx'
+import { Recherche, Categories, Connexion, DetailCommande } from './ecrans2.jsx'
+import { MesCreations, Packs, Noel, FichePack, Composer } from './packs.jsx'
 
-const PAGES = { accueil: Accueil, univers: Univers, catalogue: Univers, demande: Demande, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': Demande, recherche: Recherche, categories: Univers, connexion: Connexion, detail: DetailCommande, creations: MesCreations } // Packs retirés : leurs anciennes adresses renvoient à l'accueil
+const PAGES = { accueil: Accueil, univers: Univers, catalogue: Univers, demande: Demande, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': Demande, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande, creations: MesCreations, packs: Packs, noel: Noel, pack: FichePack, composer: Composer }
 const PROTEGEES = [] // favoris et Studio 3D sont libres : le compte n'est proposé qu'après la commande
 
 // Favoris et Studio : compte demandé (popup), reconnexion automatique si un compte existe sur l'appareil

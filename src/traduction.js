@@ -12,8 +12,9 @@ import EN7 from './en7.js'
 import EN8 from './en8.js'
 import EN9, { MODELES_EN9 } from './en9.js'
 import EN10 from './en10.js'
+import EN11, { MODELES_EN11 } from './en11.js'
 
-const DICO = { ...EN9, ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6, ...EN7, ...EN8, ...EN10 }
+const DICO = { ...EN9, ...EN4, ...EN1, ...EN2, ...EN3, ...EN5, ...EN6, ...EN7, ...EN8, ...EN10, ...EN11 }
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 const MOIS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' }
@@ -21,6 +22,7 @@ const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // Modèles : [expression, fonction(correspondance, traduire)]
 const MODELES = [
+  ...MODELES_EN11,
   ...MODELES_EN9,
   [/^(.+) est dans le panier \((\d+)\)\. Ajouter un exemplaire$/, (m, t) => `${t(m[1])} is in the cart (${m[2]}). Add one more`],
   [/^Fabrication : (.+)$/, (m) => `Production: ${m[1]}`],

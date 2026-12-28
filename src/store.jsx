@@ -121,6 +121,9 @@ try {
   }
 } catch { /* rien */ }
 
+// Écrans avec des modifications non enregistrées : une fonction qui renvoie true retient le changement d'adresse
+export const gardes = new Set()
+
 export function Fournisseur({ children }) {
   const [route, setRoute] = useState(routeDepuisHash)
   const [panier, setPanier] = useLocal('panier', [])
@@ -150,7 +153,7 @@ export function Fournisseur({ children }) {
   const [atelier, setAtelier] = useLocal('atelier', false) // session de l'espace atelier
 
   useEffect(() => {
-    const f = () => { const r = routeDepuisHash(); setRoute(r); window.scrollTo(0, 0); if (!['studio', 'favoris'].includes(r.page)) setModaleCompte(null) }
+    const f = (e) => { for (const retenir of gardes) if (retenir(e)) return; const r = routeDepuisHash(); setRoute(r); window.scrollTo(0, 0); if (!['studio', 'favoris'].includes(r.page)) setModaleCompte(null) }
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])

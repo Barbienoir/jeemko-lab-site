@@ -261,7 +261,7 @@ function FicheCommande({ c }) {
         </div>
         <div className="space-y-5">
           <Bloc titre="Paiement" extra={<PastillePaiement c={c} />}>
-            <dl><Ligne t="Total" fort>{fcfa(c.total)}</Ligne><Ligne t="Dont livraison">{livraison ? fcfa(livraison) : 'Gratuit'}</Ligne><Ligne t="Déjà reçu">{fcfa(dejaRecu(c))}</Ligne><Ligne t="Reste à payer" fort>{fcfa(resteAPayer(c))}</Ligne><Ligne t="Moyen">{c.paiement || 'Wave'}</Ligne></dl>
+            <dl><Ligne t="Total" fort>{fcfa(c.total)}</Ligne><Ligne t="Dont livraison">{livraison ? fcfa(livraison) : 'Gratuit'}</Ligne><Ligne t="Déjà reçu">{fcfa(dejaRecu(c))}</Ligne><Ligne t="Reste à payer" fort>{fcfa(resteAPayer(c))}</Ligne><Ligne t="Moyen de paiement">{c.paiement || 'Wave'}</Ligne></dl>
             <button type="button" onClick={() => setFenetre('paiement')} className="btn-contour mt-3 w-full">Modifier le paiement</button>
           </Bloc>
           <Bloc titre="Livraison" extra={<Etat ton={c.statut === LIVREE ? 'bg-valide text-white' : 'bg-glace text-encre'}>{c.statut === LIVREE ? 'Effectuée' : 'Non effectuée'}</Etat>}>
@@ -269,7 +269,7 @@ function FicheCommande({ c }) {
             {c.statut < LIVREE && <button type="button" onClick={() => setFenetre('livraison')} className="btn-contour mt-3 w-full">Modifier la livraison</button>}
           </Bloc>
           <Bloc titre="Client">
-            <dl><Ligne t="Nom">{c.nom}</Ligne><Ligne t="Téléphone">+221 {telAffiche(c.tel)}</Ligne></dl>
+            <dl><Ligne t="Nom complet">{c.nom}</Ligne><Ligne t="Téléphone">+221 {telAffiche(c.tel)}</Ligne></dl>
             <a href={wa} target="_blank" rel="noreferrer" className="btn-contour mt-3 w-full">Écrire sur WhatsApp</a>
           </Bloc>
         </div>

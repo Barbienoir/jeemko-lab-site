@@ -205,7 +205,7 @@ export function ModaleCompte() {
   )
 }
 
-const PAIEMENTS = [['wave', 'Wave'], ['om', 'Orange Money'], ['carte', 'Carte bancaire'], ['especes', 'Espèces à la livraison']]
+const PAIEMENTS = [['wave', 'Wave'], ['om', 'Orange Money']]
 
 function Livraison({ u, enregistrer }) {
   const [f, setF] = useState({ zone: zoneValide(u.zone || (u.region === 'Dakar' ? 'dk1' : 'reg')), quartier: u.quartier || '', repere: u.repere || '', paiement: u.paiement || 'wave' })

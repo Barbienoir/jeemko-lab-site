@@ -104,7 +104,7 @@ export function LienSuivi({ commande: c }) {
         <MessageLien commande={c} canal={canal} />
       </div>
       <div className="grid gap-2 p-5 sm:grid-cols-2">
-        <a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire">Ouvrir mon suivi <Icone nom="fleche" taille={18} /></a>
+        <a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire">Suivre ma commande <Icone nom="fleche" taille={18} /></a>
         {canal === 'sms'
           ? <a href={lienSms(c.tel, texte)} className="btn-contour"><Icone nom="bulle" taille={18} /> Me le renvoyer par SMS</a>
           : <a href={`https://wa.me/221${telPropre(c.tel)}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" className="btn-contour"><IconeWhatsApp /> Me le renvoyer sur WhatsApp</a>}
@@ -158,7 +158,7 @@ export function SuiviPerso() {
         <div className="mt-4 flex flex-wrap gap-2">
           {c.statut === LIVREE && premier
             ? <a href={`#/produit/${premier.id}?avis=1`} className="btn-primaire !min-h-[44px] text-sm"><Icone nom="etoile" taille={18} /> Donner mon avis</a>
-            : <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-primaire !min-h-[44px] text-sm"><IconeWhatsApp /> Une question ? WhatsApp</a>}
+            : <a href={lienWhatsApp(`Bonjour, une question sur ma commande ${c.code}`)} target="_blank" rel="noreferrer" className="btn-primaire !min-h-[44px] text-sm"><IconeWhatsApp /> Contacter l’atelier</a>}
           <button type="button" onClick={() => aller('catalogue')} className="btn-contour !min-h-[44px] text-sm">Continuer mes achats</button>
         </div>
       </section>
@@ -180,7 +180,7 @@ export function SuiviPerso() {
             <p><span>{etatPaiement(c) === 'paye' ? 'Déjà payé :' : 'Acompte payé :'}</span> <b>{dejaRecu(c) ? fcfa(dejaRecu(c)) : 'en attente de vérification'}</b></p>
             <p><span>Reste à payer :</span> <b>{fcfa(resteAPayer(c))}</b></p>
           </>}
-          <div className="border-t border-pierre pt-3"><BoutonRecu commande={c} texte="Mon reçu (PDF)" className="btn-contour w-full !min-h-[44px] text-sm" /></div>
+          <div className="border-t border-pierre pt-3"><BoutonRecu commande={c} texte="Télécharger mon reçu" className="btn-contour w-full !min-h-[44px] text-sm" /></div>
         </aside>
       </div>
       <div className="mt-5"><FilCommentaires c={c} auteur="client" /></div>

@@ -132,7 +132,7 @@ function FicheDevis({ d }) {
             {d.dimensions && <Ligne t="Dimensions">{d.dimensions}</Ligne>}
             <Ligne t="Budget ou délai souhaité">{[d.budget, d.delai].filter(Boolean).join(' · ') || 'Non indiqué'}</Ligne>
           </dl>
-          {d.fichier && <div className="mt-3"><FichierClient nom={d.fichier} apercu={d.apercu} client={precisions} /></div>}
+          {d.fichier && <div className="mt-3"><FichierClient nom={d.fichier} apercu={d.apercu || d.photo} client={precisions} /></div>}
           <a href={precisions} target="_blank" rel="noreferrer" className="btn-contour mt-3 w-full">Demander des précisions</a>
         </Bloc>
         <Bloc titre="Le devis">

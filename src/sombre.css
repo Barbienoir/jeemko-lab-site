@@ -26,7 +26,7 @@ html.sombre .text-alerte { color: #FF8A80; }
 html.sombre .border-alerte { border-color: #E5534B; }
 html.sombre .bg-ambre, html.sombre .bg-ambre\/90, html.sombre .btn-primaire { color: #0E1621; }
 html.sombre .bg-ambre .text-encre, html.sombre .btn-primaire .text-encre { color: #0E1621; }
-html.sombre header { background-color: #0E1621; border-color: rgba(255,255,255,.06); }
+html.sombre header.sticky { background-color: #0E1621; border-color: rgba(255,255,255,.06); }
 html.sombre img[src$=".svg"][src*="logo-light"]:not(.nuit img) { content: url(/logo-dark.svg); }
 html.sombre ::selection { background: rgba(244,189,63,.45); }
 html.sombre img[src$=".svg"][src*="logo-mark"]:not([src*="dark"]) { content: url(/logo-mark-dark.svg); }
