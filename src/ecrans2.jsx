@@ -168,7 +168,7 @@ export function Connexion() {
           {mode === 'inscription' ? <FormCompte onValider={inscrire} libelle="Créer mon compte" /> : <FormConnexion key={route.id || 'c'} depart={route.id === 'oubli' ? 'oubli' : 'tel'} versInscription={() => changer('inscription')} />}
           <div className="mt-5 rounded-2xl bg-ambre/90 p-4">
             <p className="font-bold">Le compte est facultatif et ne bloque jamais une commande.</p>
-            <a href="#/catalogue" className="btn-contour mt-3 w-full !bg-white">Continuer sans compte</a>
+            <a href="#/catalogue" className="btn-contour reste-clair mt-3 w-full !bg-white">Continuer sans compte</a>
           </div>
         </section>
       </div>
