@@ -1,16 +1,16 @@
-/* ---------- Mode sombre : surfaces de verre, champs et teintes fixes ---------- */
+/* ---------- Mode sombre : surfaces pleines (sans transparence), champs et teintes fixes ---------- */
 html.sombre body { background-color: #0B121B; }
 html.sombre .carte { background-color: #152030; border-color: #243246; box-shadow: none; }
 html.sombre .verre { background-color: #152030; border-color: #243246; box-shadow: none; }
 html.sombre .shadow-verre { box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 14px 34px -16px rgba(0,0,0,.7); }
-html.sombre .btn-contour, html.sombre .puce { background-color: #1A2738; border-color: rgba(255,255,255,.1); }
-html.sombre .btn-contour:hover, html.sombre .puce:hover { background-color: rgba(42,56,74,.95); }
-html.sombre .puce-on { background-color: #ECF1F6; color: #0E1621; border-color: #ECF1F6; }
-html.sombre .champ, html.sombre select { background-color: rgba(16,25,36,.9); border-color: #34465A; }
+html.sombre .btn-contour, html.sombre .puce { background-color: #1F2D40; border-color: #71859A; }
+html.sombre .btn-contour:hover, html.sombre .puce:hover { background-color: #2B3D54; border-color: #ECF1F6; }
+html.sombre .puce-on, html.sombre .puce-on:hover { background-color: #ECF1F6; color: #0E1621; border-color: #ECF1F6; }
+html.sombre .champ, html.sombre select { background-color: #101924; border-color: #71859A; }
 html.sombre .bg-white { background-color: #172231; }
-html.sombre .bg-white\/90, html.sombre .bg-white\/85 { background-color: rgba(23,34,49,.92); }
-html.sombre .bg-white\/80 { background-color: rgba(23,34,49,.85); }
-html.sombre .bg-white\/70, html.sombre .bg-white\/60, html.sombre .bg-white\/55, html.sombre .bg-white\/50 { background-color: rgba(23,34,49,.7); }
+html.sombre .bg-white\/90, html.sombre .bg-white\/85 { background-color: #172231; }
+html.sombre .bg-white\/80 { background-color: #172231; }
+html.sombre .bg-white\/70, html.sombre .bg-white\/60, html.sombre .bg-white\/55, html.sombre .bg-white\/50 { background-color: #172231; }
 html.sombre .hover\:bg-white:hover, html.sombre .hover\:bg-white\/90:hover { background-color: #1F2D40; }
 html.sombre .border-white, html.sombre .border-white\/90, html.sombre .border-white\/80, html.sombre .border-white\/70 { border-color: rgba(255,255,255,.08); }
 html.sombre .from-white, html.sombre .from-white\/80 { --tw-gradient-from: #182434 var(--tw-gradient-from-position); --tw-gradient-to: rgba(24,36,52,0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
@@ -30,6 +30,25 @@ html.sombre header { background-color: #0E1621; border-color: rgba(255,255,255,.
 html.sombre img[src$=".svg"][src*="logo-light"]:not(.nuit img) { content: url(/logo-dark.svg); }
 html.sombre ::selection { background: rgba(244,189,63,.45); }
 html.sombre img[src$=".svg"][src*="logo-mark"]:not([src*="dark"]) { content: url(/logo-mark-dark.svg); }
+/* Jaunes : l'ambre reste plein avec un texte bleu de nuit ; les fonds jaune pâle deviennent une surface unie cerclée d'ambre */
+html.sombre .blur-3xl { display: none; }
+html.sombre .shadow-lueur { box-shadow: none; }
+html.sombre .bg-ambre\/90, html.sombre .bg-ambre\/30 { background-color: #F4BD3F; color: #0E1621; --gris: 61 72 84; }
+html.sombre :is([class^="bg-citron"], [class*=" bg-citron"], .bg-ambre\/25, .bg-ambre\/10) { background-color: #1E2B3C; }
+html.sombre :is([class^="bg-citron"], [class*=" bg-citron"], .bg-ambre\/25, .bg-ambre\/10):not([class*="border-"], [class*="ring-"], tr) { box-shadow: inset 0 0 0 1px rgba(244,189,63,.6); }
+html.sombre .hover\:bg-ambre:hover, html.sombre .pas:not(.pas-retirer, :disabled):hover { background-color: #F4BD3F; color: #0E1621; }
+/* Boutons : survol, état désactivé et focus lisibles sur fond sombre */
+html.sombre .btn-noir:hover { background-color: #FFFFFF; }
+html.sombre [class*="btn-"]:disabled, html.sombre [class*="btn-"][aria-disabled='true'] { background-color: #2C3846; color: #A9B6C3; }
+html.sombre .btn-contour.\!bg-white { color: #0E1621; }
+html.sombre :focus-visible { outline-color: #F4BD3F; }
+/* Textes et icônes à teinte fixe */
+html.sombre .bg-white.text-\[\#0E1621\] { color: #ECF1F6; }
+html.sombre .bg-encre.text-creme > svg.text-ambre, html.sombre .bg-encre.text-ambre { color: #8A5A00; }
+html.sombre .nuit .bg-encre.text-creme > svg.text-ambre, html.sombre .nuit .bg-encre.text-ambre { color: #F4BD3F; }
+html.sombre .bg-encre .bg-pierre\/70 { background-color: transparent; }
+html.sombre .text-pierre { color: #7F93A8; }
+html.sombre .border-\[\#E1E7ED\] { border-color: #243246; }
 /* Boutons Ajouter / Retirer et compteurs */
 html.sombre .compteur { background-color: #172231; border-color: rgba(236,241,246,.55); }
 html.sombre .btn-ajouter:hover { background-color: #FFFFFF; }

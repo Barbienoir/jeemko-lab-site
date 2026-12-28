@@ -5,7 +5,7 @@
 @layer base {
   :root { --encre: 14 22 33; --creme: 241 245 249; --citron: 255 241 194; --pierre: 219 227 234; --gris: 61 72 84; --olive: 138 90 0; --brun: 138 92 19; --glace: 207 227 242; color-scheme: light; }
   /* Mode sombre : on inverse l'encre et le fond ; les zones « nuit » gardent leurs couleurs d'origine */
-  html.sombre { --encre: 236 241 246; --creme: 11 18 27; --citron: 58 46 14; --pierre: 44 56 70; --gris: 160 174 188; --olive: 245 196 82; --brun: 240 190 90; --glace: 30 52 72; color-scheme: dark; }
+  html.sombre { --encre: 236 241 246; --creme: 11 18 27; --citron: 30 43 60; --pierre: 44 56 70; --gris: 160 174 188; --olive: 245 196 82; --brun: 240 190 90; --glace: 30 52 72; color-scheme: dark; }
   html.sombre .nuit, html.sombre .reste-clair { --encre: 14 22 33; --creme: 241 245 249; --gris: 160 174 188; }
   /* Fond uni, sans dégradés de verre : meilleur contraste et lecture plus calme */
   body { @apply font-sans text-encre antialiased; background-color: #F4F6F8; }
