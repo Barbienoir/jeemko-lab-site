@@ -1,5 +1,5 @@
 import { useApp } from './store.jsx'
-import { COULEURS, POLICES, fcfa, prixDepart, STATUTS, WHATSAPP } from './data.js'
+import { COULEURS, POLICES, fcfa, prixDepart, WHATSAPP } from './data.js'
 
 const P = {
   recherche: 'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm10 2-4.3-4.3',
@@ -131,48 +131,46 @@ export function ImageCarte({ src, alt = '', ratio = 'aspect-[4/3]', className = 
   )
 }
 
-/* Libellé court affiché sous la photo quand l'objet n'a pas de badge */
-const FAMILLES = { accessoires: 'Accessoire', supports: 'Support', deco: 'Déco', bureau: 'Bureau', evenements: 'Fête', education: 'Éducation' }
-const familleDe = (p) => p.badge || (/^porte-cl/i.test(p.nom) ? 'Porte-clés' : FAMILLES[p.cat]) || 'Objet 3D'
-
-/* Carte produit : photo bord à bord, étiquette, nom, prix, délai, puis palette (personnaliser),
-   favori et panier alignés sur une même ligne. Rien n'est posé sur la photo ; le panier ajoute le modèle standard. */
+/* Carte produit V3 : la photo d'abord, favori posé dessus, prix lisible, puis un seul bouton écrit en toutes lettres.
+   Objet personnalisable : « Personnaliser » est l'action principale et le panier reste à portée en icône. */
 export function CarteProduit({ p }) {
   const { favoris, basculerFavori, ajouterAuPanier, panier } = useApp()
   const fav = favoris.includes(p.id)
   const photo = p.images?.[0] || p.photo
   const qte = panier.filter((l) => l.id === p.id).reduce((n, l) => n + (l.qte || 1), 0)
-  const ajouter = () => ajouterAuPanier({ id: p.id, couleur: 'ambre', couleurTexte: 'noir', texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
+  const dispo = (id) => (COULEURS.find((c) => c.id === id && !c.rupture) || COULEURS.find((c) => !c.rupture) || COULEURS[0]).id
+  const ajouter = () => ajouterAuPanier({ id: p.id, couleur: dispo('ambre'), couleurTexte: dispo('noir'), texte: '', police: 'grotesque', taille: p.tailles === false || p.prixFixe ? 'M' : 'S', relief: 'relief', logo: null, qte: 1, stl: null, prix: prixDepart(p) })
+  const nomPanier = qte ? `${p.nom} est dans le panier (${qte}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`
   return (
-    <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:border-[#C3CFDA]">
+    <article className="carte group relative flex h-full flex-col overflow-hidden transition duration-300 hover:border-[#8FA0B0]">
       <div className="relative">
-        <a href={`#/produit/${p.id}`} tabIndex={-1} aria-hidden="true" className="block">
-          <ImageCarte src={photo} fondu={!!photo}>
+        <a href={`#/produit/${p.id}`} tabIndex={-1} aria-hidden="true" className="block overflow-hidden">
+          <ImageCarte src={photo} fondu={!!photo} ratio="aspect-square" className="img-carte">
             {!photo && <Visuel produit={p} className="absolute inset-0 m-auto h-[78%] w-[78%]" />}
           </ImageCarte>
         </a>
+        {p.badge && <span className="absolute left-2 top-2 rounded-lg bg-[#0E1621] px-2 py-1 text-xs font-bold text-[#F1F5F9]">{p.badge}</span>}
+        <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className={`absolute bottom-1.5 right-1.5 grid h-11 w-11 place-items-center rounded-full bg-[#FFFFFF] shadow-[0_1px_4px_rgba(14,22,33,.28)] transition active:scale-90 ${fav ? 'text-[#CE0033]' : 'text-[#0E1621]'}`}>
+          <Icone nom="coeur" taille={22} plein={fav} />
+        </button>
       </div>
-      <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col items-start gap-1 px-3 pt-3 sm:px-4">
-          <span className="flex max-w-full"><Etiquette>{familleDe(p)}</Etiquette></span>
-          <h3 className="mt-1 line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
-          <p className="text-[15px] font-semibold text-gris">{p.prixFixe || p.tailles === false ? '' : 'Dès '}{fcfa(prixDepart(p))}</p>
-          <p className="flex items-center gap-1 text-xs font-semibold text-gris"><Icone nom="horloge" taille={14} className="flex-none" /> <span>{`Fabrication : ${p.delai}`}</span></p>
-        </div>
+      <a href={`#/produit/${p.id}`} className="flex flex-1 flex-col px-3 pt-3 sm:px-4">
+        <h3 className="line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-bold leading-snug sm:text-[17px]">{p.nom}</h3>
+        <p className="mt-1 text-[17px] font-extrabold sm:text-lg">{!(p.prixFixe || p.tailles === false) && <span className="text-sm font-semibold text-gris">Dès </span>}<span className="whitespace-nowrap">{fcfa(prixDepart(p))}</span></p>
+        <p className="mt-0.5 text-[13px] text-gris"><span>{`Fabrication : ${p.delai}`}</span></p>
       </a>
-      <div className="flex gap-1 p-3 min-[390px]:gap-1.5 sm:gap-2 sm:px-4 sm:pb-4">
-        {p.forme && <a href={`#/studio/${p.id}`} aria-label={`Personnaliser : ${p.nom}`} title="Personnaliser" className="btn-carte btn-carte-palette"><Icone nom="palette" taille={24} /></a>}
-        <button type="button" onClick={() => basculerFavori(p.id)} aria-pressed={fav} aria-label={fav ? `Retirer ${p.nom} des favoris` : `Ajouter ${p.nom} aux favoris`} className="btn-carte btn-fav">
-          <Icone nom="coeur" taille={24} plein={fav} />
-        </button>
-        <button type="button" onClick={(e) => { rebond(e.currentTarget); ajouter() }} aria-label={qte ? `${p.nom} est dans le panier (${qte}). Ajouter un exemplaire` : `Ajouter ${p.nom} au panier, sans personnalisation`} title={qte ? 'Dans le panier : ajouter un exemplaire' : 'Ajouter au panier'} className={`btn-carte ${qte ? 'btn-carte-ajoute' : ''}`}>
-          <Icone nom="panier" taille={24} />
-          {qte > 0 && <span key={qte} className="badge-saut absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#D99E45] px-1 text-[11px] font-extrabold text-[#0E1621]">{qte}</span>}
-        </button>
+      <div className="flex gap-1.5 p-2.5 sm:gap-2 sm:px-4 sm:pb-4">
+        {p.forme ? (
+          <>
+            <a href={`#/studio/${p.id}?etape=1`} aria-label={`Personnaliser : ${p.nom}`} className="btn-primaire min-w-0 flex-1 !px-1 text-[13px] sm:text-sm">Personnaliser</a>
+            <button type="button" onClick={(e) => { rebond(e.currentTarget); ajouter() }} aria-label={nomPanier} title="Ajouter au panier" className={`btn-carte flex-none ${qte ? 'btn-carte-ajoute' : ''}`}><Icone nom="panier" taille={21} />{qte > 0 && <CompteCarte n={qte} />}</button>
+          </>
+        ) : <button type="button" onClick={(e) => { rebond(e.currentTarget); ajouter() }} aria-label={nomPanier} className="btn-contour relative w-full !px-2 text-[13px] min-[390px]:text-sm"><Icone nom="panier" taille={19} className="flex-none" /> {qte ? 'Dans le panier' : 'Ajouter'}{qte > 0 && <CompteCarte n={qte} />}</button>}
       </div>
     </article>
   )
 }
+const CompteCarte = ({ n }) => <span key={n} className="badge-saut absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ambre px-1 text-[11px] font-extrabold text-[#0E1621]">{n}</span>
 
 export function Reassurance({ sombre = false }) {
   const items = [
@@ -185,27 +183,6 @@ export function Reassurance({ sombre = false }) {
     <ul className={`flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold ${sombre ? 'text-creme' : 'text-encre'}`}>
       {items.map(([i, t]) => (<li key={t} className="flex items-center gap-2"><Icone nom={i} taille={18} />{t}</li>))}
     </ul>
-  )
-}
-
-export function Fil({ etape }) {
-  return (
-    <ol className="relative flex flex-col gap-5" aria-label="Avancement de la commande">
-      {STATUTS.map((s, i) => {
-        const fait = i < etape, actuel = i === etape
-        return (
-          <li key={s} className="relative flex items-start gap-3.5">
-            {i < STATUTS.length - 1 && <span className={`absolute left-[15px] top-8 h-[calc(100%-4px)] w-[3px] rounded ${i < etape ? 'bg-encre' : 'bg-pierre'}`} aria-hidden="true" />}
-            <span className={`relative z-10 grid h-8 w-8 flex-none place-items-center rounded-full border-[3px] ${fait ? 'border-encre bg-encre text-ambre' : actuel ? 'border-encre bg-ambre text-encre' : 'border-pierre bg-white text-gris'}`}>
-              {fait ? <Icone nom="ok" taille={16} /> : <span className="text-xs font-extrabold">{i + 1}</span>}
-            </span>
-            <span className="pt-1">
-              <span className={`block font-bold ${!fait && !actuel ? 'text-gris' : ''}`}>{s}{actuel && <span className="ml-2 align-middle"><Pastille ton="ambre">En cours</Pastille></span>}</span>
-            </span>
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 

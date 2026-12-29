@@ -7,7 +7,7 @@ import { AvisProduit, Temoignages } from './avis.jsx'
 export function Fiche() {
   const { route, aller, favoris, basculerFavori, ajouterAuPanier, commanderDirect } = useApp()
   const p = PRODUITS.find((x) => x.id === route.id) || PRODUITS[0]
-  const [couleur, setCouleur] = useState('ambre')
+  const [couleur, setCouleur] = useState(() => (COULEURS.find((c) => c.id === 'ambre' && !c.rupture) || COULEURS.find((c) => !c.rupture) || COULEURS[0]).id)
   const [vue, setVue] = useState(0)
   const demandeAvis = route.query.get('avis') === '1' // lien « Donner mon avis » depuis le suivi d'une commande livrée
   const [onglet, setOnglet] = useState(demandeAvis ? 'avis' : 'desc')

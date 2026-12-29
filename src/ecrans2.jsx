@@ -1,10 +1,11 @@
 import { packsVisibles } from './packs.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { AccesAtelier, Icone, Conteneur, TitrePage, Pastille, CarteProduit, ImageCarte, Fil, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
-import { PRODUITS, CATEGORIES, STATUTS, STATUTS_DETAIL, PRETE, dejaRecu, resteAPayer, fcfa, prixDepart, cheminSuivi } from './data.js'
+import { AccesAtelier, Icone, Conteneur, TitrePage, Pastille, CarteProduit, ImageCarte, lienWhatsApp, IconeWhatsApp } from './ui.jsx'
+import { PRODUITS, CATEGORIES, COULEURS, fcfa, prixDepart, prixUnitaire, cheminSuivi } from './data.js'
+import { FilSuivi } from './fil.jsx'
 import { FormCompte, FormConnexion } from './compte.jsx'
-import { BoutonRecu } from './suivi.jsx'
+import { BoutonRecu, EtatClient, Montants } from './suivi.jsx'
 
 const sansAccents = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -191,10 +192,17 @@ export function DetailCommande() {
       <a href="#/profil?onglet=commandes" className="btn-primaire mt-6">Mes commandes</a>
     </Conteneur>
   )
-  const recu = dejaRecu(c), reste = resteAPayer(c)
   const date = new Date(c.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   const recommander = () => {
-    c.lignes.forEach((l) => { const p = PRODUITS.find((x) => l.nom.startsWith(x.nom)); if (p) ajouterAuPanier({ id: p.id, couleur: 'ambre', qte: l.qte, taille: 'M', texte: '', prix: l.prix }) })
+    // Même couleur et même texte, au prix d'aujourd'hui. Fichiers, packs et devis : à refaire avec l'atelier
+    let n = 0
+    c.lignes.forEach((l) => {
+      const p = !l.pack && !l.fichier && PRODUITS.find((x) => l.nom.startsWith(x.nom)); if (!p || /\(devis /.test(l.nom)) return
+      const taille = (l.details || '').match(/(?:^|· )([SML])(?: ·|$)/)?.[1] || (p.tailles === false || p.prixFixe ? 'M' : 'S')
+      const voulue = COULEURS.find((x) => x.nom === l.couleur), couleur = (voulue && !voulue.rupture ? voulue : COULEURS.find((x) => !x.rupture)).id
+      ajouterAuPanier({ id: p.id, couleur, qte: l.qte, taille, relief: 'relief', texte: l.nom.match(/« (.+) »/)?.[1] || '', prix: prixUnitaire(p, { taille }) }); n++
+    })
+    if (!n) return notifier('Ces objets se recommandent avec l’atelier', { libelle: 'WhatsApp', fn: () => window.open(lienWhatsApp(`Bonjour, je veux recommander la commande ${c.code}`), '_blank', 'noopener') })
     notifier('Objets remis dans le panier', { libelle: 'Voir le panier', fn: () => { window.location.hash = '/panier' } })
   }
   return (
@@ -202,7 +210,7 @@ export function DetailCommande() {
       <nav aria-label="Fil d’Ariane" className="mb-4 text-xs font-bold uppercase tracking-wider text-gris"><a href="#/" className="hover:underline">Accueil</a> / <a href="#/profil?onglet=commandes" className="hover:underline">Mon compte</a> / Commande {c.code}</nav>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-4xl font-extrabold md:text-5xl">Commande {c.code}</h1><p className="mt-1 text-gris">Passée le {date} · paiement : {c.paiement || 'Wave'}</p></div>
-        <Pastille ton={c.statut >= PRETE ? 'vert' : 'ambre'}>{STATUTS[c.statut]}</Pastille>
+        <EtatClient c={c} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
@@ -220,17 +228,14 @@ export function DetailCommande() {
             })}</ul>
           </section>
           <section className="carte p-5 md:p-6">
-            <h2 className="mb-4 text-xl font-extrabold">Étapes de fabrication</h2>
-            <Fil etape={c.statut} />
-            <p className="mt-5 rounded-xl bg-creme p-3 text-sm">{STATUTS_DETAIL[c.statut]}</p>
+            <h2 className="mb-4 text-xl font-extrabold">Où en est votre commande</h2>
+            <FilSuivi c={c} />
           </section>
         </div>
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           <section className="carte space-y-2 p-5 text-[15px]">
             <h2 className="mb-2 text-xl font-extrabold">Paiement</h2>
-            <div className="flex justify-between"><span>Total</span><b>{fcfa(c.total)}</b></div>
-            <div className="flex justify-between"><span>Déjà payé</span><b className="text-valide">{fcfa(recu)}</b></div>
-            <div className="flex justify-between border-t border-pierre pt-2"><span>Reste à payer</span><b>{fcfa(reste)}</b></div>
+            <Montants c={c} />
           </section>
           <section className="carte p-5 text-[15px]">
             <h2 className="mb-2 text-xl font-extrabold">Livraison</h2>

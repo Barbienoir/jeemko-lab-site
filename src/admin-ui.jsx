@@ -240,7 +240,7 @@ export function Fenetre({ titre, texte, fermer, children, actions, large = false
     </div>
   )
 }
-export const BTN_ROUGE = 'btn bg-alerte text-white hover:bg-[#8F1E18] active:bg-[#74160F]'
+export const BTN_ROUGE = 'btn bg-alerte text-white hover:bg-[#A80029] active:bg-[#860021]'
 export function Confirmation({ titre, texte, action, danger = false, annuler = 'Annuler', valider, fermer }) {
   return (
     <Fenetre titre={titre} texte={texte} fermer={fermer} actions={(partir) => (

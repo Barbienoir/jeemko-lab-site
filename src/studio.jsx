@@ -272,7 +272,7 @@ export function Studio() {
     couleur: (
       <div className="space-y-6">
         <div><p className="etiquette">Couleur de l’objet · {nomCouleur(corps)}</p><Pastilles valeur={corps} choisir={setCorps} liste={couleursCourtes} /></div>
-        <label className="flex min-h-[44px] items-center gap-2.5 text-[15px] font-bold"><input type="checkbox" checked={avance} onChange={(e) => setAvance(e.target.checked)} className="h-5 w-5 accent-encre" /> <span>Mode avancé</span><span className="text-sm font-normal text-gris">toutes les couleurs</span></label>
+        {!avance && <p className="text-sm text-gris">Le mode avancé ouvre toutes les couleurs et une couleur de texte à part.</p>}
         {avance && !stl && (texte || logo) && <div><p className="etiquette">Couleur du texte et du logo · {nomCouleur(teinteTexte)}</p><Pastilles valeur={teinteTexte} choisir={(c) => { setIdentique(false); setCouleurTexte(c) }} liste={couleursCourtes} /></div>}
       </div>
     ),
@@ -324,7 +324,7 @@ export function Studio() {
         <div className="rounded-2xl bg-citron/70 p-4">
           <p className="text-sm font-bold text-olive">Prix estimé</p>
           <p key={total} className="valeur-maj font-titre text-4xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
-          <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))} · fabrication en ${p.delai}`}</span></p>
+          <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))}, hors livraison · fabrication en ${p.delai}`}</span></p>
         </div>
         <p className="flex gap-2.5 text-sm"><Icone nom="horloge" taille={19} className="mt-0.5 flex-none text-olive" /><span><b className="block">Merci de patienter après la commande</b><span className="text-gris">L’atelier contrôle votre création, puis vous confirme le prix et le délai définitifs.</span></span></p>
         <div className="grid gap-2">
@@ -340,6 +340,12 @@ export function Studio() {
     <Conteneur className="py-5 pb-36 md:py-8 md:pb-12">
       <a href={modeStl ? '#/demande?mode=stl' : '#/catalogue'} className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> {modeStl ? 'Sur mesure' : 'Catalogue'}</a>
       <h1 className="text-[28px] font-extrabold leading-tight md:text-4xl">{modeStl ? 'Votre fichier 3D' : p.nom}</h1>
+      {/* V3 : le choix du mode est visible dès l'arrivée, à toutes les étapes */}
+      <div role="radiogroup" aria-label="Mode de personnalisation" className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-pierre/60 p-1 sm:inline-grid">
+        {[[false, 'Guidé', 'L’essentiel, pas à pas'], [true, 'Avancé', 'Toutes les couleurs']].map(([v, t, d]) => (
+          <button key={t} type="button" role="radio" aria-checked={avance === v} onClick={() => setAvance(v)} className={`min-h-[52px] rounded-xl px-4 py-1.5 text-left leading-tight ${avance === v ? 'bg-white shadow-sm' : 'text-gris'}`}><b className="block text-[15px]">{t}</b><span className="text-[13px]">{d}</span></button>
+        ))}
+      </div>
 
       {/* Pagination des étapes */}
       <ol className="mt-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${etapes.length}, minmax(0, 1fr))` }} aria-label="Étapes">
@@ -358,6 +364,7 @@ export function Studio() {
         <section aria-label="Aperçu" className="carte overflow-hidden p-2 md:self-start">
           {avec3d ? (
             <div ref={hote} className="relative h-[300px] overflow-hidden rounded-[1.25rem] bg-[#EEF2F6] sm:h-[420px] lg:h-[500px]">
+              {['couleur', 'texte', 'logo'].includes(cle) && !partie && <p className="absolute left-3 top-3 z-10 rounded-full bg-[#0E1621] px-3 py-1.5 text-[13px] font-bold text-[#F1F5F9]" aria-live="polite">{`Vous modifiez : ${{ couleur: 'la couleur', texte: 'le texte', logo: 'le logo' }[cle]}`}</p>}
               {partie && (
                 <div role="dialog" aria-label={PARTIES[partie]} className="verre absolute right-3 top-3 z-20 w-[min(280px,calc(100%-24px))] rounded-2xl p-4">
                   <div className="mb-3 flex items-center justify-between"><p className="font-bold">{PARTIES[partie]}</p><button type="button" onClick={() => setPartie(null)} aria-label="Fermer" className="grid h-9 w-9 place-items-center rounded-full hover:bg-pierre"><Icone nom="croix" taille={18} /></button></div>

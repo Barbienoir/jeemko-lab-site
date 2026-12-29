@@ -13,9 +13,10 @@ import { useApparitions } from './motion.js'
 import { ModaleCompte, Profil } from './compte.jsx'
 import { Conteneur } from './ui.jsx'
 import { Recherche, Categories, Connexion, DetailCommande } from './ecrans2.jsx'
+import { DevisClient, Introuvable } from './devis-client.jsx'
 import { MesCreations, Packs, Noel, FichePack, Composer } from './packs.jsx'
 
-const PAGES = { accueil: Accueil, univers: Univers, catalogue: Univers, demande: Demande, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': Demande, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande, creations: MesCreations, packs: Packs, noel: Noel, pack: FichePack, composer: Composer }
+const PAGES = { accueil: Accueil, univers: Univers, catalogue: Univers, demande: Demande, produit: Fiche, favoris: Favoris, realisations: Realisations, aide: Aide, studio: Studio, panier: Panier, commande: Commande, confirmation: Confirmation, suivi: Suivi, s: SuiviPerso, pro: Pro, admin: Admin, profil: Profil, assistant: PageAssistant, bienvenue: Bienvenue, contact: Contact, 'sur-mesure': Demande, recherche: Recherche, categories: Categories, connexion: Connexion, detail: DetailCommande, creations: MesCreations, packs: Packs, noel: Noel, pack: FichePack, composer: Composer, devis: DevisClient }
 const PROTEGEES = [] // favoris et Studio 3D sont libres : le compte n'est proposé qu'après la commande
 
 // Favoris et Studio : compte demandé (popup), reconnexion automatique si un compte existe sur l'appareil
@@ -37,7 +38,7 @@ function Garde({ children }) {
 
 function Coquille() {
   const { route } = useApp()
-  const Page = PAGES[route.page] || Accueil
+  const Page = PAGES[route.page] || Introuvable
   const cle = route.page + (route.id || '')
   useApparitions(cle)
   if (route.page === 'admin') return <><Admin key={route.id || ''} /><Toast /></>

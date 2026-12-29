@@ -1,14 +1,15 @@
 /* Espace atelier · Demandes et devis : de la demande reçue à la commande créée, en 6 étapes */
 import { useState } from 'react'
-import { useApp, telPropre } from './store.jsx'
+import { useApp } from './store.jsx'
+import { commandeDepuisDevis } from './etapes.js'
 import { AtelierCreations } from './atelier.jsx'
-import { ETAPES_DEVIS, TAUX, devis as chiffrer, etapeDevis, devisRefuse, devisATraiter, objetDevis, calculAcompte, partAcompte, fcfa } from './data.js'
+import { ETAPES_DEVIS, TAUX, devis as chiffrer, etapeDevis, devisRefuse, devisATraiter, objetDevis, calculAcompte, partAcompte, fcfa, lienDevis, cheminDevis } from './data.js'
 import { IA, EnTeteSection, Onglets, Bloc, Ligne, Vide, Parcours, Pagination, Menu, Champ, Confirmation, FichierClient, Etat, dateCourte, dateEtape, telAffiche, waClient, heures } from './admin-ui.jsx'
 
 const PAR_PAGE = 6
 const DELAIS = ['24 h', '48 h', '72 h', '1 semaine', '2 semaines', '3 semaines']
 const TON_ETAPE = ['bg-ambre text-[#0E1621]', 'bg-citron text-olive', 'bg-citron text-olive', 'bg-glace text-encre', 'bg-[#E3F5EA] text-valide', 'bg-valide text-white']
-const EtatDevis = ({ d }) => (devisRefuse(d) ? <Etat ton="bg-[#FBEBEB] text-alerte">Demande refusée</Etat> : <Etat ton={TON_ETAPE[etapeDevis(d)]}>{ETAPES_DEVIS[etapeDevis(d)]}</Etat>)
+const EtatDevis = ({ d }) => (devisRefuse(d) ? <Etat ton="bg-[#FBEBEB] text-alerte">{d.refusePar === 'client' ? 'Refusé par le client' : 'Demande refusée'}</Etat> : <Etat ton={TON_ETAPE[etapeDevis(d)]}>{ETAPES_DEVIS[etapeDevis(d)]}</Etat>)
 const TypeDevis = ({ d }) => <Etat ton={d.type === 'lot' ? 'bg-encre text-creme' : 'bg-citron text-olive'}>{d.type === 'lot' ? 'Lot B2B' : 'Sur mesure'}</Etat>
 
 export function Demandes() {
@@ -65,7 +66,7 @@ function Calculateur({ quantite, appliquer }) {
         <Champ label="Ajustement (FCFA)" className="col-span-2">{(id) => <input id={id} type="number" step="500" value={f.ajust} onChange={ch('ajust')} className="champ" />}</Champ>
       </div>
       {r && <p className="mt-3 text-sm"><span className="text-gris">{`(${fcfa(r.matiere)} + ${fcfa(r.machine)}) × ${r.coef}${quantite > 1 ? ` × ${quantite}` : ''}`}</span> = <b>{fcfa(total)}</b></p>}
-      <button type="button" disabled={!total} onClick={() => appliquer(total, `${g} g · ${heures(h)} · × ${r.coef}`)} className="btn-contour mt-3 w-full">Utiliser ce prix</button>
+      <button type="button" disabled={!total} onClick={() => appliquer(total, `${g} g · ${heures(h)} · × ${r.coef}`, { g, h })} className="btn-contour mt-3 w-full">Utiliser ce prix</button>
     </details>
   )
 }
@@ -74,7 +75,7 @@ const CONSIGNES = [
   'Lisez la demande et le fichier, puis commencez l’étude.',
   'Fixez le prix et le délai, puis enregistrez le devis.',
   'Vérifiez le montant, puis envoyez le devis au client.',
-  'En attente de la réponse du client.',
+  'Le client peut accepter ou refuser depuis son lien. Il vous a répondu sur WhatsApp ? Notez-le ici.',
   'Le client a accepté. Créez la commande pour lancer la suite.',
 ]
 
@@ -83,29 +84,29 @@ function FicheDevis({ d }) {
   const [prix, setPrix] = useState(d.prix ? String(d.prix) : '')
   const [delai, setDelai] = useState(d.delaiProd || '')
   const [calcul, setCalcul] = useState(d.calcul || '')
+  const [mesure, setMesure] = useState({ g: d.g, h: d.h }) // poids et durée du calcul, repris dans la commande
   const [fenetre, setFenetre] = useState(null)
   const etape = etapeDevis(d), refuse = devisRefuse(d), quantite = d.type === 'lot' ? +d.quantite || 1 : 1
   const modifiable = !refuse && etape < 3
   const maj = (m) => setDevis((l) => l.map((x) => (x.code === d.code ? { ...x, ...m } : x)))
   const passer = (i, m = {}) => maj({ statut: ETAPES_DEVIS[i], historique: [...(d.historique || []).filter((h) => h.etape < i), { etape: i, date: new Date().toISOString() }], ...m })
   const prenom = d.contact.split(' ')[0]
-  const texteDevis = `Bonjour ${prenom}, voici le devis Jeemko Lab ${d.code} pour « ${objetDevis(d)} » : ${fcfa(+prix || 0)}, fabrication en ${delai}. ${partAcompte() >= 100 ? 'Le paiement' : `Un acompte de ${partAcompte()} %`} lance la fabrication. Est-ce que cela vous convient ?`
+  const texteDevis = `Bonjour ${prenom}, voici le devis Jeemko Lab ${d.code} pour « ${objetDevis(d)} » : ${fcfa(+prix || 0)}, fabrication en ${delai}. ${partAcompte() >= 100 ? 'Le paiement' : `Un acompte de ${partAcompte()} %`} lance la fabrication. Lisez-le et répondez ici : ${lienDevis(d.code)}`
   const precisions = waClient(d.tel, `Bonjour ${prenom}, c’est l’atelier Jeemko Lab à propos de votre demande ${d.code}. Pouvez-vous nous préciser les dimensions et la couleur souhaitées ?`)
-  const preparer = () => { passer(2, { prix: +prix, delaiProd: delai, calcul }); notifier('Devis préparé') }
+  const preparer = () => { passer(2, { prix: +prix, delaiProd: delai, calcul, ...mesure }); notifier('Devis préparé') }
   const envoyer = () => {
     window.open(waClient(d.tel, texteDevis), '_blank', 'noopener')
-    passer(3, { prix: +prix, delaiProd: delai, calcul })
-    signaler({ pour: 'client', tel: d.tel, type: 'devis', titre: 'Votre devis est prêt', texte: `${d.code} : ${fcfa(+prix)} · délai ${delai}` })
+    passer(3, { prix: +prix, delaiProd: delai, calcul, ...mesure })
+    signaler({ pour: 'client', tel: d.tel, type: 'devis', titre: 'Votre devis est prêt', texte: `${d.code} : ${fcfa(+prix)} · délai ${delai}`, chemin: cheminDevis(d.code) })
     notifier('Devis envoyé')
   }
-  // La commande part sans paiement reçu : l'atelier vérifie l'acompte, puis complète la zone et la couleur
+  // Accord noté par l'atelier : la commande est créée, l'acompte, la zone et la couleur restent à compléter
   const creer = () => {
-    const total = +d.prix || 0
-    const code = `JKL-${Math.max(1041, ...commandes.map((c) => +c.code.split('-')[1] || 0)) + 1}`
-    const date = new Date().toISOString()
-    setCommandes((l) => [{ code, nom: d.contact, tel: telPropre(d.tel), adresse: '', lignes: [{ nom: `${d.type === 'lot' ? d.objet : objetDevis(d)} (devis ${d.code})`.slice(0, 110), couleur: 'À préciser', qte: quantite, prix: total / quantite, details: [d.dimensions, d.type === 'lot' ? d.usage : ''].filter(Boolean).join(' · '), fichier: d.fichier || '', apercu: d.apercu }], total, acompte: calculAcompte(total), etatPaiement: 'a-verifier', zone: 'À préciser', paiement: 'À préciser', statut: 0, date, historique: [{ statut: 0, date }] }, ...l])
+    if (refuse || etape !== 4) return
+    const c = commandeDepuisDevis(d, { commandes }), code = c.code
+    setCommandes((l) => [c, ...l])
     passer(5, { commande: code })
-    signaler({ pour: 'client', tel: d.tel, type: 'commande', titre: 'Devis accepté', texte: `Commande ${code} créée à partir du devis ${d.code}.`, code })
+    signaler({ pour: 'client', tel: d.tel, type: 'commande', titre: 'Devis accepté', texte: `Commande ${code} créée à partir du devis ${d.code}. Acompte à verser.`, code })
     notifier('Commande créée', { libelle: 'Ouvrir', fn: () => { window.location.hash = `/admin/commandes?code=${code}` } })
   }
   const dates = Object.fromEntries((d.historique || []).map((h) => [h.etape, h.date]))
@@ -114,7 +115,7 @@ function FicheDevis({ d }) {
     <button key="0" type="button" onClick={() => { passer(1); notifier('Étude commencée') }} className="btn-primaire w-full">Commencer l’étude</button>,
     <button key="1" type="button" disabled={!complet} onClick={preparer} className="btn-primaire w-full">Enregistrer le devis</button>,
     <button key="2" type="button" disabled={!complet} onClick={() => setFenetre('envoyer')} className="btn-primaire w-full">Envoyer le devis par WhatsApp</button>,
-    <button key="3" type="button" onClick={() => { passer(4); notifier('Devis accepté') }} className="btn-primaire w-full">Le client a accepté</button>,
+    <button key="3" type="button" onClick={() => { passer(4, { accepteVia: 'WhatsApp' }); notifier('Devis accepté') }} className="btn-contour w-full">Le client a accepté par WhatsApp</button>,
     <button key="4" type="button" onClick={creer} className="btn-primaire w-full">Créer la commande</button>,
     <a key="5" href={`#/admin/commandes?code=${d.commande}`} className="btn-primaire w-full">Ouvrir la commande</a>,
   ][etape]
@@ -143,12 +144,12 @@ function FicheDevis({ d }) {
             </div>
           ) : <dl><Ligne t="Prix total" fort>{d.prix ? fcfa(d.prix) : 'À définir'}</Ligne><Ligne t="Délai de fabrication">{d.delaiProd || 'À définir'}</Ligne></dl>}
           <dl className={modifiable && etape > 0 ? 'mt-3' : ''}><Ligne t={`Acompte de ${partAcompte()} %`}>{+prix > 0 ? fcfa(calculAcompte(+prix)) : 'À définir'}</Ligne><Ligne t="Calcul">{calcul || (+prix > 0 ? 'Prix saisi à la main' : 'À définir')}</Ligne></dl>
-          {modifiable && etape > 0 && <Calculateur quantite={quantite} appliquer={(t, detail) => { setPrix(String(t)); setCalcul(detail) }} />}
-          <p className="mt-4 text-sm text-gris">{refuse ? 'Cette demande est refusée. Rouvrez-la pour reprendre où vous en étiez.' : etape === 5 ? <span><span>Commande créée :</span> <b>{d.commande}</b></span> : CONSIGNES[etape]}</p>
+          {modifiable && etape > 0 && <Calculateur quantite={quantite} appliquer={(t, detail, m) => { setPrix(String(t)); setCalcul(detail); setMesure(m) }} />}
+          <p className="mt-4 text-sm text-gris">{refuse ? (d.refusePar === 'client' ? `Le client a refusé ce devis.${d.raisonRefus ? ` Raison : ${d.raisonRefus}` : ''} Rouvrez-le pour proposer un autre prix.` : 'Cette demande est refusée. Rouvrez-la pour reprendre où vous en étiez.') : etape === 5 ? <span><span>Commande créée :</span> <b>{d.commande}</b></span> : CONSIGNES[etape]}</p>
           <div className="mt-3 space-y-2">
             {action}
             {!refuse && etape === 3 && <a href={waClient(d.tel, texteDevis)} target="_blank" rel="noreferrer" className="btn-contour w-full">Renvoyer le devis</a>}
-            {refuse ? <button type="button" onClick={() => { maj({ statut: ETAPES_DEVIS[etape] }); notifier('Demande rouverte') }} className="btn-contour w-full">Rouvrir la demande</button>
+            {refuse ? <button type="button" onClick={() => { maj({ statut: ETAPES_DEVIS[d.refusePar === 'client' ? 2 : etape], refusePar: null }); notifier('Demande rouverte') }} className="btn-contour w-full">Rouvrir la demande</button>
               : etape < 5 && <button type="button" onClick={() => setFenetre('refuser')} className="btn-contour w-full">Refuser la demande</button>}
           </div>
         </Bloc>

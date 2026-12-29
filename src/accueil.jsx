@@ -76,7 +76,7 @@ function Imprimante3D() {
     <figure className="relative mx-auto w-full max-w-[480px]">
       <div className="absolute inset-[12%] rounded-full bg-ambre/60 blur-3xl" aria-hidden="true" />
       <div ref={hote} role="img" aria-label={`Imprimante 3D en train de fabriquer un vase spiralé. Étape ${etape + 1} sur 4 : ${ETAPES[etape][0]}.`} className="givre relative aspect-[4/4.2] w-full overflow-hidden rounded-[2.5rem] bg-gradient-to-b from-white/80 via-[#EEF4F8]/70 to-[#DCE7F0]/80">
-        <span className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-bold shadow-sm"><span className={`h-2 w-2 rounded-full ${etape === 2 ? 'animate-pulse bg-[#E5484D]' : 'bg-valide'}`} aria-hidden="true" />{etape === 2 ? 'Impression en cours' : etape === 1 ? 'Buse à 210 °C' : etape === 3 ? 'Pièce terminée' : 'Préparation'}</span>
+        <span className="absolute left-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-bold shadow-sm"><span className={`h-2 w-2 rounded-full ${etape === 2 ? 'animate-pulse bg-[#CE0033]' : 'bg-valide'}`} aria-hidden="true" />{etape === 2 ? 'Impression en cours' : etape === 1 ? 'Buse à 210 °C' : etape === 3 ? 'Pièce terminée' : 'Préparation'}</span>
         <span className="absolute right-4 top-4 z-10 rounded-full bg-encre/85 px-3 py-1 text-xs font-bold text-creme">PLA+ · 0,2 mm</span>
       </div>
       <figcaption className="verre relative -mt-6 mx-3 rounded-2xl p-4">

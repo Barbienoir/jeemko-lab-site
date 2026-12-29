@@ -159,3 +159,10 @@ html.sombre .carte-survol:hover { border-color: #F4BD3F; }
   @keyframes toastDescend { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
   @keyframes monteFenetre { from { transform: translateY(100%); } to { transform: none; } }
 }
+
+/* V3 · Le fil : tracé à venir en pointillé, couches qui se posent une à une */
+.fil-attente-h { background: repeating-linear-gradient(90deg, #A9B6C3 0 5px, transparent 5px 11px); }
+.fil-attente-v { background: repeating-linear-gradient(180deg, #A9B6C3 0 5px, transparent 5px 11px); }
+.couche-monte { animation: coucheMonte .35s ease-out both; }
+@keyframes coucheMonte { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .couche-monte { animation: none; } }
