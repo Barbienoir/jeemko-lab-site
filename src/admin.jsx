@@ -13,7 +13,7 @@ import { Demandes } from './admin-devis.jsx'
 import { Catalogue } from './admin-catalogue.jsx'
 import { Parametres } from './admin-reglages.jsx'
 import { IA, EnTeteSection, MotDePasse, PastilleStatut, Vide } from './admin-ui.jsx'
-import { LIMITES, ADMIN, EN_FABRICATION, PRETE, LIVREE, etatPaiement, dejaRecu, resteAPayer, etapeDevis, devisRefuse, devisATraiter, objetDevis, fcfa } from './data.js'
+import { LIMITES, ADMIN, EN_FABRICATION, PRETE, LIVREE, etatPaiement, dejaRecu, devisATraiter, objetDevis, fcfa } from './data.js'
 
 // [adresse, titre, nom court (barre du bas), icône]
 const SECTIONS = [
@@ -103,7 +103,7 @@ function Coquille({ section, children }) {
         <nav aria-label="Espace atelier">
           <ul className="space-y-1">
             {SECTIONS.map(([id, t, , ic]) => (
-              <li key={id}><a href={`#/admin/${id}`} aria-current={section === id ? 'page' : undefined} className={`flex min-h-[46px] items-center gap-3 rounded-xl px-3 text-[15px] font-bold transition-colors duration-200 ${section === id ? 'bg-ambre text-[#0E1621]' : 'text-[#C3CEDA] hover:bg-white/10 hover:text-creme'}`}>
+              <li key={id}><a href={`#/admin/${id}`} aria-current={section === id ? 'page' : undefined} className={`flex min-h-[46px] items-center gap-2.5 rounded-xl px-2.5 text-[15px] font-bold transition-colors duration-200 ${section === id ? 'bg-ambre text-[#0E1621]' : 'text-[#C3CEDA] hover:bg-white/10 hover:text-creme'}`}>
                 <IA nom={ic} /><span className="flex-1">{t}</span>
                 {compteurs[id] > 0 && <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-extrabold ${section === id ? 'bg-[#0E1621] text-ambre' : 'bg-white/15 text-creme'}`}>{compteurs[id]}</span>}
               </a></li>
@@ -151,41 +151,42 @@ function Coquille({ section, children }) {
 }
 
 /* ---------------------------------------------------------------- Tableau de bord */
-function JaugePilote({ livrees, encours, objectif }) {
-  const r = 54, C = 2 * Math.PI * r
-  const part = Math.min(1, livrees / objectif)
-  const partEnCours = Math.min(1 - part, encours / objectif)
+/* Une couleur par type d'action : vert pour faire avancer, encre pour remettre, contour pour suivre */
+const BOUTON_ACTION = ['btn-valide', 'btn-valide', 'btn-contour', 'btn-contour', 'btn-noir', 'btn-contour']
+
+function PhasePilote({ livrees, encours, objectif }) {
+  const r = 42, C = 2 * Math.PI * r
+  const faites = Math.min(livrees, objectif)
+  const part = faites / objectif
   return (
-    <div className="carte flex flex-col p-5 sm:p-6">
+    <section className="carte p-5">
       <div className="flex items-start justify-between gap-3">
-        <div><p className="surtitre">Phase pilote</p><h2 className="mt-1 text-xl font-extrabold">{`Les ${objectif} premières commandes`}</h2></div>
-        <span className="whitespace-nowrap rounded-full bg-citron px-2.5 py-1 text-xs font-extrabold text-olive">{Math.round(part * 100)} %</span>
+        <div className="min-w-0"><p className="surtitre">Phase pilote</p><h2 className="mt-0.5 text-lg font-extrabold leading-snug">{`Les ${objectif} premières commandes`}</h2></div>
+        <span className="flex-none whitespace-nowrap rounded-full bg-citron px-2.5 py-1 text-xs font-extrabold text-olive">{Math.round(part * 100)} %</span>
       </div>
-      <div className="mt-4 flex flex-1 flex-col items-center gap-5 sm:flex-row">
-        <div className="relative h-40 w-40 flex-none" role="meter" aria-valuemin={0} aria-valuemax={objectif} aria-valuenow={livrees} aria-label="Commandes pilotes livrées">
-          <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
-            <circle cx="70" cy="70" r={r} fill="none" stroke="rgb(var(--pierre))" strokeWidth="14" />
-            <circle cx="70" cy="70" r={r} fill="none" stroke="#F4BD3F" strokeOpacity=".45" strokeWidth="14" strokeDasharray={`${C * (part + partEnCours)} ${C}`} strokeLinecap="round" />
-            <circle cx="70" cy="70" r={r} fill="none" stroke="#1F7A4D" strokeWidth="14" strokeDasharray={`${C * part} ${C}`} strokeLinecap="round" className="transition-all duration-700" />
+      <div className="mt-4 flex items-center gap-5">
+        <div className="relative h-24 w-24 flex-none" role="meter" aria-valuemin={0} aria-valuemax={objectif} aria-valuenow={faites} aria-label="Commandes pilotes livrées">
+          <svg viewBox="0 0 96 96" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="48" cy="48" r={r} fill="none" stroke="rgb(var(--pierre))" strokeWidth="10" />
+            <circle cx="48" cy="48" r={r} fill="none" stroke="#F4BD3F" strokeWidth="10" strokeDasharray={`${C * part} ${C}`} className="transition-all duration-700" />
           </svg>
-          <div className="absolute inset-0 grid place-items-center text-center">
-            <div><p className="font-titre text-4xl font-extrabold leading-none">{livrees}<span className="text-xl text-gris">/{objectif}</span></p><p className="mt-1 text-xs font-bold text-gris">livrées</p></div>
+          <div className="absolute inset-0 grid place-content-center text-center">
+            <p className="font-titre text-xl font-extrabold leading-none">{faites}/{objectif}</p><p className="mt-1 text-[11px] font-bold leading-none text-gris">livrées</p>
           </div>
         </div>
-        <div className="w-full min-w-0 flex-1">
-          <ol className="grid grid-cols-5 gap-2" aria-label="Avancement des commandes pilotes">
-            {Array.from({ length: objectif }).map((_, i) => (
-              <li key={i} className={`grid h-9 place-items-center rounded-xl text-xs font-extrabold ${i < livrees ? 'bg-valide text-white' : i < livrees + encours ? 'bg-ambre text-[#0E1621]' : 'bg-pierre/70 text-gris'}`}>{i < livrees ? <Icone nom="ok" taille={16} /> : i + 1}</li>
-            ))}
-          </ol>
-          <ul className="mt-4 space-y-1.5 text-sm">
-            <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-valide" aria-hidden="true" /> <b>{livrees}</b> <span>livrées</span></li>
-            <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-ambre" aria-hidden="true" /> <b>{Math.min(encours, Math.max(0, objectif - livrees))}</b> <span>en cours</span></li>
-            <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-pierre" aria-hidden="true" /> <b>{Math.max(0, objectif - livrees - encours)}</b> <span>à venir</span></li>
-          </ul>
-        </div>
+        <ol className="grid min-w-0 flex-1 grid-cols-5 gap-2" aria-label="Avancement des commandes pilotes">
+          {Array.from({ length: objectif }).map((_, i) => {
+            const etat = i < livrees ? 'livrée' : i < livrees + encours ? 'en cours' : 'à venir'
+            return (
+              <li key={i} className={`relative grid h-9 place-items-center rounded-lg border text-[13px] font-extrabold ${{ 'livrée': 'border-valide bg-[#E3F5EA] text-valide', 'en cours': 'border-ambre bg-citron text-olive', 'à venir': 'border-transparent bg-pierre/70 text-gris' }[etat]}`}>
+                <span>{i + 1}</span><span className="sr-only">{etat}</span>
+                {i < livrees && <span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={10} /></span>}
+              </li>
+            )
+          })}
+        </ol>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -195,60 +196,60 @@ function Tableau() {
   const livrees = nb((c) => c.statut === LIVREE)
   const comptees = commandes.filter((c) => etatPaiement(c) !== 'rembourse')
   const somme = (f) => comptees.reduce((s, c) => s + f(c), 0)
-  const attente = devis.filter((d) => !devisRefuse(d) && etapeDevis(d) < 5)
-  const lots = attente.filter((d) => d.type === 'lot').length
+  const total = somme((c) => c.total), recu = somme(dejaRecu)
+  const partRecue = total ? Math.min(100, Math.round((recu / total) * 100)) : 0
   const aTraiter = devis.filter(devisATraiter)
   // Les commandes actives les plus anciennes d'abord
   const prioritaires = commandes.filter((c) => c.statut < LIVREE).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 4)
-  const kpis = [
-    ['Commandes reçues', commandes.length, 'Depuis l’ouverture', 'commandes', 'commandes'],
-    ['À traiter', nb((c) => c.statut < EN_FABRICATION), 'Reçues ou validées, à lancer', 'alerte', 'commandes?statut=a-traiter'],
+  const cartes = [
+    ['À traiter', nb((c) => c.statut < EN_FABRICATION), 'Reçues ou validées', 'horloge', 'commandes?statut=a-traiter'],
     ['En fabrication', nb((c) => c.statut >= EN_FABRICATION && c.statut < PRETE), `Dont ${nb((c) => c.statut === 3)} en contrôle qualité`, 'cube', 'commandes?statut=a-l-atelier'],
-    ['Prêtes', nb((c) => c.statut === PRETE), 'À remettre au client', 'boite', `commandes?statut=${PRETE}`],
-    ['Livrées', livrees, `Sur les ${LIMITES.objectifPilote} commandes pilotes`, 'ok', `commandes?statut=${LIVREE}`],
-    ['Devis en attente', attente.length, `${lots} lot B2B, ${attente.length - lots} sur mesure`, 'devis', 'devis'],
-    ['Chiffre d’affaires', fcfa(somme((c) => c.total)), `Total des ${comptees.length} commandes`, 'graphique', 'commandes'],
-    ['Paiements reçus', fcfa(somme(dejaRecu)), `${fcfa(somme(resteAPayer))} restent à encaisser`, 'portefeuille', 'commandes'],
+    ['Prêtes à remettre', nb((c) => c.statut === PRETE), 'À remettre au client', 'boite', `commandes?statut=${PRETE}`],
+    ['Chiffre d’affaires', fcfa(total), `Total des ${comptees.length} commandes`, 'tendance', 'commandes'],
   ]
   return (
     <>
       <EnTeteSection surtitre="Atelier Dakar" titre="Tableau de bord" texte="Ce qui demande votre attention aujourd’hui.">
         <a href="#/admin/commandes" className="btn-primaire"><IA nom="commandes" taille={18} /> Voir les commandes</a>
       </EnTeteSection>
-      <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {kpis.map(([t, v, sous, ic, lien], i) => (
-          <li key={t} className={i < 4 ? 'kpi-1' : 'kpi-2'}><a href={`#/admin/${lien}`} className="carte carte-survol flex h-full flex-col gap-2 p-4 sm:p-5">
-            <span className="flex items-start justify-between gap-2"><span className="text-sm font-bold leading-tight">{t}</span><span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-citron text-olive"><IA nom={ic} taille={18} /></span></span>
-            <span className={`mt-auto whitespace-nowrap font-titre font-extrabold leading-none ${typeof v === 'string' ? 'text-lg min-[400px]:text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'}`}>{v}</span>
-            <span className="text-xs leading-snug text-gris">{sous}</span>
+      <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+        {cartes.map(([t, v, sous, ic, lien], i) => (
+          <li key={t} className={i < 2 ? 'kpi-1' : 'kpi-2'}><a href={`#/admin/${lien}`} className={`carte carte-survol flex h-full flex-col p-4 sm:p-5 ${i === 0 ? 'carte-urgente' : ''}`}>
+            <span className="flex items-start justify-between gap-2"><span className="text-sm font-bold leading-tight">{t}</span><IA nom={ic} taille={20} className="flex-none text-olive" /></span>
+            <span className={`mt-2 whitespace-nowrap font-titre font-extrabold leading-none ${i === 3 ? 'text-lg min-[400px]:text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'}`}>{v}</span>
+            <span className="mt-2 text-xs leading-snug text-gris">{sous}</span>
+            {i === 3 && <>
+              <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-pierre" aria-hidden="true"><span className="block h-full rounded-full bg-valide" style={{ width: `${partRecue}%` }} /></span>
+              <span className="mt-2 text-xs leading-snug text-gris"><span>{`${fcfa(recu)} encaissés`}</span><span className="hidden sm:inline"> · <span>{`${livrees} livrée${livrees > 1 ? 's' : ''}`}</span></span></span>
+            </>}
           </a></li>
         ))}
       </ul>
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_372px]">
         <section className="carte overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-pierre p-5"><h2 className="text-xl font-extrabold">Commandes prioritaires</h2><a href="#/admin/commandes?statut=a-traiter" className="text-sm font-bold text-olive underline">Tout voir</a></div>
+          <div className="flex items-center justify-between gap-3 border-b border-pierre p-5"><h2 className="text-lg font-extrabold sm:text-xl">Commandes prioritaires</h2><a href="#/admin/commandes?statut=a-traiter" className="inline-flex min-h-[40px] flex-none items-center gap-1 text-sm font-bold text-olive hover:underline"><span>Tout voir</span> <span aria-hidden="true">→</span></a></div>
           {prioritaires.length ? (
             <ul className="divide-y divide-pierre">
               {prioritaires.map((c) => (
-                <li key={c.code} className="ligne-survol relative flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:px-5">
-                  <div className="min-w-0 flex-1 basis-60">
+                <li key={c.code} className="ligne-survol relative flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:flex-nowrap sm:px-5">
+                  <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                     <p className="flex flex-wrap items-center gap-2"><b>{`Commande ${c.code}`}</b><PastilleStatut s={c.statut} /></p>
                     <p className="mt-0.5 truncate text-sm text-gris">{c.nom} · {c.lignes.map((l) => l.nom).join(' + ')}</p>
                   </div>
                   <span className="mr-auto whitespace-nowrap text-sm font-extrabold sm:mr-0">{fcfa(c.total)}</span>
-                  <a href={`#/admin/commandes?code=${c.code}`} aria-label={`${ACTION_STATUT[c.statut]} ${c.code}`} className="btn-contour !px-3 text-sm after:absolute after:inset-0">{ACTION_STATUT[c.statut]}</a>
+                  <a href={`#/admin/commandes?code=${c.code}`} aria-label={`${ACTION_STATUT[c.statut]} ${c.code}`} className={`${BOUTON_ACTION[c.statut]} !px-3 text-sm after:absolute after:inset-0 sm:min-w-[96px]`}>{ACTION_STATUT[c.statut]}</a>
                 </li>
               ))}
             </ul>
           ) : <p className="p-6 text-center text-gris">Aucune commande en cours.</p>}
         </section>
-        <div className="space-y-5">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
           <section className="carte p-5">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold"><IA nom="devis" /> Devis à traiter</h2>
-            {aTraiter.length ? <ul className="mt-2 text-sm">{aTraiter.slice(0, 3).map((d) => <li key={d.code}><a href={`#/admin/devis?code=${d.code}`} className="flex min-h-[40px] items-center hover:underline"><span className="line-clamp-2">{objetDevis(d)}</span></a></li>)}</ul> : <p className="mt-2 text-sm text-gris">Aucune nouvelle demande.</p>}
-            <a href="#/admin/devis" className="mt-1 inline-flex min-h-[40px] items-center text-sm font-bold text-olive underline">Traiter les devis</a>
+            <h2 className="flex items-center gap-2 text-lg font-extrabold"><span>Devis à traiter</span>{aTraiter.length > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-pierre px-1.5 font-sans text-xs font-extrabold">{aTraiter.length}</span>}</h2>
+            {aTraiter.length ? <ul className="mt-1 text-sm">{aTraiter.slice(0, 3).map((d) => <li key={d.code}><a href={`#/admin/devis?code=${d.code}`} className="flex min-h-[40px] items-center gap-2.5 hover:underline"><span className="h-1.5 w-1.5 flex-none rounded-full bg-encre" aria-hidden="true" /><span className="line-clamp-2"><span>{objetDevis(d)}</span>{d.contact && <span className="text-gris"> ({d.contact})</span>}</span></a></li>)}</ul> : <p className="mt-2 text-sm text-gris">Aucune nouvelle demande.</p>}
+            <a href="#/admin/devis" className="mt-1 inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-olive hover:underline"><span>Traiter les devis</span> <span aria-hidden="true">→</span></a>
           </section>
-          <JaugePilote livrees={livrees} encours={nb((c) => c.statut < LIVREE)} objectif={LIMITES.objectifPilote} />
+          <PhasePilote livrees={livrees} encours={nb((c) => c.statut < LIVREE)} objectif={LIMITES.objectifPilote} />
         </div>
       </div>
     </>

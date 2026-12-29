@@ -17,6 +17,7 @@
   .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl font-bold text-[15px] transition duration-300 ease-out active:scale-[.97] active:duration-100 disabled:opacity-50 disabled:cursor-not-allowed; }
   .btn-primaire { @apply btn bg-ambre text-encre hover:bg-[#f0ae1f] hover:-translate-y-0.5 active:translate-y-0; }
   .btn-noir { @apply btn bg-encre text-creme hover:bg-nuit; }
+  .btn-valide { @apply btn bg-valide text-white hover:bg-[#17603C]; }
   .btn-contour { @apply btn border border-[#C3CFDA] bg-white text-encre hover:border-encre active:translate-y-0; }
   /* Icônes d'action des cartes : palette en orange plein, favori et panier en carrés clairs ; l'état actif se voit au clic */
   .btn-carte { @apply relative grid h-11 w-11 min-w-0 place-items-center rounded-xl border-[1.5px] border-[#C3CFDA] bg-[#F1F5F9] text-[#4A5663] transition duration-200 ease-out hover:border-[#4A5663] active:scale-90 active:duration-100; }
@@ -136,6 +137,8 @@ html.sombre .cadre-photo::after { background-image: linear-gradient(100deg, tran
 
 /* ---------- Espace atelier (V2) : survols, menus, fenêtres, chargement ---------- */
 .ligne-survol, .carte-survol { transition: background-color .2s ease-out, border-color .2s ease-out; }
+.carte-urgente { background-color: #FFF9EB; border-color: #F4BD3F; border-left-width: 5px; }
+html.sombre .carte.carte-urgente { background-color: #1E2B3C; border-color: #F4BD3F; }
 .ligne-survol:hover { background-color: #FFF8E1; border-color: #F4BD3F; }
 .carte-survol:hover { border-color: #F4BD3F; box-shadow: 0 0 0 1px #F4BD3F; }
 html.sombre .ligne-survol:hover { background-color: #1F2D40; border-color: #F4BD3F; }
