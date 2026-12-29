@@ -1,7 +1,7 @@
 /* ======================================================================
    Espace atelier : connexion, menu, tableau de bord et notifications.
    5 rubriques : Tableau de bord, Commandes, Demandes et devis, Catalogue, Paramètres.
-   Données enregistrées sur l'appareil.
+   Commandes : sur le serveur s'il est branché (src/serveur.js), sinon sur l'appareil, comme le reste.
    ====================================================================== */
 import { useEffect, useState } from 'react'
 import { useApp } from './store.jsx'
@@ -12,7 +12,8 @@ import { Commandes } from './admin-commandes.jsx'
 import { Demandes } from './admin-devis.jsx'
 import { Catalogue } from './admin-catalogue.jsx'
 import { Parametres } from './admin-reglages.jsx'
-import { IA, EnTeteSection, MotDePasse, PastilleStatut, Vide } from './admin-ui.jsx'
+import { IA, EnTeteSection, MotDePasse, PastilleStatut, Vide, Chargement } from './admin-ui.jsx'
+import { SERVEUR, connecterAtelier } from './serveur.js'
 import { LIMITES, ADMIN, EN_FABRICATION, PRETE, LIVREE, etatPaiement, dejaRecu, devisATraiter, objetDevis, fcfa } from './data.js'
 
 // [adresse, titre, nom court (barre du bas), icône]
@@ -32,8 +33,17 @@ function ConnexionAtelier() {
   const { setAtelier } = useApp()
   const [f, setF] = useState({ id: '', mdp: '' })
   const [err, setErr] = useState('')
-  const entrer = (e) => {
+  const [encours, setEncours] = useState(false)
+  const entrer = async (e) => {
     e.preventDefault()
+    if (SERVEUR) {
+      setEncours(true); setErr('')
+      const r = await connecterAtelier(f.id.trim(), f.mdp).catch(() => 'erreur')
+      setEncours(false)
+      if (r === 'ok') { setAtelier(true); window.location.hash = '/admin' }
+      else setErr({ refus: 'E-mail ou mot de passe incorrect.', membre: 'Ce compte n’a pas accès à l’espace atelier.' }[r] || 'Connexion impossible. Vérifiez votre connexion internet.')
+      return
+    }
     if (f.id.trim().toLowerCase() === ADMIN.identifiant.toLowerCase() && f.mdp === ADMIN.motDePasse) { setAtelier(true); setErr(''); window.location.hash = '/admin' }
     else setErr('Identifiant ou mot de passe incorrect.')
   }
@@ -61,14 +71,14 @@ function ConnexionAtelier() {
             <h2 className="mt-1 text-3xl font-extrabold">Connexion atelier</h2>
             <p className="mt-1 text-gris">Réservé à l’équipe Jeemko Lab.</p>
             <div className="mt-6 space-y-4">
-              <div><label htmlFor="a-id" className="etiquette">Identifiant atelier</label><input id="a-id" autoComplete="username" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} className="champ" /></div>
+              <div><label htmlFor="a-id" className="etiquette">{SERVEUR ? 'E-mail' : 'Identifiant atelier'}</label><input id="a-id" type={SERVEUR ? 'email' : 'text'} autoComplete="username" value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} className="champ" /></div>
               <div><label htmlFor="a-mdp" className="etiquette">Mot de passe</label>
                 <MotDePasse id="a-mdp" valeur={f.mdp} changer={(mdp) => setF({ ...f, mdp })} autoComplete="current-password" />
               </div>
             </div>
             {err && <p role="alert" className="mt-4 rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm font-semibold text-alerte">{err}</p>}
-            <button type="submit" disabled={!f.id.trim() || !f.mdp} className="btn-primaire mt-6 w-full"><IA nom="cadenas" taille={18} /> Accéder au tableau de bord</button>
-            <p className="mt-4 rounded-xl bg-citron/70 p-3 text-sm text-encre"><b>Prototype :</b> <span>identifiant</span> <code className="font-bold">{ADMIN.identifiant}</code>, mot de passe <code className="font-bold">{ADMIN.motDePasse}</code>.</p>
+            <button type="submit" disabled={encours || !f.id.trim() || !f.mdp} className="btn-primaire mt-6 w-full"><IA nom="cadenas" taille={18} /> Accéder au tableau de bord</button>
+            {!SERVEUR && <p className="mt-4 rounded-xl bg-citron/70 p-3 text-sm text-encre"><b>Prototype :</b> <span>identifiant</span> <code className="font-bold">{ADMIN.identifiant}</code>, mot de passe <code className="font-bold">{ADMIN.motDePasse}</code>.</p>}
           </form>
         </div>
       </div>
@@ -314,12 +324,15 @@ function Sortie() {
 const VUES = { tableau: Tableau, notifications: Notifications, commandes: Commandes, devis: Demandes, catalogue: Catalogue, reglages: Parametres, sortie: Sortie }
 
 export default function Admin() {
-  const { atelier, route } = useApp()
+  const { atelier, route, serveurEtat } = useApp()
   const nouvelle = REDIRECTIONS[route.id]
   useEffect(() => { if (nouvelle) window.location.replace(`#/admin/${nouvelle}`) }, [nouvelle])
+  if (SERVEUR && atelier === null) return <Chargement texte="Ouverture de l’espace atelier…" />
   if (!atelier) return <ConnexionAtelier />
   if (nouvelle) return null
   const section = VUES[route.id] ? route.id : 'tableau'
   const Vue = VUES[section]
-  return <Coquille section={section}><div key={section + route.query.toString()} className="admin-fondu"><Vue /></div></Coquille>
+  return <Coquille section={section}><div key={section + route.query.toString()} className="admin-fondu">{!SERVEUR || serveurEtat.pret || section === 'sortie' ? <Vue /> : serveurEtat.erreur
+    ? <Vide erreur titre="Commandes indisponibles" action={<button type="button" onClick={serveurEtat.charger} className="btn-primaire">Réessayer</button>}>Vérifiez votre connexion internet, puis réessayez.</Vide>
+    : <Chargement texte="Chargement des commandes…" />}</div></Coquille>
 }

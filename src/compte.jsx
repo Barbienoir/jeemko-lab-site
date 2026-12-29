@@ -280,7 +280,7 @@ export function Profil() {
                 <p className="mt-1 truncate text-[15px] text-gris">{c.lignes.map((l) => `${l.qte} × ${l.nom}`).join(', ')}</p>
                 <p className="text-sm">Total {fcfa(c.total)} · {resteAPayer(c) ? `reste à payer : ${fcfa(resteAPayer(c))}` : 'payée'}</p>
               </div>
-              <div className="flex flex-wrap gap-2"><a href={`#/detail/${c.code}`} className="btn-contour flex-1 sm:flex-none">Détail</a><a href={`#/${cheminSuivi(c.code)}`} className="btn-primaire flex-1 sm:flex-none">Suivre</a><a href="#/catalogue" className="btn-contour flex-1 sm:flex-none">Recommander</a></div>
+              <div className="flex flex-wrap gap-2"><a href={`#/detail/${c.code}`} className="btn-contour flex-1 sm:flex-none">Détail</a><a href={`#/${cheminSuivi(c)}`} className="btn-primaire flex-1 sm:flex-none">Suivre</a><a href="#/catalogue" className="btn-contour flex-1 sm:flex-none">Recommander</a></div>
             </article>
           )) : (
             <div className="carte p-8 text-center"><p className="text-lg font-bold">Aucune commande pour l’instant</p><p className="mt-1 text-gris">Vos commandes passées avec le numéro +221 {u.tel} apparaîtront ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Découvrir le catalogue</a></div>

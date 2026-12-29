@@ -27,7 +27,7 @@ const ICONE_CATEGORIE = { accessoires: 'etiquette', supports: 'telephone', deco:
 const iconeObjet = (l) => (/^Fichier /.test(l.nom) ? 'fichier' : ICONE_CATEGORIE[TOUS_PRODUITS.find((p) => l.nom.startsWith(p.nom))?.cat] || 'cube')
 const zoneCourte = (z = '') => z.replace(/\s*\(.*\)$/, '')
 const GROUPES = { 'a-traiter': (s) => s < EN_FABRICATION, 'a-l-atelier': (s) => s >= EN_FABRICATION && s < PRETE }
-const messageClient = (c, s) => `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[s]}. ${STATUTS_DETAIL[s]}\nVotre suivi : ${lienSuivi(c.code)}`
+const messageClient = (c, s) => `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[s]}. ${STATUTS_DETAIL[s]}\nVotre suivi : ${lienSuivi(c)}`
 
 export function useActionsCommande() {
   const { setCommandes, notifier, signaler } = useApp()

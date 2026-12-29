@@ -131,7 +131,7 @@ export function ClocheClient() {
   const fermer = () => setOuvert(false)
   const ouvrir = (a) => {
     marquerLues([a.id])
-    if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a.code)) }
+    if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a)) }
   }
   return (
     <>

@@ -154,8 +154,9 @@ export const devisATraiter = (d) => !devisRefuse(d) && etapeDevis(d) < 3
 export const objetDevis = (d) => (d.type === 'lot' ? `${d.quantite} × ${d.objet}` : d.usage || d.objet || 'Demande sur mesure')
 
 // Lien de suivi personnel : un jeton propre à la commande, impossible à deviner à partir du numéro.
-// Prototype : jeton calculé dans le navigateur. En production, jeton aléatoire créé par le serveur.
-export function jetonSuivi(code) {
+// Avec le serveur, jeton aléatoire créé par la base ; sans serveur (démo), jeton calculé dans le navigateur.
+export function jetonSuivi({ code, jeton }) {
+  if (jeton) return jeton
   let h = 2166136261
   for (const ch of `jeemko:${code}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0
   const a = 'abcdefghjkmnpqrstuvwxyz23456789'
@@ -163,8 +164,8 @@ export function jetonSuivi(code) {
   for (let i = 0; i < 7; i++) { j += a[h % a.length]; h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0 }
   return j
 }
-export const cheminSuivi = (code) => `s/${jetonSuivi(code)}`
-export const lienSuivi = (code) => `${location.origin}${location.pathname}#/${cheminSuivi(code)}`
+export const cheminSuivi = (c) => `s/${jetonSuivi(c)}`
+export const lienSuivi = (c) => `${location.origin}${location.pathname}#/${cheminSuivi(c)}`
 
 // forme : sert au dessin de l'objet (visuel vectoriel)
 export const PRODUITS = [

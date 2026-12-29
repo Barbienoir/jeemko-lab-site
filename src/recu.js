@@ -40,7 +40,7 @@ export async function telechargerRecu(c) {
   const frais = Math.max(0, c.total - sous)
   const recu = dejaRecu(c), solde = resteAPayer(c), etat = etatPaiement(c)
   const retrait = /atelier/i.test(c.zone)
-  const [qr, logo] = await Promise.all([QRCode.toDataURL(lienSuivi(c.code), { margin: 1, width: 360 }).catch(() => null), logoPng()])
+  const [qr, logo] = await Promise.all([QRCode.toDataURL(lienSuivi(c), { margin: 1, width: 360 }).catch(() => null), logoPng()])
 
   // En-tête
   doc.setFillColor(...ambre); doc.rect(0, 0, L, 4, 'F')
@@ -122,7 +122,7 @@ export async function telechargerRecu(c) {
   // Pied
   doc.setFontSize(8); doc.setTextColor(...gris)
   doc.text(propre('Fabrication lancée à réception de l’acompte. Solde réglable en espèces, Wave ou Orange Money.'), L / 2, 280, { align: 'center' })
-  doc.text(`Jeemko Lab · Reçu ${c.code} · ${propre(lienSuivi(c.code))}`, L / 2, 285, { align: 'center' })
+  doc.text(`Jeemko Lab · Reçu ${c.code} · ${propre(lienSuivi(c))}`, L / 2, 285, { align: 'center' })
 
   doc.save(`Recu-Jeemko-${c.code}.pdf`)
 }

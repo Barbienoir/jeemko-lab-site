@@ -88,7 +88,7 @@ function MenuMobile({ fermer }) {
     document.addEventListener('keydown', touche)
     return () => { document.removeEventListener('keydown', touche); document.body.style.overflow = ''; avant?.focus?.() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const ouvrir = (a) => { marquerLues([a.id]); if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a.code)) } }
+  const ouvrir = (a) => { marquerLues([a.id]); if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a)) } }
   return (
     <div className="fixed inset-0 z-[60] lg:hidden">
       <button type="button" tabIndex={-1} aria-label="Fermer le menu" onClick={fermer} className="fenetre-fond absolute inset-0 bg-[#0E1621]/60" />

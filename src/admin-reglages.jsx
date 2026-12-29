@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useApp } from './store.jsx'
 import { Icone } from './ui.jsx'
 import { ADMIN, ENTREPRISE, LIMITES, PAIEMENT, TAUX, TOUS_PRODUITS, ZONES, devis, fcfa, prixDepart } from './data.js'
+import { SERVEUR } from './serveur.js'
 import { EnTeteSection, Bloc, Champ, Interrupteur, MotDePasse, Confirmation, RappelModifie, useGarde, heures } from './admin-ui.jsx'
 
 const APERCU = ['porte-cles', 'support-tel', 'arche', 'vase-spirale', 'organiseur']
@@ -114,10 +115,10 @@ export function Parametres() {
         <Bloc titre="Atelier">
           <Champ label="Commandes pilotes" className="max-w-[12rem]">{nombre('limites', 'objectifPilote', { min: '1', max: '100' })}</Champ>
           <h3 className="mt-5 font-extrabold">Accès à l’espace atelier</h3>
-          <div className="mt-2 grid gap-4 sm:grid-cols-2">
+          {SERVEUR ? <p className="mt-1 text-sm text-gris">L’e-mail et le mot de passe se changent dans Supabase, rubrique Authentication.</p> : <div className="mt-2 grid gap-4 sm:grid-cols-2">
             <Champ label="Identifiant" erreur={erreurs.id}>{texte('admin', 'identifiant', { autoComplete: 'off' })}</Champ>
             <Champ label="Mot de passe" erreur={erreurs.mdp} aide="6 caractères minimum.">{(id) => <MotDePasse id={id} valeur={f.admin.motDePasse} changer={(v) => ch('admin', 'motDePasse', v)} autoComplete="new-password" />}</Champ>
-          </div>
+          </div>}
         </Bloc>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-4">

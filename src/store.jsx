@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { lireConfig, appliquerConfig } from './data.js'
+import { SERVEUR } from './serveur.js'
+import { useCommandesServeur } from './commandesServeur.js'
 
 const Ctx = createContext(null)
 
@@ -130,7 +132,8 @@ export function Fournisseur({ children }) {
   // Achat direct depuis la fiche produit : l'objet part en commande sans passer par le panier (le panier reste intact)
   const [achatDirect, setAchatDirect] = useLocal('achatDirect', null)
   const [favoris, setFavoris] = useLocal('favoris', [])
-  const [commandes, setCommandes] = useLocal('commandes', DEMO, true)
+  const [commandesLocales, setCommandesLocales] = useLocal('commandes', DEMO, true)
+  const [mesCommandes, setMesCommandes] = useLocal('mesCommandes', [], true) // avec le serveur : celles de ce client
   const [devis, setDevis] = useLocal('devis', DEMO_DEVIS, true)
   const [alertes, setAlertes] = useLocal('alertes', DEMO_ALERTES, true)
   // Avis clients : { id, produit, note, texte, prenom, code, date, statut: 'attente' | 'publie' | 'refuse', vitrine }
@@ -150,7 +153,7 @@ export function Fournisseur({ children }) {
     appliquerConfig(n)
     return n
   }), [])
-  const [atelier, setAtelier] = useLocal('atelier', false) // session de l'espace atelier
+  const [atelierLocal, setAtelierLocal] = useLocal('atelier', false) // session de l'espace atelier
 
   useEffect(() => {
     const f = (e) => { for (const retenir of gardes) if (retenir(e)) return; const r = routeDepuisHash(); setRoute(r); window.scrollTo(0, 0); if (!['studio', 'favoris'].includes(r.page)) setModaleCompte(null) }
@@ -214,16 +217,29 @@ export function Fournisseur({ children }) {
   }
 
   // Notifications : signaler({ pour, type, titre, texte, lien, tel }) ; marquerLues(liste d'ids)
-  const signaler = useCallback((...items) => setAlertes((l) => [
+  const ajouterAlertes = useCallback((...items) => setAlertes((l) => [
     ...items.map((a, i) => ({ id: 'n' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), date: new Date().toISOString(), lu: false, ...a, ...(a.tel ? { tel: telPropre(a.tel) } : {}) })),
     ...l,
   ].slice(0, 200)), [setAlertes])
+  // Avec le serveur, les alertes de l'atelier sur les commandes viennent des commandes reçues (commandesServeur.js)
+  const signaler = useCallback((...items) => ajouterAlertes(...items.filter((a) => !(SERVEUR && a.pour === 'atelier' && /code=/.test(a.lien)))), [ajouterAlertes])
   const marquerLues = useCallback((ids) => setAlertes((l) => l.map((a) => (ids.includes(a.id) ? { ...a, lu: true } : a))), [setAlertes])
   // Téléphones utilisés sur cet appareil (commande ou devis sans compte) : leurs notifications s'affichent ici
   const retenirTel = useCallback((t) => { const n = telPropre(t); if (n) setMesTels((l) => (l.includes(n) ? l : [n, ...l].slice(0, 5))) }, [setMesTels])
   const telsClient = ['*', ...(utilisateur ? [utilisateur.tel] : []), ...mesTels]
   const alertesClient = alertes.filter((a) => a.pour === 'client' && telsClient.includes(a.tel))
-  const alertesAtelier = alertes.filter((a) => a.pour === 'atelier')
+
+  const serveur = useCommandesServeur({ route, mesCommandes, setMesCommandes, ajouterAlertes, notifier })
+  const creerLocale = async (c) => {
+    const date = new Date().toISOString()
+    const n = { ...c, code: `JKL-${Math.max(1041, ...commandesLocales.map((x) => +x.code.split('-')[1] || 0)) + 1}`, statut: 0, historique: [{ statut: 0, date }], date }
+    setCommandesLocales((l) => [n, ...l])
+    return n
+  }
+  const { commandes, setCommandes, creerCommande, atelier, setAtelier, serveurEtat } = SERVEUR ? serveur
+    : { commandes: commandesLocales, setCommandes: setCommandesLocales, creerCommande: creerLocale, atelier: atelierLocal, setAtelier: setAtelierLocal, serveurEtat: {} }
+  const codeAlerte = (a) => a.lien?.match(/code=(JKL-\d+)/)?.[1]
+  const alertesAtelier = alertes.filter((a) => a.pour === 'atelier' && !(SERVEUR && codeAlerte(a) && !commandes.some((c) => c.code === codeAlerte(a))))
 
   const ajouterAuPanier = (ligne) => {
     setPanier((p) => [...p, { ...ligne, cle: Date.now() + Math.random() }])
@@ -237,7 +253,7 @@ export function Fournisseur({ children }) {
 
   const valeur = {
     route, aller, panier, setPanier, ajouterAuPanier, achatDirect, setAchatDirect, commanderDirect, favoris, basculerFavori,
-    commandes, setCommandes, devis, setDevis, avis, setAvis, aideOuverte, setAideOuverte, toast, setToast, notifier,
+    commandes, setCommandes, creerCommande, serveurEtat, devis, setDevis, avis, setAvis, aideOuverte, setAideOuverte, toast, setToast, notifier,
     config, majConfig, atelier, setAtelier,
     alertes, signaler, marquerLues, retenirTel, mesTels, alertesClient, alertesAtelier,
     comptes, utilisateur, demanderCompte, inscrire, connecter, deconnecter, majCompte, modaleCompte, setModaleCompte,
