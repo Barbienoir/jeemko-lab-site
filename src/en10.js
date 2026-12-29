@@ -1,6 +1,6 @@
 /* Dictionnaire français → anglais : parcours V2 (univers, demande libre, studio en étapes, atelier) */
 export default {
-  'Vos idées prennent forme en 3D. Fabriqué à Dakar.': 'Your ideas take shape in 3D. Made in Dakar.', 'Discuter sur WhatsApp': 'Chat on WhatsApp', 'Recevoir les nouveautés': 'Get our news',
+  'Vos idées prennent forme en 3D. Fabriqué à Dakar.': 'Your ideas take shape in 3D. Made in Dakar.', 'Discuter sur WhatsApp': 'Chat on WhatsApp',
   'Importer un fichier 3D': 'Import a 3D file', 'Créer sur mesure': 'Custom-made', 'Entreprises et écoles': 'Companies and schools', 'Aide & infos': 'Help & info', 'Suivre ma commande': 'Track my order',
   'Atelier de Yeumbeul, Dakar': 'Yeumbeul workshop, Dakar', 'Espèces': 'Cash', 'Moyens de paiement': 'Payment methods', '© 2026 Jeemko Lab · Fabriquer autrement': '© 2026 Jeemko Lab · Making things differently',
   'En direct de l’atelier · Dakar': 'Live from the workshop · Dakar', 'Un atelier local, des objets qui vous ressemblent.': 'A local workshop, objects that feel like you.',
