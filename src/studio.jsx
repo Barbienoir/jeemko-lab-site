@@ -37,6 +37,37 @@ function Pastilles({ valeur, choisir, petit = false, liste = COULEURS }) {
   )
 }
 
+/* Vidéo de démonstration : une version par écran, aux mêmes seuils que la mise en page (md et lg).
+   Pour en changer, remplacer public/video/studio-demo-<version>.mp4 et son image .jpg */
+const FORMATS_DEMO = { mobile: 'aspect-[390/488]', tablette: 'aspect-[4/3]', ordinateur: 'aspect-video' }
+const formatDemo = () => (window.matchMedia('(min-width: 1024px)').matches ? 'ordinateur' : window.matchMedia('(min-width: 768px)').matches ? 'tablette' : 'mobile')
+function VideoDemo() {
+  const video = useRef(null)
+  const [lancee, setLancee] = useState(false)
+  const [format, setFormat] = useState(formatDemo)
+  // Fenêtre redimensionnée ou téléphone tourné : on change de version, sauf pendant la lecture
+  useEffect(() => {
+    if (lancee) return
+    const suivre = () => setFormat(formatDemo())
+    suivre()
+    window.addEventListener('resize', suivre)
+    return () => window.removeEventListener('resize', suivre)
+  }, [lancee])
+  const fichier = `video/studio-demo-${format}`
+  const lire = () => { setLancee(true); video.current.play().catch(() => {}); video.current.focus() }
+  return (
+    <figure className={`relative mb-4 overflow-hidden rounded-2xl bg-[#0F1621] ${FORMATS_DEMO[format]}`}>
+      <video ref={video} src={`${fichier}.mp4`} poster={`${fichier}.jpg`} preload="none" playsInline muted controls={lancee} tabIndex={lancee ? 0 : -1} onEnded={() => { setLancee(false); video.current.load() }} aria-label="Vidéo : personnaliser un objet en 5 étapes" className="h-full w-full object-contain" />
+      {!lancee && (
+        <button type="button" onClick={lire} className="group absolute inset-0 flex flex-col text-left focus-visible:outline-offset-[-4px]">
+          <span className="grid flex-1 place-items-center"><span className="grid h-14 w-14 place-items-center rounded-full bg-ambre text-[#0F1621] shadow-lg transition group-hover:scale-105"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z" /></svg></span></span>
+          <span className="flex items-center justify-between gap-2 bg-[#0F1621] px-3.5 py-2.5 text-sm font-bold text-white"><span>Voir la démo</span><span className="font-semibold text-white/80">0:21</span></span>
+        </button>
+      )}
+    </figure>
+  )
+}
+
 /* Carte d'état de l'import : chargement, réussite ou refus expliqué */
 const ETATS_IMPORT = {
   chargement: { titre: 'Analyse du fichier…', texte: 'Lecture des triangles, des dimensions et du volume.', ton: 'border-ambre bg-citron/60' },
@@ -209,16 +240,19 @@ export function Studio() {
 
   const panneaux = {
     modele: (
-      <ul className="grid max-h-[380px] grid-cols-2 gap-2 overflow-y-auto pr-1">
-        {modeles.map((x) => (
-          <li key={x.id}>
-            <button type="button" aria-pressed={x.id === p.id} onClick={() => (x.id === p.id ? setEtape(1) : aller(`studio/${x.id}?etape=1`))} className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left ${x.id === p.id ? 'border-encre' : 'border-[#E1E7ED] hover:border-[#C3CFDA]'}`}>
-              <span className="block aspect-[4/3] w-full bg-[#EEF3F7]">{x.images?.[0] || x.photo ? <img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Visuel produit={x} className="mx-auto h-full" />}</span>
-              <span className="p-2 text-sm font-bold leading-tight">{x.nom}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <>
+        <VideoDemo />
+        <ul className="grid max-h-[380px] grid-cols-2 gap-2 overflow-y-auto pr-1">
+          {modeles.map((x) => (
+            <li key={x.id}>
+              <button type="button" aria-pressed={x.id === p.id} onClick={() => (x.id === p.id ? setEtape(1) : aller(`studio/${x.id}?etape=1`))} className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left ${x.id === p.id ? 'border-encre' : 'border-[#E1E7ED] hover:border-[#C3CFDA]'}`}>
+                <span className="block aspect-[4/3] w-full bg-[#EEF3F7]">{x.images?.[0] || x.photo ? <img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Visuel produit={x} className="mx-auto h-full" />}</span>
+                <span className="p-2 text-sm font-bold leading-tight">{x.nom}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
     ),
     fichier: (
       <div className="space-y-4">
