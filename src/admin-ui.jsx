@@ -23,6 +23,8 @@ const P = {
   liste: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   kanban: 'M4 4h5v15H4V4Zm5 0h6v9H9V4Zm6 0h5v12h-5V4Z',
   etiquette: 'M4 4h8l8.5 8.5-8 8L4 12V4Zm4.5 4.5h.01',
+  horloge: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3.5 2',
+  tendance: 'm3 17 6-6 4 4 8-8m-6 0h6v6',
 }
 export const IA = ({ nom, taille = 20, className = '' }) => (P[nom]
   ? <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d={P[nom]} /></svg>

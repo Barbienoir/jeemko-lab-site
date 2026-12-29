@@ -145,6 +145,8 @@ html.sombre .puce.puce-urgente { background-color: #F4BD3F; border-color: #F4BD3
 @media (min-width: 768px) { .ligne-commande { grid-template-columns: minmax(0, 1fr) 190px 150px; grid-template-areas: "titre etat menu" "objet prix action"; } }
 @media (min-width: 768px) and (max-width: 1359px) { .ligne-commande > p { text-align: left; } }
 @media (min-width: 1360px) { .ligne-commande { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 196px 104px 146px 44px; grid-template-areas: "titre objet etat prix action menu"; } }
+.carte-urgente { background-color: #FFF9EB; border-color: #F4BD3F; border-left-width: 5px; }
+html.sombre .carte.carte-urgente { background-color: #1E2B3C; border-color: #F4BD3F; }
 .ligne-survol:hover { background-color: #FFF8E1; border-color: #F4BD3F; }
 .carte-survol:hover { border-color: #F4BD3F; box-shadow: 0 0 0 1px #F4BD3F; }
 html.sombre .ligne-survol:hover { background-color: #1F2D40; border-color: #F4BD3F; }
