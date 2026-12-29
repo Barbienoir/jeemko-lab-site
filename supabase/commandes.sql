@@ -6,7 +6,8 @@
    Qui peut faire quoi :
    - un visiteur peut passer une commande, et lire ou commenter la sienne avec son lien secret ;
      il ne peut jamais lister les commandes ni chercher par téléphone ;
-   - l'atelier (comptes inscrits dans atelier_membres) voit et gère toutes les commandes.
+   - l'atelier (comptes inscrits dans atelier_membres) voit et gère toutes les commandes ;
+   - personne ne peut supprimer une commande depuis le site : l'atelier l'archive.
    ====================================================================== */
 
 create sequence if not exists public.commandes_numero start 1048;
@@ -35,8 +36,7 @@ $$;
 
 drop policy if exists "atelier lit" on public.commandes;
 create policy "atelier lit" on public.commandes for select to authenticated using ((select public.est_atelier()));
-drop policy if exists "atelier supprime" on public.commandes;
-create policy "atelier supprime" on public.commandes for delete to authenticated using ((select public.est_atelier()));
+drop policy if exists "atelier supprime" on public.commandes; -- une commande s'archive (champ « archivee »), elle ne se supprime pas
 
 /* ---------- Passer une commande ----------
    Le numéro, le lien secret, la date, le statut et l'état du paiement sont fixés ici, jamais par le navigateur.
@@ -80,10 +80,10 @@ begin
 end $$;
 
 /* ---------- Suivi du client ----------
-   Il faut le lien secret de chaque commande. La note interne et les images restent à l'atelier. */
+   Il faut le lien secret de chaque commande. La note interne, l'archivage et les images restent à l'atelier. */
 create or replace function public.vue_client(c public.commandes) returns jsonb
 language sql stable set search_path = '' as $$
-  select (c.donnees - 'note' - 'nonLu') || jsonb_build_object('code', c.code, 'jeton', c.jeton,
+  select (c.donnees - 'note' - 'nonLu' - 'archivee') || jsonb_build_object('code', c.code, 'jeton', c.jeton,
     'lignes', (select jsonb_agg(l - 'apercu' order by n) from jsonb_array_elements(c.donnees -> 'lignes') with ordinality as x(l, n)))
 $$;
 
@@ -125,7 +125,7 @@ end $$;
 /* ---------- Droits ---------- */
 revoke all on public.commandes, public.atelier_membres from anon, authenticated;
 revoke all on sequence public.commandes_numero from anon, authenticated;
-grant select, delete on public.commandes to authenticated; -- limité à l'atelier par les règles ci-dessus
+grant select on public.commandes to authenticated; -- limité à l'atelier par les règles ci-dessus
 revoke all on function public.est_atelier(), public.passer_commande(uuid, jsonb), public.vue_client(public.commandes), public.suivre_commandes(text[]), public.ecrire_message(text, text), public.modifier_commande(text, jsonb, text) from public, anon, authenticated;
 grant execute on function public.passer_commande(uuid, jsonb), public.suivre_commandes(text[]), public.ecrire_message(text, text) to anon, authenticated;
 grant execute on function public.est_atelier(), public.modifier_commande(text, jsonb, text) to authenticated;

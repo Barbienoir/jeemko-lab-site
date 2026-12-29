@@ -33,7 +33,6 @@ export const deconnecterAtelier = async () => { await (await connexion()).auth.s
 export const sessionAtelier = async () => !!(await (await connexion()).auth.getSession()).data.session
 
 export const modifierCommande = (code, champs, message) => appeler('modifier_commande', { p_code: code, p_champs: champs, ...(message ? { p_message: message } : {}) })
-export const supprimerCommande = async (code) => { resultat(await (await connexion()).from('commandes').delete().eq('code', code)) }
 
 // Le serveur renvoie 1 000 lignes au plus par appel
 const PAGE = 1000, LOT = 50

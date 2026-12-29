@@ -29,7 +29,8 @@ La clé « secret » ou « service_role » ne doit jamais y être.
 | Passer une commande | oui | oui | oui |
 | Lire une commande | non | la sienne, sans la note interne | toutes |
 | Écrire un message | non | sur la sienne | sur toutes |
-| Modifier, supprimer | non | non | oui |
+| Modifier, archiver | non | non | oui |
+| Supprimer | non | non | non |
 
 - Le numéro, le lien secret et la date sont créés par la base. Le paiement arrive toujours « À vérifier ».
 - Les montants viennent du navigateur du client : l'atelier vérifie le total avant de lancer la fabrication.

@@ -2,7 +2,7 @@
    - Site public : l'appareil garde seulement les commandes du client (avec leur lien secret) et les remet à jour.
    - Espace atelier : toutes les commandes, gardées en mémoire, relues toutes les 30 secondes. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { SERVEUR, passerCommande, suivreCommandes, ecrireMessage, sessionAtelier, deconnecterAtelier, lireCommandes, modifierCommande, supprimerCommande } from './serveur.js'
+import { SERVEUR, passerCommande, suivreCommandes, ecrireMessage, sessionAtelier, deconnecterAtelier, lireCommandes, modifierCommande } from './serveur.js'
 import { STATUTS_DETAIL, STATUTS, LIVREE, fcfa } from './data.js'
 
 const PAGES_SUIVI = ['s', 'suivi', 'profil', 'detail', 'confirmation']
@@ -57,7 +57,7 @@ export function useCommandesServeur({ route, mesCommandes, setMesCommandes, ajou
     const alertes = []
     for (const c of liste) {
       const base = { pour: 'atelier', type: 'commande', lien: `admin/commandes?code=${c.code}` }, n = nbMessages(c, 'client')
-      if (vues[c.code] === undefined && c.statut === 0) alertes.push({ ...base, date: c.date, titre: c.lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${c.code} · ${c.nom} · ${fcfa(c.total)}` })
+      if (vues[c.code] === undefined && c.statut === 0 && !c.archivee) alertes.push({ ...base, date: c.date, titre: c.lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${c.code} · ${c.nom} · ${fcfa(c.total)}` })
       if (n > (vues[c.code] || 0)) { const m = c.commentaires.filter((x) => x.auteur === 'client').at(-1); alertes.push({ ...base, date: m.date, titre: 'Nouveau message client', texte: `${c.code} · ${c.nom.split(' ')[0]} : ${m.texte.slice(0, 60)}` }) }
     }
     try { localStorage.setItem(VUES, JSON.stringify(Object.fromEntries(liste.map((c) => [c.code, nbMessages(c, 'client')])))) } catch { /* rien */ }
@@ -83,11 +83,11 @@ export function useCommandesServeur({ route, mesCommandes, setMesCommandes, ajou
   }, [poser, annoncer])
   useRelecture(SERVEUR && admin && atelier === true, charger, 30000)
 
-  // Les écrans modifient la liste comme avant ; ici, chaque changement part au serveur
+  // Les écrans modifient la liste comme avant ; ici, chaque changement part au serveur.
+  // Une commande n'est jamais supprimée, seulement archivée (champ « archivee ») : une ligne retirée de la liste reste en place.
   const modifierToutes = (fn) => {
     const m = carte.current || new Map(), avant = [...m.values()].map((x) => x.commande), apres = fn(avant)
-    const restantes = new Set(apres.map((c) => c.code)), suite = new Map(m), envois = []
-    for (const c of avant) if (!restantes.has(c.code)) { suite.delete(c.code); envois.push(() => supprimerCommande(c.code)) }
+    const suite = new Map(m), envois = []
     for (const c of apres) {
       const x = m.get(c.code)
       if (!x || x.commande === c) continue
