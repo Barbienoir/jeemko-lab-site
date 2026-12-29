@@ -260,7 +260,7 @@ export function Studio() {
         <p className="etiquette !mb-0">Logo ou motif</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2">
           {MOTIFS.map(([nom, d]) => (
-            <button key={nom} type="button" aria-pressed={logo?.nom === nom} onClick={() => choisirMotif(nom, d)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${logo?.nom === nom ? 'border-encre' : 'border-[#E1E7ED]'}`}>{d ? <svg width="30" height="30" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d={d} /></svg> : <img src="logo-mark.svg" alt="" className="h-9 w-9" />}<span>{nom}</span></button>
+            <button key={nom} type="button" aria-label={nom} title={nom} aria-pressed={logo?.nom === nom} onClick={() => choisirMotif(nom, d)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${logo?.nom === nom ? 'border-encre' : 'border-[#E1E7ED]'}`}>{d ? <svg width="38" height="38" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d={d} /></svg> : <img src="logo-mark.svg" alt="" className="h-11 w-11" />}</button>
           ))}
           <button type="button" aria-pressed={!logo} onClick={() => setLogo(null)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${!logo ? 'border-encre' : 'border-[#E1E7ED]'}`}><Icone nom="croix" taille={26} /><span>Sans logo</span></button>
         </div>
