@@ -51,6 +51,7 @@ export function DevisClient() {
         <section className="carte p-5 md:p-6 md:order-2" aria-labelledby="dv-demande">
           <h2 id="dv-demande" className="font-sans text-lg font-extrabold">Votre demande</h2>
           <p className="mt-2 break-words text-[15px]">{objetDevis(d)}</p>
+          {d.details && <p className="mt-1 text-sm text-gris">{d.details}</p>}
           {d.type === 'lot' && d.usage && <p className="mt-1 text-sm text-gris">{d.usage}</p>}
           {d.apercu && <img src={d.apercu} alt="Fichier joint à la demande" className="mt-3 max-h-48 rounded-xl object-contain" />}
           {d.fichier && <p className="mt-2 break-all text-sm"><span className="text-gris">Fichier :</span> <b>{d.fichier}</b></p>}

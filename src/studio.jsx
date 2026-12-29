@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis, calculAcompte, partAcompte } from './data.js'
+import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis, calculAcompte, partAcompte, cheminDevis } from './data.js'
 import { Icone, Conteneur, Visuel } from './ui.jsx'
 import { Visionneuse, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
@@ -95,6 +95,33 @@ function EtatImport({ imp, fermer }) {
         {imp.etat !== 'chargement' && <button type="button" onClick={fermer} aria-label="Fermer" className="grid h-8 w-8 flex-none place-items-center rounded-full hover:bg-white/70"><Icone nom="croix" taille={16} /></button>}
       </div>
     </div>
+  )
+}
+
+/* Fichier STL : le prix est une estimation. L'atelier le confirme par un devis AVANT tout acompte (FAQ et maquettes 36 à 36b). */
+function EnvoiStl({ stl, couleur, qte, estimation, bloque }) {
+  const { utilisateur, devis, setDevis, signaler, retenirTel, aller } = useApp()
+  const [nom, setNom] = useState(utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '')
+  const [tel, setTel] = useState(utilisateur?.tel || '')
+  const [err, setErr] = useState('')
+  const envoyer = (e) => {
+    e.preventDefault()
+    if (!nom.trim() || tel.replace(/\D/g, '').length < 9) return setErr('Indiquez votre nom et un téléphone à 9 chiffres pour recevoir la réponse.')
+    const code = `JKL-SM-${String(devis.length + 101).padStart(3, '0')}`
+    setDevis((d) => [{ code, type: 'mesure', orga: 'Particulier', contact: nom.trim(), tel, usage: `Fichier ${stl.nom}`, details: `${couleur} · quantité ${qte} · ${stl.dims.map((x) => Math.round(x)).join(' × ')} mm · estimation ${fcfa(estimation)}`, quantite: qte, couleur, dimensions: `${stl.dims.map((x) => Math.round(x)).join(' × ')} mm`, budget: '', fichier: stl.nom, g: stl.g, h: stl.h, date: new Date().toISOString(), statut: 'Reçue' }, ...d])
+    signaler({ pour: 'atelier', type: 'devis', titre: 'Fichier STL à vérifier', texte: `${code} · ${nom.trim()} · ${stl.nom}`, lien: `admin/devis?code=${code}` },
+      { pour: 'client', tel, type: 'devis', titre: 'Demande reçue', texte: `${code} : réponse sous 24 h.`, chemin: cheminDevis(code) })
+    retenirTel(tel)
+    aller(cheminDevis(code))
+  }
+  return (
+    <form onSubmit={envoyer} noValidate className="space-y-3">
+      <p className="rounded-xl bg-creme p-3 text-sm"><b className="block">Rien à payer maintenant</b><span className="text-gris">L’atelier vérifie votre fichier et confirme le prix sous 24 h. Vous versez l’acompte seulement si vous acceptez.</span></p>
+      <div><label htmlFor="stl-nom" className="etiquette">Nom complet</label><input id="stl-nom" autoComplete="name" value={nom} onChange={(e) => setNom(e.target.value)} className="champ" /></div>
+      <div><label htmlFor="stl-tel" className="etiquette">Téléphone ou WhatsApp</label><input id="stl-tel" type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="77 123 45 67" className="champ" /></div>
+      {err && <p role="alert" className="text-sm font-bold text-alerte">{err}</p>}
+      <button type="submit" disabled={bloque} className="btn-primaire w-full text-base">Envoyer à l’atelier</button>
+    </form>
   )
 }
 
@@ -324,12 +351,14 @@ export function Studio() {
         <div className="rounded-2xl bg-citron/70 p-4">
           <p className="text-sm font-bold text-olive">Prix estimé</p>
           <p key={total} className="valeur-maj font-titre text-4xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
-          <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))}, hors livraison · fabrication en ${p.delai}`}</span></p>
+          {!stl && <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))}, hors livraison · fabrication en ${p.delai}`}</span></p>}
         </div>
-        <p className="flex gap-2.5 text-sm"><Icone nom="horloge" taille={19} className="mt-0.5 flex-none text-olive" /><span><b className="block">Merci de patienter après la commande</b><span className="text-gris">L’atelier contrôle votre création, puis vous confirme le prix et le délai définitifs.</span></span></p>
+        {!stl && <p className="flex gap-2.5 text-sm"><Icone nom="horloge" taille={19} className="mt-0.5 flex-none text-olive" /><span><b className="block">Merci de patienter après la commande</b><span className="text-gris">L’atelier contrôle votre création, puis vous confirme le prix et le délai définitifs.</span></span></p>}
         <div className="grid gap-2">
-          <button type="button" onClick={valider} disabled={bloque} className="btn-primaire w-full text-base">Commander</button>
-          <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour w-full">Ajouter au panier</button>
+          {stl ? <EnvoiStl stl={stl} couleur={nomCouleur(corps)} qte={qte} estimation={total} bloque={bloque} /> : (
+            <><button type="button" onClick={valider} disabled={bloque} className="btn-primaire w-full text-base">Commander</button>
+              <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour w-full">Ajouter au panier</button></>
+          )}
           <button type="button" onClick={sauver} className="py-1 text-sm font-bold text-olive underline underline-offset-4">Sauvegarder ma création</button>
         </div>
       </div>

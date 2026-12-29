@@ -1,6 +1,7 @@
 /* Anglais · écrans V3 : suivi en 6 étapes, devis en ligne, annulation, retards, file de travail de l'atelier */
 const s = (n) => (+n > 1 ? 's' : '')
 export default {
+  'Rien à payer maintenant': 'Nothing to pay now', 'L’atelier vérifie votre fichier et confirme le prix sous 24 h. Vous versez l’acompte seulement si vous acceptez.': 'The workshop checks your file and confirms the price within 24 hours. You pay the deposit only if you accept.', 'Envoyer à l’atelier': 'Send to the workshop', 'Fichier STL à vérifier': 'STL file to check',
   'En retard': 'Late', 'Acompte à vérifier': 'Deposit to check', 'Solde à encaisser': 'Balance to collect', 'Annulées': 'Cancelled',
   'Commande annulée : rouvrez-la d’abord': 'Cancelled order: reopen it first', 'Vérifiez d’abord l’acompte': 'Check the deposit first',
   'Commande retirée': 'Order picked up', 'Acompte vérifié': 'Deposit checked', 'Paiement complet': 'Paid in full', 'Remboursement noté': 'Refund recorded', 'L’atelier a noté votre remboursement.': 'The workshop has recorded your refund.',

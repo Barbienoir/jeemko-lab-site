@@ -130,6 +130,7 @@ function FicheDevis({ d }) {
             <Ligne t="Téléphone">+221 {telAffiche(d.tel)}</Ligne>
             <Ligne t="Type">{d.type === 'lot' ? 'Lot B2B' : 'Sur mesure'}</Ligne>
             <Ligne t="Détails">{d.usage || d.objet}</Ligne>
+            {d.details && <Ligne t="Fichier STL">{d.details}</Ligne>}
             {d.dimensions && <Ligne t="Dimensions">{d.dimensions}</Ligne>}
             <Ligne t="Budget ou délai souhaité">{[d.budget, d.delai].filter(Boolean).join(' · ') || 'Non indiqué'}</Ligne>
           </dl>
