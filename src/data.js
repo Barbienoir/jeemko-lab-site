@@ -133,16 +133,14 @@ export const STATUTS_DETAIL = [
   'Livrée. Merci de votre confiance !',
 ]
 
-// Suivi côté client : 3 étapes simples (l'atelier garde le détail des 6 statuts)
-export const ETAPES_CLIENT = ['Reçue', 'En fabrication', 'Prête']
-export const etapeClient = (statut) => (statut < EN_FABRICATION ? 0 : statut < PRETE ? 1 : 2)
+// Suivi côté client : 6 étapes adaptées au mode de réception, calculées dans etapes.js
 
 /* ---------- Paiement d'une commande ----------
    L'état est tenu par l'atelier et ne dépend pas de la livraison : une commande livrée peut rester à payer. */
-export const ETATS_PAIEMENT = { 'a-verifier': 'À vérifier', acompte: 'Acompte payé', paye: 'Payé', impaye: 'Impayé', rembourse: 'Remboursé' }
-export const etatPaiement = (c) => (ETATS_PAIEMENT[c.etatPaiement] ? c.etatPaiement : 'acompte')
+export const ETATS_PAIEMENT = { 'a-verifier': 'À vérifier', acompte: 'Acompte payé', paye: 'Payé', impaye: 'Acompte non payé', rembourse: 'Remboursé' }
+export const etatPaiement = (c) => (ETATS_PAIEMENT[c.etatPaiement] ? c.etatPaiement : 'a-verifier') // jamais « payé » par défaut : l'atelier vérifie d'abord
 export const dejaRecu = (c) => ({ acompte: c.acompte, paye: c.total })[etatPaiement(c)] || 0
-export const resteAPayer = (c) => (etatPaiement(c) === 'rembourse' ? 0 : c.total - dejaRecu(c))
+export const resteAPayer = (c) => (c.annulee || etatPaiement(c) === 'rembourse' ? 0 : c.total - dejaRecu(c))
 
 /* ---------- Demandes et devis : 6 étapes ----------
    Les demandes arrivent avec le statut « Reçue » ; les anciens noms restent lisibles. */
@@ -163,6 +161,9 @@ export function jetonSuivi(code) {
   for (let i = 0; i < 7; i++) { j += a[h % a.length]; h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0 }
   return j
 }
+// Lien personnel d'une demande ou d'un devis : le client y lit le prix, accepte ou refuse
+export const cheminDevis = (code) => `devis/${jetonSuivi(code)}`
+export const lienDevis = (code) => `${location.origin}${location.pathname}#/${cheminDevis(code)}`
 export const cheminSuivi = (code) => `s/${jetonSuivi(code)}`
 export const lienSuivi = (code) => `${location.origin}${location.pathname}#/${cheminSuivi(code)}`
 

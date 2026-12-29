@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useApp } from './store.jsx'
+import { useApp, telPropre } from './store.jsx'
 import { TELEPHONE, EMAIL } from './data.js'
 import { Icone, IconeWhatsApp, lienWhatsApp, Conteneur, TitrePage } from './ui.jsx'
 
@@ -38,14 +38,16 @@ export function Bienvenue() {
 
 /* ---------- Contact et assistance ---------- */
 export function Contact() {
-  const { utilisateur, notifier } = useApp()
+  const { utilisateur, notifier, signaler } = useApp()
   const [f, setF] = useState({ nom: utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '', tel: utilisateur?.tel || '', message: '' })
   const [err, setErr] = useState('')
   const [envoye, setEnvoye] = useState(false)
   const envoyer = (e) => {
     e.preventDefault()
     if (!f.nom.trim() || f.tel.replace(/\D/g, '').length < 9 || f.message.trim().length < 5) { setErr('Renseignez votre nom, un téléphone à 9 chiffres et votre message.'); return }
-    setErr(''); setEnvoye(true); notifier('Message envoyé à l’atelier')
+    setErr(''); setEnvoye(true)
+    signaler({ pour: 'atelier', type: 'message', titre: `Message de ${f.nom.trim()}`, texte: `+221 ${telPropre(f.tel)} · ${f.message.trim()}`, lien: 'admin/notifications?type=message' })
+    notifier('Message envoyé à l’atelier')
   }
   const tel = `+221 ${TELEPHONE}`
   return (

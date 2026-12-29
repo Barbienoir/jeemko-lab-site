@@ -175,7 +175,6 @@ export default {
   'Couleur': 'Color',
   'Couleur :': 'Color:',
   'Couleur, prénom, logo ou fichier STL : vous voyez l’objet avant de payer.': 'Color, name, logo or STL file: you see the item before you pay.',
-  'Couleur, texte, logo : touchez la partie à modifier directement dans l’aperçu.': 'Color, text, logo: tap the part to change directly in the preview.',
   'Couleurs vives, bords arrondis.': 'Bright colors, rounded edges.',
   'Coup de cœur': 'Staff pick',
   'Créer mon compte': 'Create my account',

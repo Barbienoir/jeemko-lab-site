@@ -2,7 +2,8 @@
    Le client le garde sur son téléphone ou l'imprime : il le montre au livreur ou à l'atelier
    au moment du retrait, et son QR code rouvre le suivi de la commande. */
 import QRCode from 'qrcode'
-import { STATUTS, TELEPHONE, dejaRecu, resteAPayer, etatPaiement, lienSuivi } from './data.js'
+import { TELEPHONE, dejaRecu, resteAPayer, etatPaiement, lienSuivi } from './data.js'
+import { libelleClient, estAnnulee } from './etapes.js'
 
 // Montants sans espace fine (les polices PDF standard ne l'ont pas)
 const montant = (n) => `${Math.round(n).toLocaleString('fr-FR').replace(/[\s  ]/g, ' ')} FCFA`
@@ -59,9 +60,9 @@ export async function telechargerRecu(c) {
   doc.setFontSize(9); doc.setTextColor(...gris); doc.text('N° DE COMMANDE', M + 6, y + 8)
   doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...encre); doc.text(c.code, M + 6, y + 17)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text('PAIEMENT', 100, y + 8)
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...(recu ? vert : encre)); doc.text(recu ? `${etat === 'paye' ? 'Payé' : 'Acompte'} · ${propre(c.paiement)}` : etat === 'rembourse' ? 'Remboursé' : 'À recevoir', 100, y + 16)
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...(recu ? vert : encre)); doc.text(recu ? `${etat === 'paye' ? 'Payé' : 'Acompte'} · ${propre(c.paiement)}` : etat === 'rembourse' ? 'Remboursé' : etat === 'a-verifier' ? `À vérifier · ${propre(c.paiement)}` : 'À recevoir', 100, y + 16)
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text('ÉTAPE', 150, y + 8)
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...encre); doc.text(STATUTS[c.statut] || 'Reçue', 150, y + 16)
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...encre); doc.text(propre(libelleClient(c)), 150, y + 16)
 
   // Client et livraison
   y += 32
@@ -103,7 +104,7 @@ export async function telechargerRecu(c) {
   ligneTotal('Total de la commande', montant(c.total), true)
   if (recu) ligneTotal(`${etat === 'paye' ? 'Déjà payé' : 'Acompte payé'} (${propre(c.paiement)})`, `- ${montant(recu)}`, false, vert)
   doc.setFillColor(...ambre); doc.roundedRect(76, y - 4, L - M - 76, 12, 2, 2, 'F'); y += 4
-  ligneTotal(!solde ? 'Solde' : retrait ? 'Reste à payer au retrait' : 'Reste à payer à la livraison', !solde ? (etat === 'rembourse' ? 'Remboursé' : 'Réglé') : montant(solde), true)
+  ligneTotal(!solde ? 'Solde' : retrait ? 'Reste à payer au retrait' : 'Reste à payer à la livraison', !solde ? (etat === 'rembourse' ? 'Remboursé' : estAnnulee(c) ? 'Commande annulée' : 'Réglé') : montant(solde), true)
 
   // Suivi et retrait
   y = Math.max(y + 8, 196)
@@ -115,13 +116,13 @@ export async function telechargerRecu(c) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10)
   doc.text(doc.splitTextToSize(propre([
     `1. ${retrait ? 'À l’atelier, montrez ce QR code : nous le scannons et vous remettons votre commande. Rien à retenir.' : 'À la livraison, montrez ce QR code au livreur. Rien à retenir.'}`,
-    `2. Votre lien de suivi personnel vous a été envoyé par ${c.canal === 'sms' ? 'SMS' : 'WhatsApp'} : reçue, en fabrication, prête.`,
+    `2. Votre lien de suivi personnel vous a été envoyé par ${c.canal === 'sms' ? 'SMS' : 'WhatsApp'} : chaque étape y est à jour.`,
     '3. Le même QR code, scanné avec l’appareil photo, ouvre aussi ce suivi.',
   ].join('\n')), L - M - x - 4), x, y + 18)
 
   // Pied
   doc.setFontSize(8); doc.setTextColor(...gris)
-  doc.text(propre('Fabrication lancée à réception de l’acompte. Solde réglable en espèces, Wave ou Orange Money.'), L / 2, 280, { align: 'center' })
+  doc.text(propre('Fabrication lancée après vérification de l’acompte. Solde réglable en espèces, Wave ou Orange Money.'), L / 2, 280, { align: 'center' })
   doc.text(`Jeemko Lab · Reçu ${c.code} · ${propre(lienSuivi(c.code))}`, L / 2, 285, { align: 'center' })
 
   doc.save(`Recu-Jeemko-${c.code}.pdf`)

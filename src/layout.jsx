@@ -47,7 +47,7 @@ const NAV = [
   ['realisations', 'realisations', 'Réalisations', ['realisations']],
   ['assistant', 'assistant', 'Assistant', ['assistant']],
   ['pro', 'pro', 'Entreprises', ['pro']],
-  ['suivi', 'suivi', 'Suivi', ['suivi', 's']],
+  ['suivi', 'suivi', 'Suivi', ['suivi', 's', 'devis']],
 ]
 const LIENS_MENU = [
   ['Mes commandes', 'suivi'], ['Sur mesure', 'demande'], ['Packs personnalisables', 'packs'], ['Réalisations', 'realisations'],
@@ -88,7 +88,7 @@ function MenuMobile({ fermer }) {
     document.addEventListener('keydown', touche)
     return () => { document.removeEventListener('keydown', touche); document.body.style.overflow = ''; avant?.focus?.() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const ouvrir = (a) => { marquerLues([a.id]); if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a.code)) } }
+  const ouvrir = (a) => { marquerLues([a.id]); if (a.chemin) { fermer(); aller(a.chemin) } else if (a.code) { fermer(); aller(utilisateur && utilisateur.tel === a.tel ? `detail/${a.code}` : cheminSuivi(a.code)) } }
   return (
     <div className="fixed inset-0 z-[60] lg:hidden">
       <button type="button" tabIndex={-1} aria-label="Fermer le menu" onClick={fermer} className="fenetre-fond absolute inset-0 bg-[#0E1621]/60" />
@@ -211,23 +211,22 @@ export function PiedDePage() {
             <img src="logo-dark.svg" alt="Jeemko Lab, fabriquer autrement" className="h-14 w-auto" />
             <p className="mt-3 text-[15px] text-[#C3CEDA]">Vos idées prennent forme en 3D. Fabriqué à Dakar.</p>
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 rounded-2xl bg-white/[.07] p-2 sm:p-3 lg:mt-0 lg:gap-x-6">
-            <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="btn !min-h-[44px] whitespace-nowrap bg-[#25D366] !gap-1.5 !px-2 text-xs text-[#0E1621] hover:bg-[#4be083] sm:!px-3.5 sm:text-sm"><IconeWhatsApp taille={17} /> Discuter sur WhatsApp</a>
-            <a href={lienWhatsApp('Bonjour Jeemko Lab, je souhaite recevoir vos nouveautés.')} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap px-0.5 text-xs font-bold sm:text-sm text-ambre hover:underline">Recevoir les nouveautés <Icone nom="fleche" taille={15} /></a>
+          <div className="mt-5 lg:mt-0">
+            <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="btn !min-h-[44px] w-full whitespace-nowrap bg-[#25D366] !gap-1.5 !px-3.5 text-sm text-[#0E1621] hover:bg-[#4be083] sm:w-auto"><IconeWhatsApp taille={17} /> Discuter sur WhatsApp</a>
           </div>
         </div>
         <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-3 lg:gap-x-8">
           <ColonnePied titre="Commander" liens={[['Choisir un modèle', '#/catalogue'], ['Importer un fichier 3D', '#/demande?mode=stl'], ['Créer sur mesure', '#/demande'], ['Packs personnalisables', '#/packs'], ['Entreprises et écoles', '#/pro']]} />
-          <ColonnePied titre="Aide & infos" liens={[['Suivre ma commande', '#/suivi'], ['Mon compte', utilisateur ? '#/profil' : '#/connexion'], ['Questions fréquentes', '#/aide'], ['Nos réalisations', '#/realisations'], ['Contact', '#/contact']]} />
+          <ColonnePied titre="Aide & infos" liens={[['Suivre ma commande', '#/suivi'], ['Mon compte', utilisateur ? '#/profil' : '#/connexion'], ['Questions fréquentes', '#/aide'], ['Nos réalisations', '#/realisations']]} />
           <div className="col-span-2 border-t border-white/10 pt-5 lg:col-span-1 lg:border-0 lg:pt-0">
             <h2 className="mb-2 font-sans text-[13px] font-extrabold uppercase tracking-wider text-ambre">Atelier de Yeumbeul, Dakar</h2>
             <ul className="text-[15px]">
               <li><a className="flex min-h-[40px] items-center gap-2.5 hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}><Icone nom="appel" taille={18} className="flex-none text-[#9FAEBD]" />+221 {TELEPHONE}</a></li>
               <li><a className="flex min-h-[40px] items-center gap-2.5 break-all hover:text-ambre" href={`mailto:${EMAIL}`}><Icone nom="courriel" taille={18} className="flex-none text-[#9FAEBD]" />{EMAIL}</a></li>
             </ul>
-            <ul className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold" aria-label="Moyens de paiement">
-              {[['Wave', 'paiement/wave.png'], ['Orange Money', 'paiement/orange-money.png'], ['Carte', 'paiement/carte.jpg']].map(([t, logo]) => (
-                <li key={t} className="flex min-h-[34px] items-center gap-2 rounded-lg border border-white/15 bg-white/[.06] px-2.5"><img src={logo} alt="" className="h-5 w-5 rounded bg-white object-contain" />{t}</li>
+            <ul className="mt-3 flex items-center gap-3" aria-label="Moyens de paiement">
+              {[['Wave', 'paiement/wave.png'], ['Orange Money', 'paiement/orange-money.png'], ['Carte', 'paiement/carte.svg']].map(([t, logo]) => (
+                <li key={t} className="h-10 w-10 overflow-hidden rounded-[10px] bg-white"><img src={logo} alt={t} title={t} className="h-full w-full object-cover" /></li>
               ))}
             </ul>
           </div>

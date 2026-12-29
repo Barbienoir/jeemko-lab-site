@@ -8,12 +8,13 @@ import { useApp } from './store.jsx'
 import { Preferences } from './layout.jsx'
 import { Icone } from './ui.jsx'
 import { ClocheAtelier, LigneAlerte, IconeNotif, jourDe } from './notifications.jsx'
-import { Commandes } from './admin-commandes.jsx'
+import { Commandes, BoutonProchaine, Echeance, FILTRES_COMMANDE } from './admin-commandes.jsx'
+import { estAnnulee, enRetard, prochaineAction, acompteDepasse } from './etapes.js'
 import { Demandes } from './admin-devis.jsx'
 import { Catalogue } from './admin-catalogue.jsx'
 import { Parametres } from './admin-reglages.jsx'
-import { IA, EnTeteSection, MotDePasse, PastilleStatut, Vide } from './admin-ui.jsx'
-import { LIMITES, ADMIN, EN_FABRICATION, PRETE, LIVREE, etatPaiement, dejaRecu, devisATraiter, objetDevis, fcfa } from './data.js'
+import { IA, EnTeteSection, MotDePasse, Vide } from './admin-ui.jsx'
+import { LIMITES, ADMIN, EN_FABRICATION, PRETE, LIVREE, etatPaiement, dejaRecu, devisATraiter, etapeDevis, devisRefuse, objetDevis, fcfa } from './data.js'
 
 // [adresse, titre, nom court (barre du bas), icône]
 const SECTIONS = [
@@ -25,7 +26,6 @@ const SECTIONS = [
 ]
 // Anciennes adresses, encore présentes dans des notifications ou des favoris
 const REDIRECTIONS = { production: 'commandes?vue=suivi', fichiers: 'commandes', creations: 'devis?onglet=creations', avis: 'catalogue?onglet=avis', packs: 'catalogue?onglet=packs', filaments: 'catalogue?onglet=couleurs', parametres: 'reglages' }
-const ACTION_STATUT = ['Vérifier', 'Lancer', 'Suivre', 'Contrôler', 'Remettre', 'Voir']
 
 /* ---------------------------------------------------------------- Connexion */
 function ConnexionAtelier() {
@@ -81,8 +81,8 @@ function ConnexionAtelier() {
 function useApercu() {
   const { commandes, devis } = useApp()
   return [
-    [commandes.filter((c) => c.statut < EN_FABRICATION).length, 'Commandes à traiter', 'admin/commandes?statut=a-traiter', 'text-encre'],
-    [commandes.filter((c) => c.statut >= EN_FABRICATION && c.statut < PRETE).length, 'À l’atelier', 'admin/commandes?vue=suivi', 'text-olive'],
+    [commandes.filter((c) => !c.archivee && !estAnnulee(c) && c.statut < EN_FABRICATION).length, 'Commandes à traiter', 'admin/commandes?statut=a-traiter', 'text-encre'],
+    [commandes.filter((c) => !c.archivee && !estAnnulee(c) && c.statut >= EN_FABRICATION && c.statut < PRETE).length, 'À l’atelier', 'admin/commandes?vue=suivi', 'text-olive'],
     [devis.filter(devisATraiter).length, 'Devis à traiter', 'admin/devis', 'text-encre'],
     [commandes.filter((c) => c.nonLu).length, 'Messages clients', 'admin/commandes', 'text-alerte'],
   ]
@@ -91,7 +91,7 @@ function useApercu() {
 function Coquille({ section, children }) {
   const { commandes, devis } = useApp()
   const apercu = useApercu()
-  const compteurs = { commandes: commandes.filter((c) => c.statut < EN_FABRICATION).length, devis: devis.filter(devisATraiter).length }
+  const compteurs = { commandes: commandes.filter((c) => !c.archivee && !estAnnulee(c) && c.statut < EN_FABRICATION).length, devis: devis.filter(devisATraiter).length }
   const titre = section === 'notifications' ? 'Notifications' : SECTIONS.find(([id]) => id === section)?.[1]
   const lienPied = 'flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#C3CEDA] transition hover:bg-white/10 hover:text-creme'
   return (
@@ -111,7 +111,7 @@ function Coquille({ section, children }) {
           </ul>
         </nav>
         <div className="mt-auto space-y-1 border-t border-white/10 pt-5">
-          <div className="mb-3"><Preferences /></div>
+          <div className="mb-3 [&_.bg-pierre\/70]:bg-white/15"><Preferences /></div>
           <a href="#/" className={lienPied}><IA nom="externe" taille={18} /> Voir le site public</a>
           <a href="#/admin/sortie" className={lienPied}><IA nom="sortie" taille={18} /> Se déconnecter</a>
         </div>
@@ -151,8 +151,15 @@ function Coquille({ section, children }) {
 }
 
 /* ---------------------------------------------------------------- Tableau de bord */
-/* Une couleur par type d'action : vert pour faire avancer, encre pour remettre, contour pour suivre */
-const BOUTON_ACTION = ['btn-valide', 'btn-valide', 'btn-contour', 'btn-contour', 'btn-noir', 'btn-contour']
+/* La file de travail : une ligne par commande ou devis, avec la seule action utile maintenant.
+   Ordre : annulations et retards, acomptes, devis, machine, remises, soldes. */
+const RANG = { remboursement: 3, acompte: 2, relancer: 9, valider: 4, lancer: 4, controler: 6, prete: 5, depart: 3, remettre: 5, solde: 7 }
+function fileDeTravail(commandes, devis) {
+  const c = commandes.filter((x) => !x.archivee).map((x) => ({ type: 'commande', x, a: prochaineAction(x) })).filter((l) => l.a)
+    .map((l) => ({ ...l, rang: l.x.demandeAnnulation ? 0 : enRetard(l.x) ? 1 : l.a.id === 'relancer' && acompteDepasse(l.x) ? 6 : RANG[l.a.id], date: l.x.date }))
+  const d = devis.filter(devisATraiter).map((x) => ({ type: 'devis', x, rang: 3, date: x.date }))
+  return [...c, ...d].sort((a, b) => a.rang - b.rang || (a.date > b.date ? 1 : -1))
+}
 
 function PhasePilote({ livrees, encours, objectif }) {
   const r = 42, C = 2 * Math.PI * r
@@ -190,64 +197,86 @@ function PhasePilote({ livrees, encours, objectif }) {
   )
 }
 
+const VISIBLES = 6
 function Tableau() {
   const { commandes, devis } = useApp()
-  const nb = (f) => commandes.filter(f).length
-  const livrees = nb((c) => c.statut === LIVREE)
-  const comptees = commandes.filter((c) => etatPaiement(c) !== 'rembourse')
+  const [tout, setTout] = useState(false)
+  const actives = commandes.filter((c) => !c.archivee && !estAnnulee(c))
+  const nb = (f) => actives.filter(f).length
+  // Une commande archivée compte toujours dans l'argent et les livraisons ; une commande annulée n'y compte plus
+  const comptees = commandes.filter((c) => !estAnnulee(c) && etatPaiement(c) !== 'rembourse')
+  const livrees = comptees.filter((c) => c.statut === LIVREE).length
   const somme = (f) => comptees.reduce((s, c) => s + f(c), 0)
   const total = somme((c) => c.total), recu = somme(dejaRecu)
-  const partRecue = total ? Math.min(100, Math.round((recu / total) * 100)) : 0
-  const aTraiter = devis.filter(devisATraiter)
-  // Les commandes actives les plus anciennes d'abord
-  const prioritaires = commandes.filter((c) => c.statut < LIVREE).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 4)
+  const aTraiter = devis.filter(devisATraiter), attente = devis.filter((d) => etapeDevis(d) === 3 && !devisRefuse(d))
+  const file = fileDeTravail(commandes, devis), repliee = file.length > VISIBLES + 1, visibles = tout || !repliee ? file : file.slice(0, VISIBLES)
+  const retards = nb((c) => enRetard(c)), acomptes = actives.filter(FILTRES_COMMANDE['a-verifier'])
+  // Chaque chiffre mène à la liste où l'on agit
   const cartes = [
-    ['À traiter', nb((c) => c.statut < EN_FABRICATION), 'Reçues ou validées', 'horloge', 'commandes?statut=a-traiter'],
-    ['En fabrication', nb((c) => c.statut >= EN_FABRICATION && c.statut < PRETE), `Dont ${nb((c) => c.statut === 3)} en contrôle qualité`, 'cube', 'commandes?statut=a-l-atelier'],
-    ['Prêtes à remettre', nb((c) => c.statut === PRETE), 'À remettre au client', 'boite', `commandes?statut=${PRETE}`],
-    ['Chiffre d’affaires', fcfa(total), `Total des ${comptees.length} commandes`, 'tendance', 'commandes'],
+    ['En retard', retards, retards ? 'À reprogrammer avec le client' : 'Tout est dans les temps', 'horloge', 'commandes?statut=retard', retards > 0],
+    ['Acomptes à vérifier', acomptes.length, acomptes.length ? fcfa(acomptes.reduce((n, c) => n + c.acompte, 0)) : 'Rien en attente', 'billet', 'commandes?statut=a-verifier'],
+    ['En fabrication', nb((c) => c.statut >= EN_FABRICATION && c.statut < PRETE), `Dont ${nb((c) => c.statut === 3)} en contrôle qualité`, 'cube', 'commandes?vue=suivi'],
+    ['Prêtes à remettre', nb((c) => c.statut === PRETE), 'Retrait ou livraison', 'boite', `commandes?statut=${PRETE}`],
   ]
   return (
     <>
-      <EnTeteSection surtitre="Atelier Dakar" titre="Tableau de bord" texte="Ce qui demande votre attention aujourd’hui.">
-        <a href="#/admin/commandes" className="btn-primaire"><IA nom="commandes" taille={18} /> Voir les commandes</a>
+      <EnTeteSection surtitre="Atelier Dakar" titre="Tableau de bord" texte={file.length ? `${file.length} action${file.length > 1 ? 's' : ''} à faire, la plus urgente en premier.` : 'Rien à faire pour l’instant.'}>
+        <a href="#/admin/commandes" className="btn-contour"><IA nom="commandes" taille={18} /> Voir les commandes</a>
       </EnTeteSection>
       <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
-        {cartes.map(([t, v, sous, ic, lien], i) => (
-          <li key={t} className={i < 2 ? 'kpi-1' : 'kpi-2'}><a href={`#/admin/${lien}`} className={`carte carte-survol flex h-full flex-col p-4 sm:p-5 ${i === 0 ? 'carte-urgente' : ''}`}>
-            <span className="flex items-start justify-between gap-2"><span className="text-sm font-bold leading-tight">{t}</span><IA nom={ic} taille={20} className="flex-none text-olive" /></span>
-            <span className={`mt-2 whitespace-nowrap font-titre font-extrabold leading-none ${i === 3 ? 'text-lg min-[400px]:text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'}`}>{v}</span>
-            <span className="mt-2 text-xs leading-snug text-gris">{sous}</span>
-            {i === 3 && <>
-              <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-pierre" aria-hidden="true"><span className="block h-full rounded-full bg-valide" style={{ width: `${partRecue}%` }} /></span>
-              <span className="mt-2 text-xs leading-snug text-gris"><span>{`${fcfa(recu)} encaissés`}</span><span className="hidden sm:inline"> · <span>{`${livrees} livrée${livrees > 1 ? 's' : ''}`}</span></span></span>
-            </>}
+        {cartes.map(([t, v, sous, ic, lien, urgent]) => (
+          <li key={t}><a href={`#/admin/${lien}`} className={`carte carte-survol flex h-full flex-col p-4 sm:p-5 ${urgent ? '!border-alerte' : ''}`}>
+            <span className="flex items-start justify-between gap-2"><span className="text-sm font-bold leading-tight">{t}</span><IA nom={urgent ? 'alerte' : ic} taille={20} className={`flex-none ${urgent ? 'text-alerte' : 'text-gris'}`} /></span>
+            <span className={`mt-2 font-titre text-3xl font-extrabold leading-none sm:text-4xl ${urgent ? 'text-alerte' : ''}`}>{v}</span>
+            <span className="mt-2 text-[13px] leading-snug text-gris">{sous}</span>
           </a></li>
         ))}
       </ul>
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_372px]">
-        <section className="carte overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-pierre p-5"><h2 className="text-lg font-extrabold sm:text-xl">Commandes prioritaires</h2><a href="#/admin/commandes?statut=a-traiter" className="inline-flex min-h-[40px] flex-none items-center gap-1 text-sm font-bold text-olive hover:underline"><span>Tout voir</span> <span aria-hidden="true">→</span></a></div>
-          {prioritaires.length ? (
-            <ul className="divide-y divide-pierre">
-              {prioritaires.map((c) => (
-                <li key={c.code} className="ligne-survol relative flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:flex-nowrap sm:px-5">
-                  <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-                    <p className="flex flex-wrap items-center gap-2"><b>{`Commande ${c.code}`}</b><PastilleStatut s={c.statut} /></p>
-                    <p className="mt-0.5 truncate text-sm text-gris">{c.nom} · {c.lignes.map((l) => l.nom).join(' + ')}</p>
-                  </div>
-                  <span className="mr-auto whitespace-nowrap text-sm font-extrabold sm:mr-0">{fcfa(c.total)}</span>
-                  <a href={`#/admin/commandes?code=${c.code}`} aria-label={`${ACTION_STATUT[c.statut]} ${c.code}`} className={`${BOUTON_ACTION[c.statut]} !px-3 text-sm after:absolute after:inset-0 sm:min-w-[96px]`}>{ACTION_STATUT[c.statut]}</a>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="p-6 text-center text-gris">Aucune commande en cours.</p>}
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="carte overflow-hidden" aria-labelledby="file">
+          <h2 id="file" className="px-4 pb-1 pt-5 text-xl font-extrabold sm:px-6">À faire maintenant</h2>
+          {file.length ? (
+            <ol className="pb-2">
+              {visibles.map(({ type, x, a }, i) => {
+                const lien = type === 'devis' ? `#/admin/devis?code=${x.code}` : `#/admin/commandes?code=${x.code}`
+                const alerte = type === 'commande' && (x.demandeAnnulation || enRetard(x))
+                return (
+                  <li key={x.code} className="relative flex gap-3.5 px-4 sm:gap-5 sm:px-6">
+                    <span className="relative w-4 flex-none" aria-hidden="true">
+                      <span className={`absolute left-[6px] w-1 bg-fil ${i === 0 ? 'top-7' : 'top-0'} ${i === visibles.length - 1 ? 'h-7' : 'bottom-0'}`} />
+                      <span className={`absolute left-0 top-[22px] h-4 w-4 rounded-full border-[3px] ${alerte ? 'border-fil bg-fil' : 'border-fil bg-white'}`} />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 border-b border-pierre py-4 sm:flex-nowrap">
+                      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                        <a href={lien} className="text-[17px] font-extrabold leading-tight hover:underline">{type === 'devis' ? x.contact : x.nom}</a>
+                        <p className="mt-0.5 line-clamp-2 text-[15px] text-gris">{type === 'devis' ? `Demande : ${objetDevis(x)}` : x.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</p>
+                        {type === 'commande' && x.demandeAnnulation ? <p className="mt-1 flex items-center gap-1 text-xs font-bold text-alerte"><IA nom="alerte" taille={14} /> Le client demande l’annulation</p> : type === 'commande' && <Echeance c={x} />}
+                      </div>
+                      {type === 'devis' ? <a href={lien} className="btn-contour !px-4 text-sm">Préparer le devis</a>
+                        : x.demandeAnnulation ? <a href={lien} className="btn-noir !px-4 text-sm">Répondre au client</a>
+                          : <BoutonProchaine c={x} className={`${i === 0 ? 'btn-primaire' : 'btn-contour'} !px-4 text-sm ${a.id === 'relancer' ? 'text-gris' : ''}`} />}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          ) : <p className="p-6 text-gris">Aucune commande ni demande en attente. Les nouvelles arrivent ici.</p>}
+          {repliee && <button type="button" onClick={() => setTout(!tout)} className="min-h-[52px] w-full border-t border-pierre text-sm font-bold text-olive hover:bg-creme">{tout ? 'Réduire la liste' : `Voir les ${file.length - VISIBLES} autres actions`}</button>}
         </section>
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
+          <section className="carte p-5" aria-labelledby="argent">
+            <h2 id="argent" className="text-lg font-extrabold">Argent</h2>
+            <dl className="mt-2 text-[15px]">
+              <div className="flex justify-between gap-3 py-1"><dt className="text-gris">Reçu et vérifié</dt><dd className="font-extrabold">{fcfa(recu)}</dd></div>
+              <div className="flex justify-between gap-3 py-1"><dt className="text-gris">Encore à recevoir</dt><dd className="font-extrabold">{fcfa(total - recu)}</dd></div>
+              <div className="mt-1 flex justify-between gap-3 border-t border-pierre pt-2"><dt className="font-bold">Chiffre d’affaires</dt><dd className="font-extrabold">{fcfa(total)}</dd></div>
+            </dl>
+            <p className="mt-1 text-xs text-gris">{`Total des ${comptees.length} commandes, hors annulées et remboursées`}</p>
+          </section>
           <section className="carte p-5">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold"><span>Devis à traiter</span>{aTraiter.length > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-pierre px-1.5 font-sans text-xs font-extrabold">{aTraiter.length}</span>}</h2>
-            {aTraiter.length ? <ul className="mt-1 text-sm">{aTraiter.slice(0, 3).map((d) => <li key={d.code}><a href={`#/admin/devis?code=${d.code}`} className="flex min-h-[40px] items-center gap-2.5 hover:underline"><span className="h-1.5 w-1.5 flex-none rounded-full bg-encre" aria-hidden="true" /><span className="line-clamp-2"><span>{objetDevis(d)}</span>{d.contact && <span className="text-gris"> ({d.contact})</span>}</span></a></li>)}</ul> : <p className="mt-2 text-sm text-gris">Aucune nouvelle demande.</p>}
-            <a href="#/admin/devis" className="mt-1 inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-olive hover:underline"><span>Traiter les devis</span> <span aria-hidden="true">→</span></a>
+            <h2 className="text-lg font-extrabold">Devis</h2>
+            <dl className="mt-2 text-[15px]"><div className="flex justify-between py-1"><dt className="text-gris">À préparer</dt><dd className="font-extrabold">{aTraiter.length}</dd></div><div className="flex justify-between py-1"><dt className="text-gris">Chez le client</dt><dd className="font-extrabold">{attente.length}</dd></div></dl>
+            <a href="#/admin/devis" className="mt-1 inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-olive hover:underline"><span>Voir les devis</span> <span aria-hidden="true">→</span></a>
           </section>
           <PhasePilote livrees={livrees} encours={nb((c) => c.statut < LIVREE)} objectif={LIMITES.objectifPilote} />
         </div>
@@ -257,17 +286,18 @@ function Tableau() {
 }
 
 /* ---------------------------------------------------------------- Notifications */
-const FILTRES_NOTIF = [['toutes', 'Toutes'], ['non-lues', 'Non lues'], ['commande', 'Commandes'], ['paiement', 'Paiements'], ['devis', 'Devis'], ['avis', 'Avis']]
+const FILTRES_NOTIF = [['toutes', 'Toutes'], ['non-lues', 'Non lues'], ['commande', 'Commandes'], ['paiement', 'Paiements'], ['devis', 'Devis'], ['message', 'Messages'], ['avis', 'Avis']]
 function Notifications() {
-  const { alertesAtelier, marquerLues, alertes, signaler } = useApp()
+  const { alertesAtelier, marquerLues, commandes, signaler, route } = useApp()
   const apercu = useApercu()
-  const [filtre, setFiltre] = useState('toutes')
+  const [filtre, setFiltre] = useState(route.query.get('type') || 'toutes')
   const nonLues = alertesAtelier.filter((a) => !a.lu)
   const liste = alertesAtelier.filter((a) => filtre === 'toutes' || (filtre === 'non-lues' ? !a.lu : a.type === filtre))
   const groupes = ['Aujourd’hui', 'Hier', 'Plus tôt'].map((j) => [j, liste.filter((a) => jourDe(a.date) === j)]).filter(([, l]) => l.length)
   const ouvrir = (a) => { marquerLues([a.id]); if (a.lien) window.location.hash = '/' + a.lien }
-  const encaisse = alertes.filter((a) => a.pour === 'atelier' && a.type === 'paiement' && jourDe(a.date) === 'Aujourd’hui')
-    .reduce((s, a) => s + (+String(a.texte).split('FCFA')[0].replace(/\D/g, '') || 0), 0)
+  // Argent vérifié aujourd'hui, lu dans les commandes et non dans le texte des notifications
+  const aujourdhui = (d) => d && jourDe(d) === 'Aujourd’hui'
+  const encaisse = commandes.reduce((n, c) => n + (aujourdhui(c.acompteLe) ? c.acompte : 0) + (aujourdhui(c.soldeLe) && etatPaiement(c) === 'paye' ? c.total - (c.acompteLe ? c.acompte : 0) : 0), 0)
   return (
     <>
       <EnTeteSection surtitre="Notifications" titre="Activité de l’atelier" texte="Nouvelles commandes, paiements et demandes de devis.">

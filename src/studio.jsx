@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis, calculAcompte, partAcompte } from './data.js'
+import { PRODUITS, COULEURS, TAILLES, LIMITES, fcfa, prixUnitaire, devis, calculAcompte, partAcompte, cheminDevis } from './data.js'
 import { Icone, Conteneur, Visuel } from './ui.jsx'
 import { Visionneuse, Compteur } from './pages2.jsx'
 import { Scene3D, MODELES_3D, svgVersContours, lireStl, caracteresOk } from './moteur3d.js'
@@ -37,6 +37,37 @@ function Pastilles({ valeur, choisir, petit = false, liste = COULEURS }) {
   )
 }
 
+/* Vidéo de démonstration : une version par écran, aux mêmes seuils que la mise en page (md et lg).
+   Pour en changer, remplacer public/video/studio-demo-<version>.mp4 et son image .jpg */
+const FORMATS_DEMO = { mobile: 'aspect-[390/488]', tablette: 'aspect-[4/3]', ordinateur: 'aspect-video' }
+const formatDemo = () => (window.matchMedia('(min-width: 1024px)').matches ? 'ordinateur' : window.matchMedia('(min-width: 768px)').matches ? 'tablette' : 'mobile')
+function VideoDemo() {
+  const video = useRef(null)
+  const [lancee, setLancee] = useState(false)
+  const [format, setFormat] = useState(formatDemo)
+  // Fenêtre redimensionnée ou téléphone tourné : on change de version, sauf pendant la lecture
+  useEffect(() => {
+    if (lancee) return
+    const suivre = () => setFormat(formatDemo())
+    suivre()
+    window.addEventListener('resize', suivre)
+    return () => window.removeEventListener('resize', suivre)
+  }, [lancee])
+  const fichier = `video/studio-demo-${format}`
+  const lire = () => { setLancee(true); video.current.play().catch(() => {}); video.current.focus() }
+  return (
+    <figure className={`relative mb-4 overflow-hidden rounded-2xl bg-[#0F1621] ${FORMATS_DEMO[format]}`}>
+      <video ref={video} src={`${fichier}.mp4`} poster={`${fichier}.jpg`} preload="none" playsInline muted controls={lancee} tabIndex={lancee ? 0 : -1} onEnded={() => { setLancee(false); video.current.load() }} aria-label="Vidéo : personnaliser un objet en 5 étapes" className="h-full w-full object-contain" />
+      {!lancee && (
+        <button type="button" onClick={lire} className="group absolute inset-0 flex flex-col text-left focus-visible:outline-offset-[-4px]">
+          <span className="grid flex-1 place-items-center"><span className="grid h-14 w-14 place-items-center rounded-full bg-ambre text-[#0F1621] shadow-lg transition group-hover:scale-105"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z" /></svg></span></span>
+          <span className="flex items-center justify-between gap-2 bg-[#0F1621] px-3.5 py-2.5 text-sm font-bold text-white"><span>Voir la démo</span><span className="font-semibold text-white/80">0:21</span></span>
+        </button>
+      )}
+    </figure>
+  )
+}
+
 /* Carte d'état de l'import : chargement, réussite ou refus expliqué */
 const ETATS_IMPORT = {
   chargement: { titre: 'Analyse du fichier…', texte: 'Lecture des triangles, des dimensions et du volume.', ton: 'border-ambre bg-citron/60' },
@@ -64,6 +95,33 @@ function EtatImport({ imp, fermer }) {
         {imp.etat !== 'chargement' && <button type="button" onClick={fermer} aria-label="Fermer" className="grid h-8 w-8 flex-none place-items-center rounded-full hover:bg-white/70"><Icone nom="croix" taille={16} /></button>}
       </div>
     </div>
+  )
+}
+
+/* Fichier STL : le prix est une estimation. L'atelier le confirme par un devis AVANT tout acompte (FAQ et maquettes 36 à 36b). */
+function EnvoiStl({ stl, couleur, qte, estimation, bloque }) {
+  const { utilisateur, devis, setDevis, signaler, retenirTel, aller } = useApp()
+  const [nom, setNom] = useState(utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}` : '')
+  const [tel, setTel] = useState(utilisateur?.tel || '')
+  const [err, setErr] = useState('')
+  const envoyer = (e) => {
+    e.preventDefault()
+    if (!nom.trim() || tel.replace(/\D/g, '').length < 9) return setErr('Indiquez votre nom et un téléphone à 9 chiffres pour recevoir la réponse.')
+    const code = `JKL-SM-${String(devis.length + 101).padStart(3, '0')}`
+    setDevis((d) => [{ code, type: 'mesure', orga: 'Particulier', contact: nom.trim(), tel, usage: `Fichier ${stl.nom}`, details: `${couleur} · quantité ${qte} · ${stl.dims.map((x) => Math.round(x)).join(' × ')} mm · estimation ${fcfa(estimation)}`, quantite: qte, couleur, dimensions: `${stl.dims.map((x) => Math.round(x)).join(' × ')} mm`, budget: '', fichier: stl.nom, g: stl.g, h: stl.h, date: new Date().toISOString(), statut: 'Reçue' }, ...d])
+    signaler({ pour: 'atelier', type: 'devis', titre: 'Fichier STL à vérifier', texte: `${code} · ${nom.trim()} · ${stl.nom}`, lien: `admin/devis?code=${code}` },
+      { pour: 'client', tel, type: 'devis', titre: 'Demande reçue', texte: `${code} : réponse sous 24 h.`, chemin: cheminDevis(code) })
+    retenirTel(tel)
+    aller(cheminDevis(code))
+  }
+  return (
+    <form onSubmit={envoyer} noValidate className="space-y-3">
+      <p className="rounded-xl bg-creme p-3 text-sm"><b className="block">Rien à payer maintenant</b><span className="text-gris">L’atelier vérifie votre fichier et confirme le prix sous 24 h. Vous versez l’acompte seulement si vous acceptez.</span></p>
+      <div><label htmlFor="stl-nom" className="etiquette">Nom complet</label><input id="stl-nom" autoComplete="name" value={nom} onChange={(e) => setNom(e.target.value)} className="champ" /></div>
+      <div><label htmlFor="stl-tel" className="etiquette">Téléphone ou WhatsApp</label><input id="stl-tel" type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="77 123 45 67" className="champ" /></div>
+      {err && <p role="alert" className="text-sm font-bold text-alerte">{err}</p>}
+      <button type="submit" disabled={bloque} className="btn-primaire w-full text-base">Envoyer à l’atelier</button>
+    </form>
   )
 }
 
@@ -209,16 +267,19 @@ export function Studio() {
 
   const panneaux = {
     modele: (
-      <ul className="grid max-h-[380px] grid-cols-2 gap-2 overflow-y-auto pr-1">
-        {modeles.map((x) => (
-          <li key={x.id}>
-            <button type="button" aria-pressed={x.id === p.id} onClick={() => (x.id === p.id ? setEtape(1) : aller(`studio/${x.id}?etape=1`))} className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left ${x.id === p.id ? 'border-encre' : 'border-[#E1E7ED] hover:border-[#C3CFDA]'}`}>
-              <span className="block aspect-[4/3] w-full bg-[#EEF3F7]">{x.images?.[0] || x.photo ? <img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Visuel produit={x} className="mx-auto h-full" />}</span>
-              <span className="p-2 text-sm font-bold leading-tight">{x.nom}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <>
+        <VideoDemo />
+        <ul className="grid max-h-[380px] grid-cols-2 gap-2 overflow-y-auto pr-1">
+          {modeles.map((x) => (
+            <li key={x.id}>
+              <button type="button" aria-pressed={x.id === p.id} onClick={() => (x.id === p.id ? setEtape(1) : aller(`studio/${x.id}?etape=1`))} className={`flex h-full w-full flex-col overflow-hidden rounded-xl border-2 text-left ${x.id === p.id ? 'border-encre' : 'border-[#E1E7ED] hover:border-[#C3CFDA]'}`}>
+                <span className="block aspect-[4/3] w-full bg-[#EEF3F7]">{x.images?.[0] || x.photo ? <img src={x.images?.[0] || x.photo} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Visuel produit={x} className="mx-auto h-full" />}</span>
+                <span className="p-2 text-sm font-bold leading-tight">{x.nom}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
     ),
     fichier: (
       <div className="space-y-4">
@@ -238,7 +299,7 @@ export function Studio() {
     couleur: (
       <div className="space-y-6">
         <div><p className="etiquette">Couleur de l’objet · {nomCouleur(corps)}</p><Pastilles valeur={corps} choisir={setCorps} liste={couleursCourtes} /></div>
-        <label className="flex min-h-[44px] items-center gap-2.5 text-[15px] font-bold"><input type="checkbox" checked={avance} onChange={(e) => setAvance(e.target.checked)} className="h-5 w-5 accent-encre" /> <span>Mode avancé</span><span className="text-sm font-normal text-gris">toutes les couleurs</span></label>
+        {!avance && <p className="text-sm text-gris">Le mode avancé ouvre toutes les couleurs et une couleur de texte à part.</p>}
         {avance && !stl && (texte || logo) && <div><p className="etiquette">Couleur du texte et du logo · {nomCouleur(teinteTexte)}</p><Pastilles valeur={teinteTexte} choisir={(c) => { setIdentique(false); setCouleurTexte(c) }} liste={couleursCourtes} /></div>}
       </div>
     ),
@@ -260,7 +321,7 @@ export function Studio() {
         <p className="etiquette !mb-0">Logo ou motif</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2">
           {MOTIFS.map(([nom, d]) => (
-            <button key={nom} type="button" aria-pressed={logo?.nom === nom} onClick={() => choisirMotif(nom, d)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${logo?.nom === nom ? 'border-encre' : 'border-[#E1E7ED]'}`}>{d ? <svg width="30" height="30" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d={d} /></svg> : <img src="logo-mark.svg" alt="" className="h-9 w-9" />}<span>{nom}</span></button>
+            <button key={nom} type="button" aria-label={nom} title={nom} aria-pressed={logo?.nom === nom} onClick={() => choisirMotif(nom, d)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${logo?.nom === nom ? 'border-encre' : 'border-[#E1E7ED]'}`}>{d ? <svg width="38" height="38" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d={d} /></svg> : <img src="logo-mark.svg" alt="" className="h-11 w-11" />}</button>
           ))}
           <button type="button" aria-pressed={!logo} onClick={() => setLogo(null)} className={`flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 text-sm font-bold ${!logo ? 'border-encre' : 'border-[#E1E7ED]'}`}><Icone nom="croix" taille={26} /><span>Sans logo</span></button>
         </div>
@@ -290,12 +351,14 @@ export function Studio() {
         <div className="rounded-2xl bg-citron/70 p-4">
           <p className="text-sm font-bold text-olive">Prix estimé</p>
           <p key={total} className="valeur-maj font-titre text-4xl font-extrabold" aria-live="polite">{fcfa(total)}</p>
-          <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))} · fabrication en ${p.delai}`}</span></p>
+          {!stl && <p className="mt-1 text-sm"><span>{partAcompte() >= 100 ? `Fabrication en ${p.delai}` : `Acompte ${fcfa(calculAcompte(total))}, hors livraison · fabrication en ${p.delai}`}</span></p>}
         </div>
-        <p className="flex gap-2.5 text-sm"><Icone nom="horloge" taille={19} className="mt-0.5 flex-none text-olive" /><span><b className="block">Merci de patienter après la commande</b><span className="text-gris">L’atelier contrôle votre création, puis vous confirme le prix et le délai définitifs.</span></span></p>
+        {!stl && <p className="flex gap-2.5 text-sm"><Icone nom="horloge" taille={19} className="mt-0.5 flex-none text-olive" /><span><b className="block">Merci de patienter après la commande</b><span className="text-gris">L’atelier contrôle votre création, puis vous confirme le prix et le délai définitifs.</span></span></p>}
         <div className="grid gap-2">
-          <button type="button" onClick={valider} disabled={bloque} className="btn-primaire w-full text-base">Commander</button>
-          <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour w-full">Ajouter au panier</button>
+          {stl ? <EnvoiStl stl={stl} couleur={nomCouleur(corps)} qte={qte} estimation={total} bloque={bloque} /> : (
+            <><button type="button" onClick={valider} disabled={bloque} className="btn-primaire w-full text-base">Commander</button>
+              <button type="button" onClick={ajouter} disabled={bloque} className="btn-contour w-full">Ajouter au panier</button></>
+          )}
           <button type="button" onClick={sauver} className="py-1 text-sm font-bold text-olive underline underline-offset-4">Sauvegarder ma création</button>
         </div>
       </div>
@@ -306,6 +369,12 @@ export function Studio() {
     <Conteneur className="py-5 pb-36 md:py-8 md:pb-12">
       <a href={modeStl ? '#/demande?mode=stl' : '#/catalogue'} className="mb-2 inline-flex items-center gap-1.5 text-sm font-bold text-gris hover:text-encre"><Icone nom="retour" taille={18} /> {modeStl ? 'Sur mesure' : 'Catalogue'}</a>
       <h1 className="text-[28px] font-extrabold leading-tight md:text-4xl">{modeStl ? 'Votre fichier 3D' : p.nom}</h1>
+      {/* V3 : le choix du mode est visible dès l'arrivée, à toutes les étapes */}
+      <div role="radiogroup" aria-label="Mode de personnalisation" className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-pierre/60 p-1 sm:inline-grid">
+        {[[false, 'Guidé', 'L’essentiel, pas à pas'], [true, 'Avancé', 'Toutes les couleurs']].map(([v, t, d]) => (
+          <button key={t} type="button" role="radio" aria-checked={avance === v} onClick={() => setAvance(v)} className={`min-h-[52px] rounded-xl px-4 py-1.5 text-left leading-tight ${avance === v ? 'bg-white shadow-sm' : 'text-gris'}`}><b className="block text-[15px]">{t}</b><span className="text-[13px]">{d}</span></button>
+        ))}
+      </div>
 
       {/* Pagination des étapes */}
       <ol className="mt-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${etapes.length}, minmax(0, 1fr))` }} aria-label="Étapes">
@@ -324,6 +393,7 @@ export function Studio() {
         <section aria-label="Aperçu" className="carte overflow-hidden p-2 md:self-start">
           {avec3d ? (
             <div ref={hote} className="relative h-[300px] overflow-hidden rounded-[1.25rem] bg-[#EEF2F6] sm:h-[420px] lg:h-[500px]">
+              {['couleur', 'texte', 'logo'].includes(cle) && !partie && <p className="absolute left-3 top-3 z-10 rounded-full bg-[#0E1621] px-3 py-1.5 text-[13px] font-bold text-[#F1F5F9]" aria-live="polite">{`Vous modifiez : ${{ couleur: 'la couleur', texte: 'le texte', logo: 'le logo' }[cle]}`}</p>}
               {partie && (
                 <div role="dialog" aria-label={PARTIES[partie]} className="verre absolute right-3 top-3 z-20 w-[min(280px,calc(100%-24px))] rounded-2xl p-4">
                   <div className="mb-3 flex items-center justify-between"><p className="font-bold">{PARTIES[partie]}</p><button type="button" onClick={() => setPartie(null)} aria-label="Fermer" className="grid h-9 w-9 place-items-center rounded-full hover:bg-pierre"><Icone nom="croix" taille={18} /></button></div>

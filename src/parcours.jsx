@@ -3,10 +3,10 @@
    ce qu'il veut (texte, photo ou fichier STL). */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, UNIVERS, CATEGORIES, REALISATIONS, LIMITES, dansUnivers, universDe, suggestions, deviner, fcfa, prixDepart } from './data.js'
+import { PRODUITS, UNIVERS, CATEGORIES, REALISATIONS, LIMITES, dansUnivers, universDe, suggestions, deviner, fcfa, prixDepart, cheminDevis } from './data.js'
 import { Icone, CarteProduit, Conteneur, ImageCarte, TitrePage } from './ui.jsx'
 import { Temoignages } from './avis.jsx'
-import { Atelier, EncartEquipes } from './accueil.jsx'
+import { EncartEquipes } from './accueil.jsx'
 
 const populaires = (l) => [...l].sort((a, b) => (b.populaire || 0) - (a.populaire || 0))
 const sansAccents = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -19,10 +19,10 @@ export const prendreStlEnAttente = () => { const f = stlEnAttente; stlEnAttente 
 function TuileUnivers({ u }) {
   return (
     <a href={`#/univers/${u.id}`} className="carte group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-encre">
-      <ImageCarte src={u.photo} alt="" ratio="aspect-[16/10] sm:aspect-[4/3]" />
-      <span className="flex flex-1 flex-col gap-1 px-4 pb-4 pt-3">
-        <span className="flex items-center justify-between gap-2"><b className="font-titre text-lg leading-tight md:text-xl">{u.nom}</b><Icone nom="fleche" taille={20} className="flex-none transition group-hover:translate-x-1" /></span>
-        <span className="text-sm text-gris">{u.accroche}</span>
+      <ImageCarte src={u.photo} alt="" ratio="aspect-[4/3]" />
+      <span className="flex flex-1 flex-col gap-1 p-3 md:px-4 md:pb-4">
+        <b className="font-titre text-[17px] leading-tight md:text-xl">{u.nom}</b>
+        <span className="hidden text-sm text-gris md:block">{u.accroche}</span>
       </span>
     </a>
   )
@@ -104,109 +104,103 @@ function CarrouselAccroche() {
 
 /* ------------------------------------------------------------------ Accueil */
 const FILTRES_ACCUEIL = [['tous', 'Tout'], ['accessoires', 'Porte-clés et accessoires'], ['supports', 'Supports'], ['bureau', 'Bureau'], ['deco', 'Décoration'], ['education', 'Éducation']]
-const QUATRE_ETAPES = [
-  ['grille', 'Choisissez', 'Sélectionnez un modèle, importez un fichier ou présentez votre idée.'],
-  ['ok', 'Validez', 'Nous vous accompagnons dans la personnalisation et confirmons le prix.'],
-  ['cube', 'Fabriquez', 'Après validation et acompte, nous lançons la fabrication.'],
-  ['camion', 'Recevez', 'Récupérez votre objet à l’atelier ou faites-vous livrer.'],
+
+/* Les trois façons de commencer. Une photo, une action, un résultat : le client choisit selon ce qu'il a déjà. */
+const PORTES = [
+  ['#/catalogue', 'photos/pc-prenoms-3d.jpg', 'Personnaliser un objet', 'Couleur, texte, taille, logo'],
+  ['#/demande?mode=stl', 'photos/vase-spirale.jpg', 'Imprimer mon fichier 3D', 'Fichier STL, vérifié avant impression'],
+  ['#/demande?mode=photo', 'photos/deco-cerf-ajoure.jpg', 'Partir d’une photo ou d’une idée', 'L’atelier vous propose un prix'],
 ]
-const GARANTIES = [
-  ['Qualité', 'Impression PLA+ contrôlée avant expédition.'],
-  ['Matière PLA+', 'Plastique d’origine végétale, solide, finition soignée.'],
-  ['Délais tenus', 'Affichés sur chaque objet, confirmés par l’atelier.'],
-  ['Commande simple', 'Acompte mobile, solde à la livraison, suivi par lien.'],
+function TroisPortes() {
+  return (
+    <ul className="relative mt-7 space-y-2.5">
+      <span className="absolute bottom-10 left-[43px] top-10 w-1 bg-fil" aria-hidden="true" />
+      {PORTES.map(([lien, photo, t, d]) => (
+        <li key={lien}>
+          <a href={lien} className="group relative flex min-h-[88px] items-center gap-4 rounded-2xl border border-[#C3CFDA] bg-white p-2.5 pr-4 transition hover:border-encre">
+            <img src={photo} alt="" className="h-[68px] w-[68px] flex-none rounded-xl border-[3px] border-fil object-cover" />
+            <span className="min-w-0 flex-1"><b className="block font-titre text-lg leading-tight md:text-xl">{t}</b><span className="mt-0.5 block text-[15px] leading-snug text-gris">{d}</span></span>
+            <Icone nom="fleche" taille={22} className="flex-none transition group-hover:translate-x-1" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* Le parcours complet, relié par le fil : ce que fait le client, puis l'atelier */
+const PARCOURS_ACCUEIL = [
+  ['Vous créez', 'Un modèle à personnaliser, un fichier ou une idée.'],
+  ['Vous versez l’acompte', 'L’atelier le vérifie, puis le délai commence.'],
+  ['Nous imprimons', 'En PLA+, couche par couche, chaque pièce est contrôlée.'],
+  ['Vous recevez', 'Retrait à Yeumbeul ou livraison. Vous payez le solde.'],
 ]
 export function Accueil() {
   const [filtre, setFiltre] = useState('tous')
-  const cible = useRef(null)
   const demandes = populaires(PRODUITS.filter((p) => filtre === 'tous' || p.cat === filtre)).slice(0, 8)
-  const ouvrir = () => { cible.current?.scrollIntoView({ behavior: mouvementReduit() ? 'auto' : 'smooth', block: 'start' }); cible.current?.focus({ preventScroll: true }) }
   return (
     <>
-      {/* Accroche */}
       <section className="border-b border-[#E1E7ED] bg-white">
-        <Conteneur className="grid items-center gap-8 py-10 md:grid-cols-[1.1fr_1fr] md:py-16">
+        <Conteneur className="grid items-center gap-8 py-8 md:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div>
-            <p className="surtitre mb-3">Impression 3D · Dakar</p>
-            <h1 className="text-[42px] font-extrabold leading-[1.02] md:text-6xl lg:text-7xl">Votre idée prend forme <mark className="whitespace-nowrap rounded-2xl bg-ambre px-2 text-[#0E1621]">en 3D.</mark></h1>
-            <p className="mt-4 max-w-md text-lg text-gris">Choisissez un univers, personnalisez le modèle, nous le fabriquons à Dakar.</p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <a href="#/studio/support-tel" className="btn-primaire !min-h-[52px] !px-7 text-base">Créer mon objet <Icone nom="fleche" taille={20} /></a>
-              <button type="button" onClick={ouvrir} className="btn-contour !min-h-[52px] !px-6 text-base">Envie d’un autre objet</button>
-            </div>
+            <h1 className="text-[40px] font-extrabold leading-[1.02] md:text-6xl">Votre idée prend forme <mark className="whitespace-nowrap rounded-2xl bg-ambre px-2 text-[#0E1621]">en 3D.</mark></h1>
+            <p className="mt-3 max-w-md text-lg text-gris">Imprimé à Dakar, à votre nom. Par quoi <span className="whitespace-nowrap">commencez-vous ?</span></p>
+            <TroisPortes />
           </div>
           <CarrouselAccroche />
         </Conteneur>
       </section>
 
-      {/* Univers */}
+      {/* Les objets, tout de suite */}
       <Conteneur className="py-10 md:py-14">
-        <div ref={cible} tabIndex={-1} className="scroll-mt-24 outline-none">
-          <h2 className="text-3xl font-extrabold md:text-4xl">Découvrez nos univers</h2>
-          <p className="mt-1 text-gris">Des objets utiles, créatifs et personnalisables pour toutes vos envies.</p>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-3xl font-extrabold md:text-4xl">Les objets qui plaisent le plus</h2>
+          <a href="#/catalogue" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-bold text-olive underline underline-offset-4">Tout le catalogue <Icone nom="fleche" taille={18} /></a>
         </div>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-          {UNIVERS.map((x) => <li key={x.id}><TuileUnivers u={x} /></li>)}
-        </ul>
-        <EncartDemande />
-      </Conteneur>
-
-      {/* Les objets qui plaisent le plus, filtrables */}
-      <section className="border-y border-[#E1E7ED] bg-white py-10 md:py-14">
-        <Conteneur>
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div><p className="surtitre mb-1">Catalogue</p><h2 className="text-3xl font-extrabold md:text-4xl">Les objets qui plaisent le plus</h2></div>
-            <a href="#/catalogue" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-bold text-olive underline underline-offset-4">Explorer les modèles <Icone nom="fleche" taille={18} /></a>
-          </div>
-          <div role="group" aria-label="Filtrer par catégorie" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
-            {FILTRES_ACCUEIL.map(([id, t]) => (
-              <button key={id} type="button" aria-pressed={filtre === id} onClick={() => setFiltre(id)} className={`puce flex-none !min-h-[44px] !px-4 ${filtre === id ? 'puce-on' : ''}`}>{t}</button>
-            ))}
-            <a href="#/demande" className="puce flex-none !min-h-[44px] !px-4">Sur mesure</a>
-          </div>
-          <div className="grid auto-rows-fr grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">{demandes.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
-          <p className="mt-5 text-sm text-gris">Prix affichés pour la plus petite taille. Le délai démarre au paiement de l’acompte.</p>
-        </Conteneur>
-      </section>
-
-      <div className="pt-10 md:pt-14"><Atelier /></div>
-
-      {/* De l'idée à l'objet */}
-      <Conteneur className="py-10 md:py-14">
-        <p className="surtitre mb-1">Simple</p>
-        <h2 className="mb-6 text-3xl font-extrabold md:text-4xl">De votre idée à l’objet</h2>
-        <ol className="grid gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-          {QUATRE_ETAPES.map(([i, t, d], n) => (
-            <li key={t} className="carte flex items-start gap-4 p-5 lg:flex-col">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-ambre text-[#0E1621]"><Icone nom={i} /></span>
-              <div><p className="text-sm font-extrabold text-olive">{n + 1}</p><h3 className="font-sans text-lg font-extrabold">{t}</h3><p className="mt-0.5 text-[15px] text-gris">{d}</p></div>
-            </li>
+        <div role="group" aria-label="Filtrer par catégorie" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+          {FILTRES_ACCUEIL.map(([id, t]) => (
+            <button key={id} type="button" aria-pressed={filtre === id} onClick={() => setFiltre(id)} className={`puce flex-none !min-h-[44px] !px-4 ${filtre === id ? 'puce-on' : ''}`}>{t}</button>
           ))}
-        </ol>
+        </div>
+        <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">{demandes.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
       </Conteneur>
 
-      {/* Réalisations */}
+      {/* Univers */}
       <section className="border-y border-[#E1E7ED] bg-white py-10 md:py-14">
         <Conteneur>
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-3xl font-extrabold md:text-4xl">Des idées devenues réalité</h2>
-            <a href="#/realisations" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-bold text-olive underline underline-offset-4">Voir nos réalisations <Icone nom="fleche" taille={18} /></a>
-          </div>
-          <ul className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
-            {REALISATIONS.slice(0, 4).map((r) => <li key={r.src} className="carte overflow-hidden"><ImageCarte src={r.src} alt="" /><b className="block p-3 text-[15px] leading-snug">{r.titre}</b></li>)}
+          <h2 className="text-3xl font-extrabold md:text-4xl">Découvrez nos univers</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-5">
+            {UNIVERS.map((x) => <li key={x.id}><TuileUnivers u={x} /></li>)}
           </ul>
         </Conteneur>
       </section>
 
-      <Conteneur className="space-y-8 py-10 md:space-y-12 md:py-14">
-        <ul className="grid gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-          {GARANTIES.map(([t, d]) => (
-            <li key={t} className="flex gap-3"><span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={16} /></span><span><b className="block">{t}</b><span className="text-sm text-gris">{d}</span></span></li>
-          ))}
-        </ul>
-        <EncartEquipes />
-      </Conteneur>
+      {/* L'atelier : le vrai parcours, et de vraies pièces */}
+      <section className="nuit text-creme" aria-labelledby="titre-atelier">
+        <Conteneur className="grid gap-9 py-12 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-14 md:py-16">
+          <div>
+            <h2 id="titre-atelier" className="text-3xl font-extrabold leading-tight text-[#F1F5F9] md:text-4xl">De votre idée à l’objet, à Dakar</h2>
+            <ol className="mt-7">
+              {PARCOURS_ACCUEIL.map(([t, d], i) => (
+                <li key={t} className="relative flex gap-4 pb-6 last:pb-0">
+                  {i < PARCOURS_ACCUEIL.length - 1 && <span className="absolute bottom-0 left-[18px] top-0 w-1 bg-fil" aria-hidden="true" />}
+                  <span className="relative grid h-10 w-10 flex-none place-items-center rounded-full border-4 border-fil bg-[#FFFFFF] font-titre text-base font-extrabold text-[#0E1621]">{i + 1}</span>
+                  <span className="pt-1"><b className="block text-lg leading-tight text-[#F1F5F9]">{t}</b><span className="mt-0.5 block text-[15px] text-[#DCE4EC]">{d}</span></span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <figure>
+            <img src="photos/atelier-imprimante-vase.jpg" alt="Imprimante 3D de l’atelier avec un vase terre cuite sur le plateau" loading="lazy" className="aspect-[16/10] w-full rounded-2xl object-cover" />
+            <ul className="mt-2.5 grid grid-cols-3 gap-2.5">
+              {REALISATIONS.slice(1, 4).map((r) => <li key={r.src}><a href="#/realisations" aria-label={r.titre}><img src={r.src} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" /></a></li>)}
+            </ul>
+            <figcaption className="mt-2"><a href="#/realisations" className="inline-flex min-h-[44px] items-center gap-1.5 font-bold text-ambre underline underline-offset-4">Voir nos réalisations <Icone nom="fleche" taille={18} /></a></figcaption>
+          </figure>
+        </Conteneur>
+      </section>
 
+      <Conteneur className="py-10 md:py-14"><EncartEquipes /></Conteneur>
       <Temoignages />
     </>
   )
@@ -214,6 +208,8 @@ export function Accueil() {
 
 /* ------------------------------------------------------------------ Catalogue : univers, prix, délai et recherche */
 const PRIX = [['tous', 'Tous', () => true], ['bas', '≤ 2 500', (x) => x <= 2500], ['moyen', '2 500 à 10 000', (x) => x >= 2500 && x <= 10000], ['haut', '+ de 10 000', (x) => x > 10000]]
+const TRIS = [['populaires', 'Les plus demandés'], ['prix', 'Prix croissant'], ['prix-', 'Prix décroissant'], ['delai', 'Délai le plus court']]
+const PAR_PAGE = 12
 const DELAIS = [['tous', 'Tous'], ['24', '24 h'], ['48', '48 h'], ['72', '72 h']]
 function Filtre({ titre, valeur, choisir, options }) {
   return (
@@ -232,6 +228,9 @@ export function Univers() {
   const [q, setQ] = useState(route.query.get('q') || '')
   const [prix, setPrix] = useState('tous')
   const [delai, setDelai] = useState('tous')
+  const [tri, setTri] = useState('populaires')
+  const [montres, setMontres] = useState(PAR_PAGE)
+  const [ouvert, setOuvert] = useState(false) // filtres repliés sur mobile
   const u = cat ? null : universDe(id)
   const liste = useMemo(() => {
     const mots = sansAccents(q).split(/\s+/).filter((m) => m.length > 1)
@@ -241,6 +240,9 @@ export function Univers() {
       return mots.every((m) => t.includes(m.replace(/s$/, '')))
     })()))
   }, [u, cat, q, prix, delai])
+  const heures = (p) => (/semaine|jour/.test(p.delai) ? parseInt(p.delai, 10) * (/semaine/.test(p.delai) ? 168 : 24) : parseInt(p.delai, 10) || 999)
+  const triee = tri === 'populaires' ? liste : [...liste].sort((a, b) => (tri === 'prix' ? prixDepart(a) - prixDepart(b) : tri === 'prix-' ? prixDepart(b) - prixDepart(a) : heures(a) - heures(b)))
+  const nbFiltres = (prix !== 'tous') + (delai !== 'tous')
   const { aller } = useApp()
   const changer = (x) => { if (cat) return aller(x === 'tous' ? 'catalogue' : `univers/${x}`); setId(x); window.history.replaceState(null, '', x === 'tous' ? '#/catalogue' : `#/univers/${x}`) }
   const filtre = prix !== 'tous' || delai !== 'tous' || q
@@ -257,15 +259,18 @@ export function Univers() {
         </div>
         <a href="#/categories" className="inline-flex min-h-[44px] items-center font-bold text-olive underline underline-offset-4">Toutes les catégories</a>
       </div>
-      <div className="mt-5 grid gap-4 xl:grid-cols-[auto_auto_auto] xl:justify-between">
-        <Filtre titre="Catégorie" valeur={cat ? '' : id} choisir={changer} options={[['tous', 'Tous'], ...UNIVERS.map((x) => [x.id, x.court])]} />
+      <div className="mt-5"><Filtre titre="Catégorie" valeur={cat ? '' : id} choisir={changer} options={[['tous', 'Tous'], ...UNIVERS.map((x) => [x.id, x.court])]} /></div>
+      <button type="button" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} aria-controls="filtres" className="btn-contour mt-3 w-full md:hidden">{ouvert ? 'Masquer les filtres' : nbFiltres ? `Prix et délai (${nbFiltres})` : 'Filtrer par prix et délai'}</button>
+      <div id="filtres" className={`mt-4 gap-4 md:flex md:flex-wrap md:gap-x-10 ${ouvert ? 'grid' : 'hidden'}`}>
         <Filtre titre="Prix (FCFA)" valeur={prix} choisir={setPrix} options={PRIX} />
         <Filtre titre="Délai" valeur={delai} choisir={setDelai} options={DELAIS} />
       </div>
 
-      <div className="mb-3 mt-6 flex items-center gap-4 text-sm font-bold"><p aria-live="polite">{`${liste.length} objet${liste.length > 1 ? 's' : ''}`}</p>{filtre && <button type="button" onClick={effacer} className="min-h-[32px] text-olive underline">Effacer les filtres</button>}</div>
+      <div className="mb-3 mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold"><p aria-live="polite">{`${liste.length} objet${liste.length > 1 ? 's' : ''}`}</p>{filtre && <button type="button" onClick={effacer} className="min-h-[32px] text-olive underline">Effacer les filtres</button>}
+        <label className="ml-auto flex items-center gap-2"><span className="sr-only sm:not-sr-only">Trier</span><select value={tri} onChange={(e) => setTri(e.target.value)} className="min-h-[44px] rounded-xl border border-[#C3CFDA] bg-white px-3 font-bold">{TRIS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+      </div>
       {liste.length
-        ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{liste.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+        ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">{triee.slice(0, montres).map((p) => <CarteProduit key={p.id} p={p} />)}</div>
         : (
           <div className="carte mx-auto max-w-2xl p-8 text-center">
             <h2 className="text-2xl font-extrabold">Cet objet n’est pas encore au catalogue</h2>
@@ -273,6 +278,8 @@ export function Univers() {
             <div className="mt-5 flex flex-wrap justify-center gap-2"><a href="#/demande" className="btn-primaire">Demander un objet sur mesure</a><button type="button" onClick={() => { effacer(); changer('tous') }} className="btn-contour">Voir tout le catalogue</button></div>
           </div>
         )}
+
+      {triee.length > montres && <div className="mt-6 text-center"><button type="button" onClick={() => setMontres(montres + PAR_PAGE)} className="btn-contour w-full sm:w-auto">{`Afficher plus d’objets (${triee.length - montres})`}</button></div>}
 
       <a href="#/packs" className="carte mt-6 flex items-center gap-4 p-4 transition hover:border-encre">
         <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-citron text-olive"><Icone nom="couches" /></span>
@@ -322,7 +329,7 @@ export function Demande() {
     const code = `JKL-SM-${String(devis.length + 101).padStart(3, '0')}`
     setDevis((d) => [{ code, type: 'mesure', orga: 'Particulier', contact: nom.trim(), tel, usage: [titre.trim(), texte.trim()].filter(Boolean).join(' : ') || 'Voir la photo jointe', univers: devine, dimensions: '', budget: budget.trim(), fichier: photo?.nom || '', apercu: photo?.src && photo.src.length < 400000 ? photo.src : '', date: new Date().toISOString(), statut: 'Reçue' }, ...d])
     signaler({ pour: 'atelier', type: 'devis', titre: 'Nouvelle demande libre', texte: `${code} · ${nom.trim()}`, lien: 'admin/devis' },
-      { pour: 'client', tel, type: 'devis', titre: 'Demande reçue', texte: `${code} : réponse sous 24 h.` })
+      { pour: 'client', tel, type: 'devis', titre: 'Demande reçue', texte: `${code} : réponse sous 24 h.`, chemin: cheminDevis(code) })
     retenirTel(tel)
     setRef(code)
   }
@@ -348,7 +355,7 @@ export function Demande() {
       <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
       <h1 className="mt-5 text-4xl font-extrabold">Demande envoyée</h1>
       <p className="mt-2 text-lg text-gris">Référence <b className="text-encre">{ref}</b>. L’atelier vous répond sous 24 h avec une proposition et un prix.</p>
-      <a href="#/" className="btn-primaire mt-6">Retour à l’accueil</a>
+      <div className="mt-6 flex flex-wrap justify-center gap-2"><a href={`#/${cheminDevis(ref)}`} className="btn-primaire">Suivre ma demande</a><a href="#/" className="btn-contour">Retour à l’accueil</a></div>
     </Conteneur>
   )
 
@@ -367,7 +374,7 @@ export function Demande() {
           <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[#C3CFDA] p-8 text-center hover:border-encre">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-ambre text-[#0E1621]"><Icone nom="fichier" taille={28} /></span>
             <span className="text-lg font-extrabold">Importer mon fichier .STL</span>
-            <span className="text-sm text-gris">Jusqu’à {LIMITES.stlMo} Mo · aperçu 3D et prix estimé tout de suite</span>
+            <span className="text-sm text-gris">{`Jusqu’à ${LIMITES.stlMo} Mo · aperçu 3D et prix estimé tout de suite`}</span>
             <input type="file" accept=".stl,model/stl" className="sr-only" onChange={(e) => { choisirStl(e.target.files[0]); e.target.value = '' }} />
           </label>
           {err && <p role="alert" className="mt-3 font-semibold text-alerte">{err}</p>}

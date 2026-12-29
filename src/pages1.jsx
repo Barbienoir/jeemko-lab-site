@@ -7,7 +7,7 @@ import { AvisProduit, Temoignages } from './avis.jsx'
 export function Fiche() {
   const { route, aller, favoris, basculerFavori, ajouterAuPanier, commanderDirect } = useApp()
   const p = PRODUITS.find((x) => x.id === route.id) || PRODUITS[0]
-  const [couleur, setCouleur] = useState('ambre')
+  const [couleur, setCouleur] = useState(() => (COULEURS.find((c) => c.id === 'ambre' && !c.rupture) || COULEURS.find((c) => !c.rupture) || COULEURS[0]).id)
   const [vue, setVue] = useState(0)
   const demandeAvis = route.query.get('avis') === '1' // lien « Donner mon avis » depuis le suivi d'une commande livrée
   const [onglet, setOnglet] = useState(demandeAvis ? 'avis' : 'desc')
@@ -78,7 +78,7 @@ export function Fiche() {
           {onglet === 'avis' && <AvisProduit key={p.id} p={p} formulaireOuvert={demandeAvis} />}
         </div>
       </section>
-      {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Vous pourriez aussi aimer</h2><div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
+      {similaires.length > 0 && (<section className="mt-6"><h2 className="mb-4 text-2xl font-extrabold">Vous pourriez aussi aimer</h2><div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 md:gap-5">{similaires.map((x) => <CarteProduit key={x.id} p={x} />)}</div></section>)}
     </Conteneur>
   )
 }
@@ -89,7 +89,7 @@ export function Favoris() {
   return (
     <Conteneur className="py-8">
       <TitrePage surtitre="Mes envies" titre="Mes favoris">Enregistrés sur cet appareil. Retrouvez-les quand vous voulez.</TitrePage>
-      {l.length ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{l.map((p) => <CarteProduit key={p.id} p={p} />)}</div> : (
+      {l.length ? <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 md:gap-5">{l.map((p) => <CarteProduit key={p.id} p={p} />)}</div> : (
         <div className="carte p-10 text-center"><Icone nom="coeur" taille={40} className="mx-auto text-gris" /><p className="mt-3 text-lg font-bold">Aucun favori pour le moment</p><p className="text-gris">Touchez le cœur d’un objet pour le retrouver ici.</p><a href="#/catalogue" className="btn-primaire mt-5">Voir le catalogue</a></div>
       )}
     </Conteneur>
@@ -101,7 +101,7 @@ export function Realisations() {
     <>
     <Conteneur className="py-8">
       <TitrePage surtitre="Réalisations" titre="Déjà imprimé à Dakar">De vraies photos de nos impressions, non retouchées. PLA+, couches de 0,2 mm, contrôle qualité avant envoi.</TitrePage>
-      <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+      <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 md:gap-5">
         {REALISATIONS.map((r) => (
           <figure key={r.src} className="carte flex h-full flex-col overflow-hidden">
             <ImageCarte src={r.src} alt={r.titre} />

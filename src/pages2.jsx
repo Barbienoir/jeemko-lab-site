@@ -1,8 +1,9 @@
 import { produitDe } from './packs.js'
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from './store.jsx'
-import { PRODUITS, COULEURS, ZONES, zoneValide, MINIMUM_COMMANDE, PAIEMENT, partAcompte, calculAcompte, dejaRecu, resteAPayer, etatPaiement, fcfa, prixUnitaire } from './data.js'
-import { BoutonRecu, QrSuivi, LienSuivi, estRetrait } from './suivi.jsx'
+import { PRODUITS, COULEURS, ZONES, zoneValide, MINIMUM_COMMANDE, PAIEMENT, partAcompte, calculAcompte, fcfa, prixUnitaire, cheminDevis } from './data.js'
+import { BoutonRecu, QrSuivi, LienSuivi, Montants, estRetrait } from './suivi.jsx'
+import { DessinCommande } from './fil.jsx'
 import { Icone, IconeWhatsApp, Visuel, TitrePage, Conteneur, Pastille, TimelineCommande } from './ui.jsx'
 
 /* ---------- Visionneuse 3D légère (CSS 3D, glisser pour tourner) ---------- */
@@ -63,6 +64,11 @@ const produitLigne = (l) => (l.pack
 const detailPack = (l) => l.pack.objets.map((o) => `${o.nom}${o.qte > 1 ? ` × ${o.qte}` : ''} (${o.couleur}${o.couleurTexte ? ` / ${o.couleurTexte}` : ''})${o.texte ? ` « ${o.texte} »${o.finition === 'grave' ? ' gravé' : ''}` : ''}`).join(' ; ') + (l.pack.options?.length ? ` ; options : ${l.pack.options.join(', ')}` : '')
 const prixLigne = (l) => (l.prix ?? prixUnitaire(produitLigne(l), l)) * l.qte
 
+// Options choisies, écrites de la même façon au panier et au récapitulatif
+const optionsLigne = (l, p) => [COULEURS.find((c) => c.id === l.couleur)?.nom, !p.prixFixe && p.tailles !== false && l.taille && !l.stl ? `taille ${l.taille}` : '', l.texte ? `« ${l.texte} » ${l.relief === 'grave' ? 'gravé' : 'en relief'}` : '', l.logo ? 'logo' : ''].filter(Boolean).join(' · ')
+// Couleur devenue indisponible depuis l'ajout au panier : à changer avant de commander
+const couleurEpuisee = (l) => !l.pack && COULEURS.find((c) => c.id === l.couleur)?.rupture
+
 /* Moyens de paiement de l'acompte, avec leur logo */
 export const MOYENS = {
   wave: { nom: 'Wave', logo: 'paiement/wave.png', couleur: '#1DC8F2', detail: 'Validation dans l’application' },
@@ -110,7 +116,11 @@ export function Panier() {
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex justify-between gap-2"><h2 className="font-sans text-[15px] font-extrabold leading-snug">{l.stl ? `Fichier ${l.stl.nom}` : p.nom}{l.texte ? ` « ${l.texte} »` : ''}</h2>
                   <button type="button" onClick={() => retirer(l)} className="-mr-1.5 -mt-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-gris hover:bg-pierre" aria-label="Retirer du panier"><Icone nom="poubelle" taille={18} /></button></div>
-                <p className="text-[13px] text-gris">{COULEURS.find((c) => c.id === l.couleur)?.nom}{!p.prixFixe && p.tailles !== false ? ` · taille ${l.taille}` : ''}{l.texte ? ` · ${l.relief === 'grave' ? 'gravé' : 'relief'}` : ''}{l.logo ? ' · logo' : ''}</p>
+                <p className="text-[13px] text-gris">{optionsLigne(l, p)}</p>
+                {couleurEpuisee(l) && (
+                  <div className="my-1 rounded-xl border border-alerte bg-[#FBEBEB] p-2.5 text-sm"><p className="font-bold text-alerte">{`${COULEURS.find((c) => c.id === l.couleur).nom} n’est plus disponible. Choisissez une autre couleur :`}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">{COULEURS.filter((c) => !c.rupture).map((c) => <button key={c.id} type="button" onClick={() => setPanier((x) => x.map((y) => (y.cle === l.cle ? { ...y, couleur: c.id } : y)))} aria-label={c.nom} title={c.nom} className="h-9 w-9 rounded-full border border-black/20" style={{ background: c.hex }} />)}</div></div>
+                )}
                 {l.stl && <Pastille ton="ambre">Prix estimé, confirmé par l'atelier</Pastille>}
                 {l.pack && <p className="line-clamp-3 text-xs text-gris">{detailPack(l)}</p>}
                 {l.pack?.remise > 0 && <span><Pastille ton="vert">Remise pack incluse : −{fcfa(l.pack.remise)}</Pastille></span>}
@@ -123,7 +133,7 @@ export function Panier() {
       <div className="barre-achat space-y-2.5">
         {sous < MINIMUM_COMMANDE && <p role="status" className="rounded-xl border border-alerte bg-[#FBEBEB] p-3 text-sm"><b>Minimum de commande : {fcfa(MINIMUM_COMMANDE)}</b> (hors livraison). Ajoutez encore {fcfa(MINIMUM_COMMANDE - sous)}, par exemple un deuxième objet.</p>}
         <p className="carte flex items-center justify-between gap-3 px-4 py-3 text-[15px] lg:hidden"><span>{`Sous-total (${nb} article${nb > 1 ? 's' : ''})`}</span><b className="whitespace-nowrap">{fcfa(sous)}</b></p>
-        <button type="button" onClick={() => aller('commande')} disabled={sous < MINIMUM_COMMANDE} className="btn-primaire w-full text-base">Continuer vers la livraison <Icone nom="fleche" /></button>
+        <button type="button" onClick={() => aller('commande')} disabled={sous < MINIMUM_COMMANDE || panier.some(couleurEpuisee)} className="btn-primaire w-full text-base">Continuer vers la livraison <Icone nom="fleche" /></button>
       </div>
     </PageAchat>
   )
@@ -147,12 +157,16 @@ function PageAchat({ etape, direct, liens, titre, retour, recap, recapMobile = f
 }
 
 /* Récapitulatif sur fond nuit. Sans « zone », la livraison n'est pas encore choisie (étape Panier). */
-function Recapitulatif({ nb, sous, zone }) {
+function Recapitulatif({ nb, sous, zone, lignes = [] }) {
   const total = sous + (zone?.frais || 0), acompte = calculAcompte(total)
   const retrait = zone?.id === 'atelier'
   return (
     <section aria-labelledby="recap" className="nuit rounded-2xl p-4 text-[15px] text-creme md:p-5">
       <h2 id="recap" className="mb-2 font-sans text-[15px] font-extrabold">Récapitulatif de la commande</h2>
+      {lignes.length > 0 && (
+        <ul className="mb-3 space-y-2 border-b border-white/15 pb-3 text-sm">{lignes.map((l) => { const p = produitLigne(l); return (
+          <li key={l.cle} className="flex justify-between gap-3"><span className="min-w-0"><b className="block">{`${l.qte} × ${l.stl ? `Fichier ${l.stl.nom}` : p.nom}`}</b><span className="block text-[#C3CEDA]">{optionsLigne(l, p)}</span></span><span className="whitespace-nowrap">{fcfa(prixLigne(l))}</span></li>) })}</ul>
+      )}
       <dl className="space-y-1.5">
         <div className="flex justify-between gap-3 text-[#C3CEDA]"><dt>{`Articles (${nb})`}</dt><dd className="whitespace-nowrap">{fcfa(sous)}</dd></div>
         <div className="flex justify-between gap-3 text-[#C3CEDA]"><dt>{retrait ? 'Retrait' : 'Livraison'}</dt><dd className="text-right">{!zone ? 'à l’étape suivante' : zone.frais ? fcfa(zone.frais) : 'Gratuit'}</dd></div>
@@ -237,13 +251,13 @@ export function Commande() {
   const finaliser = () => {
     const max = Math.max(1041, ...commandes.map((c) => +c.code.split('-')[1]))
     const code = `JKL-${max + 1}`, maintenant = new Date().toISOString()
-    const lignes = panier.map((l) => { const p = produitLigne(l); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, ...(l.stl ? { fichier: l.stl.nom } : l.logo && !l.motif ? { fichier: l.logoNom || 'Logo du client', ...(/^data:/.test(l.logo) && l.logo.length < 400000 ? { apercu: l.logo } : {}) } : {}), details: l.pack ? detailPack(l) : [l.police, l.relief, l.taille, l.motif && `motif ${l.motif}`].filter(Boolean).join(' · '), g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h, ...(l.pack ? { pack: l.pack.id } : {}) } })
-    setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: zone === 'atelier' ? '' : f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, canal, statut: 0, etatPaiement: acompte >= total ? 'paye' : 'acompte', historique: [{ statut: 0, date: maintenant }], date: maintenant }, ...c])
+    const lignes = panier.map((l) => { const p = produitLigne(l); return { nom: (l.stl ? `Fichier ${l.stl.nom}` : p.nom) + (l.texte ? ` « ${l.texte} »` : ''), couleur: COULEURS.find((c) => c.id === l.couleur)?.nom, qte: l.qte, prix: prixLigne(l) / l.qte, ...(l.stl ? { fichier: l.stl.nom } : l.logo && !l.motif ? { fichier: l.logoNom || 'Logo du client', ...(/^data:/.test(l.logo) && l.logo.length < 400000 ? { apercu: l.logo } : {}) } : {}), details: l.pack ? detailPack(l) : [l.police, l.relief, l.taille, l.motif && `motif ${l.motif}`].filter(Boolean).join(' · '), delai: l.stl ? '72 h' : p.delai, g: l.stl ? l.stl.g : p.g, h: l.stl ? l.stl.h : p.h, ...(l.pack ? { pack: l.pack.id } : {}) } })
+    setCommandes((c) => [{ code, nom: f.nom, tel: f.tel.replace(/\D/g, '').replace(/^221/, ''), adresse: zone === 'atelier' ? '' : f.adresse, lignes, total, acompte, zone: ZONES.find((z) => z.id === zone).nom, paiement: MOYENS[mode].nom, canal, statut: 0, etatPaiement: 'a-verifier', journal: [{ date: maintenant, par: 'client', quoi: `Acompte de ${fcfa(acompte)} envoyé par ${MOYENS[mode].nom}` }], historique: [{ statut: 0, date: maintenant }], date: maintenant }, ...c])
     try { localStorage.setItem('jeemko.canal', canal) } catch { /* rien */ }
     const nom = f.nom.trim(), moyen = MOYENS[mode].nom
     signaler(
-      { pour: 'client', tel: f.tel, type: 'paiement', titre: 'Acompte reçu', texte: `Commande ${code} confirmée : ${fcfa(acompte)} payés via ${moyen}.`, code },
-      { pour: 'atelier', type: 'paiement', titre: 'Paiement reçu', texte: `${fcfa(acompte)} via ${moyen} · ${code}`, lien: `admin/commandes?code=${code}` },
+      { pour: 'client', tel: f.tel, type: 'commande', titre: 'Commande reçue', texte: `${code} : l’atelier vérifie votre acompte de ${fcfa(acompte)}.`, code },
+      { pour: 'atelier', type: 'paiement', titre: 'Acompte à vérifier', texte: `${fcfa(acompte)} via ${moyen} · ${code}`, lien: `admin/commandes?code=${code}` },
       { pour: 'atelier', type: 'commande', titre: lignes.some((l) => /^Fichier /.test(l.nom)) ? 'Fichier client à vérifier' : 'Nouvelle commande', texte: `${code} · ${nom} · ${fcfa(total)}`, lien: `admin/commandes?code=${code}` },
     )
     retenirTel(f.tel)
@@ -257,8 +271,8 @@ export function Commande() {
   const choix = (on) => `flex cursor-pointer items-center gap-3 rounded-xl border-2 px-3.5 py-2 transition ${on ? 'border-encre bg-white' : 'border-transparent bg-white shadow-[0_0_0_1px_#E1E7ED] hover:border-[#C3CFDA] dark:shadow-[0_0_0_1px_#243246]'}`
   return (
     <PageAchat etape={etape === 1 ? 1 : reussi ? 3 : 2} direct={direct} liens={etape === 3 ? [] : liens} retour={reussi || encours ? null : etape === 1 ? liens[0] : `#/${adresseEtape(etape - 1)}`}
-      titre={etape === 1 ? 'Comment souhaitez-vous recevoir votre commande ?' : etape === 2 ? (echec === 'delai' ? 'Le délai de paiement est dépassé' : echec ? 'Le paiement n’a pas abouti' : 'Choisissez votre paiement') : reussi ? 'Paiement réussi' : 'Validez le paiement sur votre téléphone'}
-      recap={<Recapitulatif nb={nb} sous={sous} zone={zoneChoisie} />} recapMobile={etape === 2}>
+      titre={etape === 1 ? 'Comment souhaitez-vous recevoir votre commande ?' : etape === 2 ? (echec === 'delai' ? 'Le délai de paiement est dépassé' : echec ? 'Le paiement n’a pas abouti' : 'Choisissez votre paiement') : reussi ? 'Acompte envoyé' : 'Validez le paiement sur votre téléphone'}
+      recap={<Recapitulatif nb={nb} sous={sous} zone={zoneChoisie} lignes={panier} />} recapMobile={etape === 2}>
       {direct && etape === 1 && (() => {
         const l = panier[0], p = produitLigne(l)
         return (
@@ -372,13 +386,13 @@ export function Commande() {
 }
 
 /* Paiement en attente : validation sur le téléphone, puis réussite */
-function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, changer }) {
+export function AttentePaiement({ mode, acompte, tel, encours, reussi, confirmer, changer }) {
   const couleur = MOYENS[mode].couleur
   if (reussi) return (
     <div role="status" className="carte p-8 text-center">
       <span className="apparait-doux mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
-      <p className="mt-4 text-2xl font-extrabold">Acompte de {fcfa(acompte)} reçu</p>
-      <p className="mt-1 text-gris">Paiement {MOYENS[mode].nom} confirmé. Préparation de votre reçu…</p>
+      <p className="mt-4 text-2xl font-extrabold">{`Acompte de ${fcfa(acompte)} envoyé`}</p>
+      <p className="mt-1 text-gris">L’atelier le vérifie, puis valide votre commande.</p>
     </div>
   )
   return (
@@ -408,9 +422,9 @@ export function Confirmation() {
     <Conteneur className="max-w-5xl py-8 md:py-10">
       <TimelineCommande etape={4} />
       <div className="mx-auto max-w-2xl text-center">
-        <span className="coche-pop mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
-        <h1 className="mt-5 text-[32px] font-extrabold leading-tight md:text-5xl">{`Merci ${c.nom.split(' ')[0]}, votre commande est confirmée !`}</h1>
-        <p className="mt-3 text-lg text-gris">{etatPaiement(c) === 'paye' ? 'Votre paiement est bien reçu. Nous lançons la fabrication.' : 'Votre acompte est bien reçu. Nous lançons la fabrication.'}</p>
+        <DessinCommande c={c} className="mx-auto h-36 text-gris" />
+        <h1 className="mt-3 text-[32px] font-extrabold leading-tight md:text-5xl">{`Merci ${c.nom.split(' ')[0]}, votre commande est bien reçue !`}</h1>
+        <p className="mt-3 text-lg text-gris">L’atelier vérifie votre acompte et votre personnalisation. Vous êtes prévenu dès que la fabrication commence.</p>
       </div>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
         <div className="space-y-5">
@@ -419,9 +433,7 @@ export function Confirmation() {
               <QrSuivi code={c.code} taille={96} />
               <div className="min-w-0 flex-1"><p className="text-sm font-bold text-gris">Votre reçu</p><h2 id="titre-recu" className="text-2xl font-extrabold leading-tight">Commande {c.code}</h2></div>
             </div>
-            <dl className="space-y-1.5 border-t border-pierre/70 px-5 py-4 text-[15px]">
-              {[['Total', fcfa(c.total)], [etatPaiement(c) === 'paye' ? 'Déjà payé' : 'Acompte payé', fcfa(dejaRecu(c)), 'text-valide'], [retrait ? 'Retrait' : 'Livraison', retrait ? 'Atelier, Yeumbeul' : c.zone.split(' (')[0]], ['Reste à payer', fcfa(resteAPayer(c))]].map(([t, v, x]) => <div key={t} className="flex justify-between gap-3"><dt>{t}</dt><dd className={`text-right font-bold ${x || ''}`}>{v}</dd></div>)}
-            </dl>
+            <div className="px-5 pb-4"><Montants c={c} /></div>
             <div className="space-y-3 border-t border-pierre/70 p-5">
               <BoutonRecu commande={c} texte="Télécharger mon reçu" className="btn-primaire w-full text-base" />
               <p className="text-sm text-gris">{retrait ? 'Pour récupérer votre commande à l’atelier, montrez le QR code du reçu (sur le téléphone ou imprimé).' : 'À la livraison, montrez le QR code du reçu au livreur.'}</p>
@@ -459,15 +471,15 @@ export function Pro() {
     const code = `DEV-${String(devis.length + 1).padStart(3, '0')}`
     setDevis((d) => [{ code, type, ...f, ...(fichier ? { fichier: fichier.nom, apercu: fichier.apercu } : {}), date: new Date().toISOString(), statut: 'Reçue' }, ...d]); setEnvoye(code); setErr('')
     signaler({ pour: 'atelier', type: 'devis', titre: type === 'lot' ? 'Nouvelle demande de devis' : 'Nouvelle demande sur mesure', texte: `${code} · ${f.orga} · ${type === 'lot' ? `${f.quantite} × ${f.objet}` : f.usage || f.contact}`, lien: 'admin/devis' },
-      { pour: 'client', tel: f.tel, type: 'devis', titre: 'Demande de devis reçue', texte: `${code} : réponse sous 24 h.` })
+      { pour: 'client', tel: f.tel, type: 'devis', titre: 'Demande de devis reçue', texte: `${code} : réponse sous 24 h.`, chemin: cheminDevis(code) })
     retenirTel(f.tel)
   }
   if (envoye) return (
     <Conteneur className="max-w-xl py-12 text-center">
       <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-valide text-white"><Icone nom="ok" taille={40} /></span>
       <h1 className="mt-5 text-4xl font-extrabold">Demande envoyée</h1>
-      <p className="mt-2 text-lg text-gris">Référence <b className="text-encre">{envoye}</b>. Vous recevez votre devis sous 24 h par WhatsApp ou e-mail. Un acompte de 50 % lance la fabrication.</p>
-      <a href="#/" className="btn-primaire mt-6">Retour à l'accueil</a>
+      <p className="mt-2 text-lg text-gris">Référence <b className="text-encre">{envoye}</b>. Vous recevez votre devis sous 24 h par WhatsApp. Un acompte de 50 % lance la fabrication.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2"><a href={`#/${cheminDevis(envoye)}`} className="btn-primaire">Suivre ma demande</a><a href="#/" className="btn-contour">Retour à l’accueil</a></div>
     </Conteneur>
   )
   const champ = (k, t, props = {}) => (<div><label htmlFor={k} className="etiquette">{t}</label><input id={k} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="champ" {...props} /></div>)
