@@ -81,8 +81,8 @@ function ConnexionAtelier() {
 function useApercu() {
   const { commandes, devis } = useApp()
   return [
-    [commandes.filter((c) => c.statut < EN_FABRICATION).length, 'Commandes à traiter', 'admin/commandes?statut=a-traiter', 'text-encre'],
-    [commandes.filter((c) => c.statut >= EN_FABRICATION && c.statut < PRETE).length, 'À l’atelier', 'admin/commandes?vue=suivi', 'text-olive'],
+    [commandes.filter((c) => !c.archivee && c.statut < EN_FABRICATION).length, 'Commandes à traiter', 'admin/commandes?statut=a-traiter', 'text-encre'],
+    [commandes.filter((c) => !c.archivee && c.statut >= EN_FABRICATION && c.statut < PRETE).length, 'À l’atelier', 'admin/commandes?vue=suivi', 'text-olive'],
     [devis.filter(devisATraiter).length, 'Devis à traiter', 'admin/devis', 'text-encre'],
     [commandes.filter((c) => c.nonLu).length, 'Messages clients', 'admin/commandes', 'text-alerte'],
   ]
@@ -91,7 +91,7 @@ function useApercu() {
 function Coquille({ section, children }) {
   const { commandes, devis } = useApp()
   const apercu = useApercu()
-  const compteurs = { commandes: commandes.filter((c) => c.statut < EN_FABRICATION).length, devis: devis.filter(devisATraiter).length }
+  const compteurs = { commandes: commandes.filter((c) => !c.archivee && c.statut < EN_FABRICATION).length, devis: devis.filter(devisATraiter).length }
   const titre = section === 'notifications' ? 'Notifications' : SECTIONS.find(([id]) => id === section)?.[1]
   const lienPied = 'flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-bold text-[#C3CEDA] transition hover:bg-white/10 hover:text-creme'
   return (
@@ -192,15 +192,17 @@ function PhasePilote({ livrees, encours, objectif }) {
 
 function Tableau() {
   const { commandes, devis } = useApp()
-  const nb = (f) => commandes.filter(f).length
-  const livrees = nb((c) => c.statut === LIVREE)
+  // Une commande archivée n'est plus à traiter, mais elle compte toujours dans le chiffre d'affaires et les livraisons
+  const actives = commandes.filter((c) => !c.archivee)
+  const nb = (f) => actives.filter(f).length
+  const livrees = commandes.filter((c) => c.statut === LIVREE).length
   const comptees = commandes.filter((c) => etatPaiement(c) !== 'rembourse')
   const somme = (f) => comptees.reduce((s, c) => s + f(c), 0)
   const total = somme((c) => c.total), recu = somme(dejaRecu)
   const partRecue = total ? Math.min(100, Math.round((recu / total) * 100)) : 0
   const aTraiter = devis.filter(devisATraiter)
   // Les commandes actives les plus anciennes d'abord
-  const prioritaires = commandes.filter((c) => c.statut < LIVREE).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 4)
+  const prioritaires = actives.filter((c) => c.statut < LIVREE).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 4)
   const cartes = [
     ['À traiter', nb((c) => c.statut < EN_FABRICATION), 'Reçues ou validées', 'horloge', 'commandes?statut=a-traiter'],
     ['En fabrication', nb((c) => c.statut >= EN_FABRICATION && c.statut < PRETE), `Dont ${nb((c) => c.statut === 3)} en contrôle qualité`, 'cube', 'commandes?statut=a-l-atelier'],

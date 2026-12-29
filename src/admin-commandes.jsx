@@ -6,26 +6,17 @@ import { FilCommentaires } from './suivi.jsx'
 import { telechargerRecu } from './recu.js'
 import { COULEURS, TOUS_PRODUITS, ZONES, STATUTS, STATUTS_DETAIL, EN_FABRICATION, PRETE, LIVREE, ETATS_PAIEMENT, etatPaiement, dejaRecu, resteAPayer, fcfa, lienSuivi } from './data.js'
 import {
-  IA, EnTeteSection, Bascule, Bloc, Ligne, Vide, Chargement, Parcours, Menu, MenuActions, Champ, Fenetre, Confirmation, FichierClient,
-  Etat, PastilleStatut, PastillePaiement, Puce, dateCourte, telAffiche, waClient,
+  IA, EnTeteSection, Bascule, Bloc, Ligne, Vide, Chargement, Parcours, Menu, Champ, Fenetre, Confirmation, FichierClient,
+  Etat, PastillePaiement, Puce, dateCourte, telAffiche, waClient,
 } from './admin-ui.jsx'
 
 const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Contrôle qualité en cours', 'Commande prête', 'Commande livrée']
 const COLONNES = ['Fichier ou texte à vérifier', 'Prête à être lancée', 'En cours à l’atelier', 'Solidité, lisibilité', 'Retrait ou livraison', 'Remise au client']
-const PAR_PAGE = 5
-// Bouton principal d'une ligne, selon le statut : [libellé, statut proposé, style]
-const ACTIONS = [
-  ['Valider', 1, 'btn-valide'],
-  ['Lancer', EN_FABRICATION, 'btn-valide'],
-  ['Marquer prête', PRETE, 'btn-noir'],
-  ['Marquer prête', PRETE, 'btn-noir'],
-  ['Marquer livrée', LIVREE, 'btn-noir'],
-]
+const PAR_PAGE = 10
 // Raccourcis de la liste : [filtre, libellé]
-const RACCOURCIS = [['tous', 'Toutes'], ['a-traiter', 'À lancer'], ['a-l-atelier', 'En fabrication'], [String(PRETE), 'Prêtes']]
+const RACCOURCIS = [['tous', 'Toutes'], ['a-traiter', 'À lancer'], ['a-l-atelier', 'En fabrication'], [String(PRETE), 'Prêtes'], ['archivees', 'Archivées']]
 const ICONE_CATEGORIE = { accessoires: 'etiquette', supports: 'telephone', deco: 'etincelle', bureau: 'grille', evenements: 'etoile', education: 'ecole' }
 const iconeObjet = (l) => (/^Fichier /.test(l.nom) ? 'fichier' : ICONE_CATEGORIE[TOUS_PRODUITS.find((p) => l.nom.startsWith(p.nom))?.cat] || 'cube')
-const zoneCourte = (z = '') => z.replace(/\s*\(.*\)$/, '')
 const GROUPES = { 'a-traiter': (s) => s < EN_FABRICATION, 'a-l-atelier': (s) => s >= EN_FABRICATION && s < PRETE }
 const messageClient = (c, s) => `Bonjour ${c.nom.split(' ')[0]}, votre commande Jeemko Lab ${c.code} : ${STATUTS[s]}. ${STATUTS_DETAIL[s]}\nVotre suivi : ${lienSuivi(c.code)}`
 
@@ -41,7 +32,9 @@ export function useActionsCommande() {
       notifier('Statut mis à jour')
     },
     majPaiement: (c, etatPaiement, paiement) => { maj(c, { etatPaiement, paiement }); notifier('Paiement mis à jour') },
-    supprimer: (c) => { setCommandes((l) => l.filter((x) => x.code !== c.code)); notifier('Commande supprimée') },
+    // Une commande n'est jamais supprimée : elle est archivée, et peut toujours être restaurée
+    archiver: (c) => { maj(c, { archivee: new Date().toISOString() }); notifier('Commande archivée', { libelle: 'Restaurer', fn: () => maj(c, { archivee: null }) }) },
+    restaurer: (c) => { maj(c, { archivee: null }); notifier('Commande restaurée') },
   }
 }
 
@@ -142,91 +135,59 @@ function Liste() {
   const [paiement, setPaiement] = useState('tous')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
-  const [fenetre, setFenetre] = useState(null) // { type, code, cible }
   const cherche = q.trim().toLowerCase(), chiffres = cherche.replace(/\s/g, '')
-  const aLeStatut = (c, f) => f === 'tous' || (GROUPES[f] ? GROUPES[f](c.statut) : c.statut === +f)
+  const aLeStatut = (c, f) => (f === 'archivees' ? !!c.archivee : !c.archivee && (f === 'tous' || (GROUPES[f] ? GROUPES[f](c.statut) : c.statut === +f)))
   // Recherche et paiement d'abord : les raccourcis affichent ainsi le nombre exact de résultats
   const trouvees = useMemo(() => commandes.filter((c) => (paiement === 'tous' || etatPaiement(c) === paiement)
     && (!cherche || `${c.code} ${c.nom} ${c.lignes.map((l) => l.nom).join(' ')}`.toLowerCase().includes(cherche) || (/^\+?\d{3,}$/.test(chiffres) && String(c.tel).includes(chiffres.replace(/^\+?221/, ''))))), [commandes, paiement, cherche, chiffres])
   const liste = trouvees.filter((c) => aLeStatut(c, statut))
   const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE)), pg = Math.min(page, pages - 1)
   const filtrer = (f) => (v) => { f(v); setPage(0) }
-  const choisie = fenetre && commandes.find((x) => x.code === fenetre.code)
-  const fermer = () => setFenetre(null)
   return (
     <>
       <div className="relative z-30 grid gap-3 md:grid-cols-[minmax(0,320px)_200px_200px]">
         <div className="relative"><label htmlFor="q-cmd" className="sr-only">Rechercher une commande</label><Icone nom="recherche" taille={18} className="absolute left-3.5 top-1/2 z-[1] -translate-y-1/2 text-gris" /><input id="q-cmd" type="search" value={q} onChange={(e) => filtrer(setQ)(e.target.value)} placeholder="Code, client, téléphone, objet" className="champ pl-10" /></div>
-        <Menu etiquette="Statut" valeur={statut} changer={filtrer(setStatut)} options={[['tous', 'Tous les statuts'], ['a-traiter', 'À lancer'], ['a-l-atelier', 'À l’atelier'], ...STATUTS.map((s, i) => [String(i), s])]} />
+        <Menu etiquette="Statut" valeur={statut} changer={filtrer(setStatut)} options={[['tous', 'Tous les statuts'], ['a-traiter', 'À lancer'], ['a-l-atelier', 'À l’atelier'], ...STATUTS.map((s, i) => [String(i), s]), ['archivees', 'Archivées']]} />
         <Menu etiquette="État du paiement" valeur={paiement} changer={filtrer(setPaiement)} options={[['tous', 'Tous les paiements'], ...Object.entries(ETATS_PAIEMENT)]} />
       </div>
       <div role="group" aria-label="Raccourcis par statut" className="-mx-4 mb-5 mt-3 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {RACCOURCIS.map(([id, t]) => {
           const n = trouvees.filter((c) => aLeStatut(c, id)).length
-          return <button key={id} type="button" aria-pressed={statut === id} onClick={() => filtrer(setStatut)(id)} className={`puce flex-none whitespace-nowrap !min-h-[44px] sm:!min-h-[38px] ${statut === id ? 'puce-on' : id === 'a-traiter' && n > 0 ? 'puce-urgente' : ''}`}>{`${t} (${n})`}</button>
+          return <button key={id} type="button" aria-pressed={statut === id} onClick={() => filtrer(setStatut)(id)} className={`puce flex-none whitespace-nowrap !min-h-[44px] sm:!min-h-[38px] ${statut === id ? 'puce-on' : ''}`}>{`${t} (${n})`}</button>
         })}
       </div>
       {liste.length ? (
         <ul className="space-y-3">
-          {liste.slice(pg * PAR_PAGE, (pg + 1) * PAR_PAGE).map((x) => <LigneCommande key={x.code} c={x} ouvrir={(type, cible) => setFenetre({ type, cible, code: x.code })} />)}
+          {liste.slice(pg * PAR_PAGE, (pg + 1) * PAR_PAGE).map((x) => <LigneCommande key={x.code} c={x} />)}
         </ul>
-      ) : <Vide icone="recherche" titre="Aucune commande trouvée" action={<button type="button" onClick={() => { setQ(''); setStatut('tous'); setPaiement('tous') }} className="btn-contour">Effacer les filtres</button>}>Vérifiez l’orthographe ou élargissez les filtres.</Vide>}
-      {liste.length > 0 && (
+      ) : statut === 'archivees' && !cherche && paiement === 'tous' ? <Vide icone="boite" titre="Aucune commande archivée">Les commandes archivées depuis leur fiche se retrouvent ici.</Vide> : <Vide icone="recherche" titre="Aucune commande trouvée" action={<button type="button" onClick={() => { setQ(''); setStatut('tous'); setPaiement('tous') }} className="btn-contour">Effacer les filtres</button>}>Vérifiez l’orthographe ou élargissez les filtres.</Vide>}
+      {pages > 1 && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gris" aria-live="polite">{`Affichage ${pg * PAR_PAGE + 1}–${Math.min(liste.length, (pg + 1) * PAR_PAGE)} sur ${liste.length} commande${liste.length > 1 ? 's' : ''}`}</p>
-          {pages > 1 && (
-            <nav aria-label="Pages" className="flex w-full items-center justify-between gap-3 sm:w-auto">
-              <button type="button" disabled={pg === 0} onClick={() => setPage(pg - 1)} className="btn-contour !px-3.5 text-sm"><Icone nom="retour" taille={16} /> <span>Précédent</span></button>
-              <span className="whitespace-nowrap text-sm font-bold">{`${pg + 1} / ${pages}`}</span>
-              <button type="button" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)} className="btn-contour !px-3.5 text-sm"><span>Suivant</span> <Icone nom="fleche" taille={16} /></button>
-            </nav>
-          )}
+          <nav aria-label="Pages" className="flex w-full items-center justify-between gap-3 sm:w-auto">
+            <button type="button" disabled={pg === 0} onClick={() => setPage(pg - 1)} className="btn-contour !px-3.5 text-sm"><Icone nom="retour" taille={16} /> <span>Précédent</span></button>
+            <span className="whitespace-nowrap text-sm font-bold">{`${pg + 1} / ${pages}`}</span>
+            <button type="button" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)} className="btn-contour !px-3.5 text-sm"><span>Suivant</span> <Icone nom="fleche" taille={16} /></button>
+          </nav>
         </div>
       )}
-      {choisie && fenetre.type === 'statut' && <FenetreStatut c={choisie} cible={fenetre.cible} fermer={fermer} />}
-      {choisie && fenetre.type === 'paiement' && <FenetrePaiement c={choisie} fermer={fermer} />}
     </>
   )
 }
 
-/* Une commande par ligne : client, objet, statut et paiement, montant, action suivante */
-function LigneCommande({ c, ouvrir }) {
-  const { notifier } = useApp()
-  const fiche = `#/admin/commandes?code=${c.code}`
-  const etat = etatPaiement(c), action = ACTIONS[c.statut]
-  const recu = async () => { try { await telechargerRecu(c); notifier('Reçu téléchargé') } catch { notifier('Le reçu n’a pas pu être créé. Réessayez.') } }
+/* Une commande par ligne : le nom et l'objet seulement, tout le reste est dans la fiche */
+function LigneCommande({ c }) {
   return (
-    <li className="carte ligne-survol ligne-commande relative p-4">
-      <div className="min-w-0 [grid-area:titre]">
-        <h2 className="font-sans text-base font-extrabold !tracking-normal"><a href={fiche} className="after:absolute after:inset-0">{`Commande ${c.code}`}</a></h2>
-        <p className="mt-0.5 text-[13px] leading-snug text-gris"><span>{c.nom}</span> · <span className="whitespace-nowrap">+221 {telAffiche(c.tel)}</span> · <span>{zoneCourte(c.zone)}</span></p>
-        {(c.nonLu || c.lignes.some((l) => l.fichier)) && (
-          <p className="mt-1.5 flex flex-wrap gap-1.5">
-            {c.nonLu && <Etat ton="bg-alerte text-white"><Icone nom="bulle" taille={14} /> Nouveau message</Etat>}
-            {c.lignes.some((l) => l.fichier) && <Etat ton="bg-pierre/60 text-encre"><Icone nom="fichier" taille={14} /> Fichier client</Etat>}
-          </p>
-        )}
+    <li className="carte ligne-survol relative flex items-center gap-3.5 px-4 py-3.5 sm:gap-4 sm:px-5 lg:py-[18px]">
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-lg bg-creme text-gris"><IA nom={iconeObjet(c.lignes[0])} taille={20} /></span>
+      <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-center lg:gap-6">
+        <h2 className="font-sans text-base font-extrabold !tracking-normal">
+          <a href={`#/admin/commandes?code=${c.code}`} className="break-words after:absolute after:inset-0">{c.nom}</a>
+          {c.nonLu && <><span aria-hidden="true" className="ml-2 inline-block h-2 w-2 rounded-full bg-alerte align-middle" /><span className="sr-only">Nouveau message</span></>}
+        </h2>
+        <p className="mt-0.5 line-clamp-2 text-sm lg:mt-0">{c.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</p>
       </div>
-      <div className="flex min-w-0 items-center gap-3 [grid-area:objet]">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-lg bg-creme text-gris"><IA nom={iconeObjet(c.lignes[0])} taille={20} /></span>
-        <p className="line-clamp-3 min-w-0 text-sm font-semibold">{c.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</p>
-      </div>
-      <div className="flex min-w-0 flex-row flex-wrap items-center gap-1.5 [grid-area:etat] md:flex-col md:flex-nowrap md:items-start">
-        <PastilleStatut s={c.statut} />
-        <span className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md bg-creme px-2 py-1 text-xs font-semibold ${etat === 'impaye' ? 'text-alerte' : etat === 'a-verifier' ? 'text-olive' : 'text-gris'}`}><span>{c.paiement || 'Wave'}</span> · <span>{ETATS_PAIEMENT[etat]}</span></span>
-      </div>
-      <p className="self-center whitespace-nowrap font-extrabold [grid-area:prix] md:text-right">{fcfa(c.total)}</p>
-      <div className="relative z-[1] flex justify-end self-center [grid-area:action]">
-        {action ? <button type="button" onClick={() => ouvrir('statut', action[1])} aria-label={`${action[0]} : ${c.code}`} className={`${action[2]} whitespace-nowrap !px-3.5 text-sm`}>{action[0]}</button>
-          : <a href={fiche} className="btn-contour whitespace-nowrap !px-3.5 text-sm">Voir la fiche</a>}
-      </div>
-      <MenuActions className="self-start justify-self-end [grid-area:menu] md:self-center" etiquette={`Autres actions pour ${c.code}`} actions={[
-        ['Ouvrir la fiche', 'oeil', () => { window.location.hash = fiche }],
-        ['Modifier le statut', 'crayon', () => ouvrir('statut')],
-        ['Modifier le paiement', 'portefeuille', () => ouvrir('paiement')],
-        ['Écrire sur WhatsApp', 'bulle', () => window.open(waClient(c.tel, `Bonjour ${c.nom.split(' ')[0]}, c’est l’atelier Jeemko Lab à propos de votre commande ${c.code}.`), '_blank', 'noopener')],
-        ['Télécharger le reçu', 'telecharger', recu],
-      ]} />
+      <IA nom="chevron" taille={20} className="flex-none -rotate-90" />
     </li>
   )
 }
@@ -240,7 +201,7 @@ function SuiviFabrication() {
     <>
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 2xl:grid 2xl:grid-cols-6 2xl:overflow-visible" tabIndex={0} role="group" aria-label="Suivi de fabrication">
         {STATUTS.map((titre, s) => {
-          const l = commandes.filter((c) => c.statut === s)
+          const l = commandes.filter((c) => !c.archivee && c.statut === s)
           const visibles = s === LIVREE ? l.slice(0, MAX_LIVREES) : l
           return (
             <section key={titre} className="w-[230px] flex-none snap-start self-start rounded-2xl bg-pierre/60 p-2 2xl:w-auto">
@@ -274,8 +235,9 @@ function SuiviFabrication() {
 const separer = (l) => { const m = l.nom.match(/^(.*?)\s*«\s*(.+?)\s*»\s*$/); return m ? [m[1], `« ${m[2]} »`] : [l.nom, ''] }
 
 function FicheCommande({ c }) {
-  const { setCommandes, notifier } = useApp()
-  const { supprimer } = useActionsCommande()
+  const { commandes, setCommandes, notifier } = useApp()
+  const autres = commandes.filter((x) => x.code !== c.code && String(x.tel) === String(c.tel))
+  const { archiver, restaurer } = useActionsCommande()
   const [fenetre, setFenetre] = useState(null)
   const [note, setNote] = useState(c.note || '')
   const [recu, setRecu] = useState(false)
@@ -291,6 +253,12 @@ function FicheCommande({ c }) {
         <button type="button" disabled={recu} onClick={telecharger} className="btn-contour">{recu ? 'Préparation du reçu…' : 'Télécharger le reçu'}</button>
         <button type="button" onClick={() => setFenetre('statut')} className="btn-primaire">Modifier le statut</button>
       </EnTeteSection>
+      {c.archivee && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-pierre/60 p-4 sm:px-5">
+          <p className="flex items-center gap-2.5 text-sm font-bold"><IA nom="boite" taille={20} className="flex-none" /> Cette commande est archivée.</p>
+          <button type="button" onClick={() => restaurer(c)} className="btn-contour w-full text-sm sm:w-auto">Restaurer</button>
+        </div>
+      )}
       <Bloc titre="Suivi de la commande" className="mb-5"><Parcours courante={c.statut} etapes={STATUTS.map((s, i) => [s, i === 0 ? c.date : i <= c.statut ? dates[i] : null])} /></Bloc>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="space-y-5">
@@ -319,6 +287,15 @@ function FicheCommande({ c }) {
           <FilCommentaires c={c} auteur="atelier" />
         </div>
         <div className="space-y-5">
+          <Bloc titre="Client">
+            <dl><Ligne t="Nom complet">{c.nom}</Ligne><Ligne t="Téléphone">+221 {telAffiche(c.tel)}</Ligne><Ligne t="Adresse">{c.adresse || 'Non indiquée'}</Ligne><Ligne t="Zone">{c.zone}</Ligne><Ligne t="Commandes passées">{autres.length ? autres.length + 1 : '1 (première commande)'}</Ligne></dl>
+            {autres.length > 0 && (
+              <ul aria-label="Autres commandes de ce client" className="mt-2 space-y-1 border-t border-pierre pt-2 text-sm">
+                {autres.slice(0, 5).map((x) => <li key={x.code}><a href={`#/admin/commandes?code=${x.code}`} className="flex min-h-[40px] items-center justify-between gap-3 font-bold text-olive hover:underline"><span>{`Commande ${x.code}`}</span><span className="font-normal text-gris">{dateCourte(x.date)}</span></a></li>)}
+              </ul>
+            )}
+            <a href={wa} target="_blank" rel="noreferrer" className="btn-contour mt-3 w-full">Écrire sur WhatsApp</a>
+          </Bloc>
           <Bloc titre="Paiement" extra={<PastillePaiement c={c} />}>
             <dl><Ligne t="Total" fort>{fcfa(c.total)}</Ligne><Ligne t="Dont livraison">{livraison ? fcfa(livraison) : 'Gratuit'}</Ligne><Ligne t="Déjà reçu">{fcfa(dejaRecu(c))}</Ligne><Ligne t="Reste à payer" fort>{fcfa(resteAPayer(c))}</Ligne><Ligne t="Moyen de paiement">{c.paiement || 'Wave'}</Ligne></dl>
             <button type="button" onClick={() => setFenetre('paiement')} className="btn-contour mt-3 w-full">Modifier le paiement</button>
@@ -327,17 +304,13 @@ function FicheCommande({ c }) {
             <dl><Ligne t="Zone">{c.zone}</Ligne><Ligne t="Adresse">{c.adresse || 'Non indiquée'}</Ligne></dl>
             {c.statut < LIVREE && <button type="button" onClick={() => setFenetre('livraison')} className="btn-contour mt-3 w-full">Modifier la livraison</button>}
           </Bloc>
-          <Bloc titre="Client">
-            <dl><Ligne t="Nom complet">{c.nom}</Ligne><Ligne t="Téléphone">+221 {telAffiche(c.tel)}</Ligne></dl>
-            <a href={wa} target="_blank" rel="noreferrer" className="btn-contour mt-3 w-full">Écrire sur WhatsApp</a>
-          </Bloc>
         </div>
       </div>
-      <button type="button" onClick={() => setFenetre('supprimer')} className="btn mt-6 w-full border border-alerte text-alerte hover:bg-[#FBEBEB] sm:w-auto">Supprimer la commande</button>
+      {!c.archivee && <button type="button" onClick={() => setFenetre('archiver')} className="btn-contour mt-6 w-full sm:w-auto"><IA nom="boite" taille={18} /> Archiver la commande</button>}
       {fenetre === 'statut' && <FenetreStatut c={c} fermer={fermer} />}
       {fenetre === 'paiement' && <FenetrePaiement c={c} fermer={fermer} />}
       {fenetre === 'livraison' && <FenetreLivraison c={c} fermer={fermer} />}
-      {fenetre === 'supprimer' && <Confirmation danger titre="Supprimer cette commande ?" texte="La commande et son historique seront effacés. Cette action est définitive." action="Supprimer" fermer={fermer} valider={() => { supprimer(c); window.location.hash = '/admin/commandes' }} />}
+      {fenetre === 'archiver' && <Confirmation titre="Archiver cette commande ?" texte="Elle quitte la liste, mais rien n’est effacé. Vous la retrouvez dans « Archivées » et vous pouvez la restaurer." action="Archiver" fermer={fermer} valider={() => { archiver(c); window.location.hash = '/admin/commandes' }} />}
     </>
   )
 }

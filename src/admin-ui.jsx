@@ -207,40 +207,6 @@ export function Menu({ id, valeur, options, changer, etiquette, className = '' }
   )
 }
 
-/* Bouton « … » et ses actions. actions = [[libellé, icône, fonction], …] ; clavier : flèches, Échap */
-export function MenuActions({ etiquette, actions, className = '' }) {
-  const [ouvert, setOuvert] = useState(false)
-  const boite = useRef(null), bouton = useRef(null)
-  useEffect(() => {
-    if (!ouvert) return
-    boite.current.querySelector('[role=menuitem]')?.focus()
-    const f = (e) => { if (!boite.current?.contains(e.target)) setOuvert(false) }
-    document.addEventListener('mousedown', f)
-    return () => document.removeEventListener('mousedown', f)
-  }, [ouvert])
-  const touche = (e) => {
-    if (!ouvert) return
-    if (e.key === 'Escape') { e.stopPropagation(); setOuvert(false); bouton.current.focus() } else if (e.key === 'Tab') setOuvert(false)
-    else if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
-      e.preventDefault()
-      const l = [...boite.current.querySelectorAll('[role=menuitem]')]
-      l[(l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus()
-    }
-  }
-  return (
-    <div ref={boite} onKeyDown={touche} className={`relative ${ouvert ? 'z-20' : 'z-[1]'} ${className}`}>
-      <button ref={bouton} type="button" aria-haspopup="menu" aria-expanded={ouvert} aria-label={etiquette} onClick={() => setOuvert(!ouvert)} className="grid h-11 w-11 place-items-center rounded-full text-gris transition hover:bg-pierre hover:text-encre"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg></button>
-      {ouvert && (
-        <ul role="menu" aria-label={etiquette} className="menu-descend absolute right-0 top-full mt-1 w-60 rounded-xl border border-[#C3CFDA] bg-white p-1.5 shadow-xl">
-          {actions.map(([t, ic, fn]) => (
-            <li key={t} role="none"><button type="button" role="menuitem" tabIndex={-1} onClick={() => { setOuvert(false); bouton.current.focus(); fn() }} className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold hover:bg-pierre/60 focus:bg-pierre/60 focus:outline-none"><IA nom={ic} taille={18} className="flex-none text-gris" /><span>{t}</span></button></li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
 /* ---------- Fenêtres ---------- */
 export function Fenetre({ titre, texte, fermer, children, actions, large = false }) {
   const [sort, setSort] = useState(false)
