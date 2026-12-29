@@ -16,7 +16,7 @@ const PAR_PAGE = 4
 // Bouton principal d'une ligne, selon le statut : [libellé, statut proposé, style]
 const ACTIONS = [
   ['Valider', 1, 'btn-valide'],
-  ['Valider / Lancer', EN_FABRICATION, 'btn-valide'],
+  ['Lancer', EN_FABRICATION, 'btn-valide'],
   ['Marquer prête', PRETE, 'btn-noir'],
   ['Marquer prête', PRETE, 'btn-noir'],
   ['Marquer livrée', LIVREE, 'btn-noir'],
@@ -209,7 +209,7 @@ function LigneCommande({ c, ouvrir }) {
       </div>
       <div className="flex min-w-0 items-center gap-3 [grid-area:objet]">
         <span className="grid h-10 w-10 flex-none place-items-center rounded-lg bg-creme text-gris"><IA nom={iconeObjet(c.lignes[0])} taille={20} /></span>
-        <p className="line-clamp-2 min-w-0 text-sm font-semibold">{c.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</p>
+        <p className="line-clamp-3 min-w-0 text-sm font-semibold">{c.lignes.map((l) => `${l.qte} × ${l.nom}`).join(' + ')}</p>
       </div>
       <div className="flex min-w-0 flex-row flex-wrap items-center gap-1.5 [grid-area:etat] md:flex-col md:flex-nowrap md:items-start">
         <PastilleStatut s={c.statut} />
@@ -220,7 +220,7 @@ function LigneCommande({ c, ouvrir }) {
         {action ? <button type="button" onClick={() => ouvrir('statut', action[1])} aria-label={`${action[0]} : ${c.code}`} className={`${action[2]} whitespace-nowrap !px-3.5 text-sm`}>{action[0]}</button>
           : <a href={fiche} className="btn-contour whitespace-nowrap !px-3.5 text-sm">Voir la fiche</a>}
       </div>
-      <MenuActions className="self-center justify-self-end [grid-area:menu]" etiquette={`Autres actions pour ${c.code}`} actions={[
+      <MenuActions className="self-start justify-self-end [grid-area:menu] md:self-center" etiquette={`Autres actions pour ${c.code}`} actions={[
         ['Ouvrir la fiche', 'oeil', () => { window.location.hash = fiche }],
         ['Modifier le statut', 'crayon', () => ouvrir('statut')],
         ['Modifier le paiement', 'portefeuille', () => ouvrir('paiement')],

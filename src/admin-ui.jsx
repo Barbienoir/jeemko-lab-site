@@ -37,8 +37,9 @@ export const waClient = (tel, texte) => `https://wa.me/221${String(tel).replace(
 export const heures = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
 
 /* ---------- Pastilles ---------- */
-const TON_STATUT = ['bg-glace text-encre', 'bg-valide text-white', 'bg-ambre text-[#0E1621]', 'bg-citron text-olive', 'bg-[#E3F5EA] text-valide', 'bg-pierre text-encre']
-const TON_PAIEMENT = { 'a-verifier': 'bg-glace text-encre', acompte: 'bg-citron text-olive', paye: 'bg-valide text-white', impaye: 'bg-[#FBEBEB] text-alerte', rembourse: 'bg-pierre text-encre' }
+// Couleurs douces pour les états : le vert plein est réservé aux boutons d'action
+const TON_STATUT = ['bg-glace text-encre', 'bg-[#E3F5EA] text-valide', 'bg-[#FBDD93] text-[#0E1621]', 'bg-citron text-olive', 'bg-[#E3F5EA] text-valide ring-1 ring-inset ring-valide/50', 'bg-pierre text-encre']
+const TON_PAIEMENT = { 'a-verifier': 'bg-glace text-encre', acompte: 'bg-citron text-olive', paye: 'bg-[#E3F5EA] text-valide', impaye: 'bg-[#FBEBEB] text-alerte', rembourse: 'bg-pierre text-encre' }
 export const Etat = ({ ton = 'bg-pierre text-encre', children }) => <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${ton}`}>{children}</span>
 export const PastilleStatut = ({ s }) => <Etat ton={TON_STATUT[s]}>{STATUTS[s]}</Etat>
 export const PastillePaiement = ({ c }) => <Etat ton={TON_PAIEMENT[etatPaiement(c)]}>{ETATS_PAIEMENT[etatPaiement(c)]}</Etat>
@@ -70,7 +71,7 @@ export function Bascule({ items, actif, etiquette }) {
   return (
     <nav aria-label={etiquette} className="flex rounded-xl border border-[#C3CFDA] bg-pierre/50 p-1">
       {items.map(([id, t, lien, ic]) => (
-        <a key={id} href={lien} aria-current={actif === id ? 'page' : undefined} className={`flex min-h-[40px] flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors duration-200 ${actif === id ? 'bg-encre text-creme' : 'text-gris hover:text-encre'}`}><IA nom={ic} taille={17} className="flex-none" /><span>{t}</span></a>
+        <a key={id} href={lien} aria-current={actif === id ? 'page' : undefined} className={`flex min-h-[40px] flex-auto items-center justify-center gap-2 rounded-lg px-2.5 text-sm leading-tight min-[360px]:whitespace-nowrap sm:px-3 font-bold transition-colors duration-200 ${actif === id ? 'bg-encre text-creme' : 'text-gris hover:text-encre'}`}><IA nom={ic} taille={17} className="flex-none" /><span>{t}</span></a>
       ))}
     </nav>
   )
