@@ -20,6 +20,8 @@ const P = {
   graphique: 'M4 20h16M7 20v-6m5 6V7m5 13v-9',
   boite: 'M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm0 0 2-4h12l2 4M9 13.5l2 2 4-4',
   chevron: 'm6 9 6 6 6-6',
+  horloge: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3.5 2',
+  tendance: 'm3 17 6-6 4 4 8-8m-6 0h6v6',
 }
 export const IA = ({ nom, taille = 20, className = '' }) => (P[nom]
   ? <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d={P[nom]} /></svg>
