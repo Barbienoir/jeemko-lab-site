@@ -224,9 +224,9 @@ export function PiedDePage() {
               <li><a className="flex min-h-[40px] items-center gap-2.5 hover:text-ambre" href={`tel:+221${TELEPHONE.replace(/ /g, '')}`}><Icone nom="appel" taille={18} className="flex-none text-[#9FAEBD]" />+221 {TELEPHONE}</a></li>
               <li><a className="flex min-h-[40px] items-center gap-2.5 break-all hover:text-ambre" href={`mailto:${EMAIL}`}><Icone nom="courriel" taille={18} className="flex-none text-[#9FAEBD]" />{EMAIL}</a></li>
             </ul>
-            <ul className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold" aria-label="Moyens de paiement">
-              {[['Wave', 'paiement/wave.png'], ['Orange Money', 'paiement/orange-money.png'], ['Carte', 'paiement/carte.jpg']].map(([t, logo]) => (
-                <li key={t} className="flex min-h-[34px] items-center gap-2 rounded-lg border border-white/15 bg-white/[.06] px-2.5"><img src={logo} alt="" className="h-5 w-5 rounded bg-white object-contain" />{t}</li>
+            <ul className="mt-3 flex items-center gap-3" aria-label="Moyens de paiement">
+              {[['Wave', 'paiement/wave.png'], ['Orange Money', 'paiement/orange-money.png'], ['Carte', 'paiement/carte.svg']].map(([t, logo]) => (
+                <li key={t} className="h-10 w-10 overflow-hidden rounded-[10px] bg-white"><img src={logo} alt={t} title={t} className="h-full w-full object-cover" /></li>
               ))}
             </ul>
           </div>
