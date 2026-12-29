@@ -211,14 +211,13 @@ export function PiedDePage() {
             <img src="logo-dark.svg" alt="Jeemko Lab, fabriquer autrement" className="h-14 w-auto" />
             <p className="mt-3 text-[15px] text-[#C3CEDA]">Vos idées prennent forme en 3D. Fabriqué à Dakar.</p>
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 rounded-2xl bg-white/[.07] p-2 sm:p-3 lg:mt-0 lg:gap-x-6">
-            <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="btn !min-h-[44px] whitespace-nowrap bg-[#25D366] !gap-1.5 !px-2 text-xs text-[#0E1621] hover:bg-[#4be083] sm:!px-3.5 sm:text-sm"><IconeWhatsApp taille={17} /> Discuter sur WhatsApp</a>
-            <a href={lienWhatsApp('Bonjour Jeemko Lab, je souhaite recevoir vos nouveautés.')} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap px-0.5 text-xs font-bold sm:text-sm text-ambre hover:underline">Recevoir les nouveautés <Icone nom="fleche" taille={15} /></a>
+          <div className="mt-5 lg:mt-0">
+            <a href={lienWhatsApp()} target="_blank" rel="noreferrer" className="btn !min-h-[44px] w-full whitespace-nowrap bg-[#25D366] !gap-1.5 !px-3.5 text-sm text-[#0E1621] hover:bg-[#4be083] sm:w-auto"><IconeWhatsApp taille={17} /> Discuter sur WhatsApp</a>
           </div>
         </div>
         <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-3 lg:gap-x-8">
           <ColonnePied titre="Commander" liens={[['Choisir un modèle', '#/catalogue'], ['Importer un fichier 3D', '#/demande?mode=stl'], ['Créer sur mesure', '#/demande'], ['Packs personnalisables', '#/packs'], ['Entreprises et écoles', '#/pro']]} />
-          <ColonnePied titre="Aide & infos" liens={[['Suivre ma commande', '#/suivi'], ['Mon compte', utilisateur ? '#/profil' : '#/connexion'], ['Questions fréquentes', '#/aide'], ['Nos réalisations', '#/realisations'], ['Contact', '#/contact']]} />
+          <ColonnePied titre="Aide & infos" liens={[['Suivre ma commande', '#/suivi'], ['Mon compte', utilisateur ? '#/profil' : '#/connexion'], ['Questions fréquentes', '#/aide'], ['Nos réalisations', '#/realisations']]} />
           <div className="col-span-2 border-t border-white/10 pt-5 lg:col-span-1 lg:border-0 lg:pt-0">
             <h2 className="mb-2 font-sans text-[13px] font-extrabold uppercase tracking-wider text-ambre">Atelier de Yeumbeul, Dakar</h2>
             <ul className="text-[15px]">
