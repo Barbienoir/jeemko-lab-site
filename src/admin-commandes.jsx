@@ -319,7 +319,7 @@ function SuiviFabrication() {
   return (
     <>
       <MatiereAPreparer />
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 2xl:grid 2xl:grid-cols-6 2xl:overflow-visible" tabIndex={0} role="group" aria-label="Suivi de fabrication">
+      <div className="-mx-4 flex snap-x scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-0 gap-3 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 2xl:grid 2xl:grid-cols-6 2xl:overflow-visible" tabIndex={0} role="group" aria-label="Suivi de fabrication">
         {STATUTS.map((titre, s) => {
           const l = commandes.filter((c) => !c.archivee && !estAnnulee(c) && c.statut === s)
           const visibles = s === LIVREE ? l.slice(0, MAX_LIVREES) : l

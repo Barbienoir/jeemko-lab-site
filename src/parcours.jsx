@@ -162,7 +162,7 @@ export function Accueil() {
             <button key={id} type="button" aria-pressed={filtre === id} onClick={() => setFiltre(id)} className={`puce flex-none !min-h-[44px] !px-4 ${filtre === id ? 'puce-on' : ''}`}>{t}</button>
           ))}
         </div>
-        <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 lg:gap-5">{demandes.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
+        <div className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">{demandes.map((p) => <CarteProduit key={p.id} p={p} />)}</div>
       </Conteneur>
 
       {/* Univers */}
