@@ -38,7 +38,7 @@ export const heures = (h) => { const m = Math.round(h * 60); return `${Math.floo
 
 /* ---------- Pastilles ---------- */
 // Couleurs douces pour les états : le vert plein est réservé aux boutons d'action
-const TON_STATUT = ['bg-glace text-encre', 'bg-[#E3F5EA] text-valide', 'bg-[#FBDD93] text-[#0E1621]', 'bg-citron text-olive', 'bg-[#E3F5EA] text-valide ring-1 ring-inset ring-valide/50', 'bg-pierre text-encre']
+const TON_STATUT = ['bg-glace text-encre', 'bg-[#E3F5EA] text-valide', 'bg-ambre text-[#0E1621]', 'bg-citron text-olive', 'bg-[#E3F5EA] text-valide ring-1 ring-inset ring-valide/50', 'bg-pierre text-encre']
 const TON_PAIEMENT = { 'a-verifier': 'bg-glace text-encre', acompte: 'bg-citron text-olive', paye: 'bg-[#E3F5EA] text-valide', impaye: 'bg-[#FBEBEB] text-alerte', rembourse: 'bg-pierre text-encre' }
 export const Etat = ({ ton = 'bg-pierre text-encre', children }) => <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${ton}`}>{children}</span>
 export const PastilleStatut = ({ s }) => <Etat ton={TON_STATUT[s]}>{STATUTS[s]}</Etat>

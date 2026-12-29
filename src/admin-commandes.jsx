@@ -12,7 +12,7 @@ import {
 
 const TITRE_STATUT = ['Commande reçue', 'Commande validée', 'Fabrication lancée', 'Contrôle qualité en cours', 'Commande prête', 'Commande livrée']
 const COLONNES = ['Fichier ou texte à vérifier', 'Prête à être lancée', 'En cours à l’atelier', 'Solidité, lisibilité', 'Retrait ou livraison', 'Remise au client']
-const PAR_PAGE = 4
+const PAR_PAGE = 5
 // Bouton principal d'une ligne, selon le statut : [libellé, statut proposé, style]
 const ACTIONS = [
   ['Valider', 1, 'btn-valide'],
