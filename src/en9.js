@@ -170,8 +170,6 @@ export default {
   'Le total se met à jour à chaque changement, remise pack incluse.': 'The total updates with every change, pack discount included.',
   'Validez, on fabrique': 'Confirm, we make it',
   'Aperçu envoyé avant impression, puis suivi par WhatsApp ou SMS.': 'Preview sent before printing, then tracking by WhatsApp or SMS.',
-  'Bon à savoir ·': 'Good to know ·',
-  'Les messages longs (jusqu’à 100 mots) sont imprimés sur la carte message ou sur les grandes surfaces (organiseur, plaque). Sur un petit objet, 3 à 5 mots restent lisibles : le configurateur vous prévient.': 'Long messages (up to 100 words) are printed on the message card or on large surfaces (organizer, plaque). On a small item, 3 to 5 words stay readable: the configurator lets you know.',
   'La collection Noël revient le 1er décembre': 'The Christmas collection returns on December 1',
   'Boules au prénom, couronnes, crèches et packs cadeaux sont disponibles du': 'Name baubles, wreaths, nativities and gift packs are available from',
   '. En attendant, découvrez tous nos packs.': '. In the meantime, discover all our packs.',
