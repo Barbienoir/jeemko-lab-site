@@ -172,7 +172,6 @@ export function Packs() {
         </>
       )}
       <CommentCaMarche />
-      <p className="mt-8 rounded-2xl bg-citron/70 p-4 text-sm"><b>Bon à savoir · </b>Les messages longs (jusqu’à 100 mots) sont imprimés sur la carte message ou sur les grandes surfaces (organiseur, plaque). Sur un petit objet, 3 à 5 mots restent lisibles : le configurateur vous prévient.</p>
     </Conteneur>
   )
 }
