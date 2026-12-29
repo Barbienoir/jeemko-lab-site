@@ -20,6 +20,9 @@ const P = {
   graphique: 'M4 20h16M7 20v-6m5 6V7m5 13v-9',
   boite: 'M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm0 0 2-4h12l2 4M9 13.5l2 2 4-4',
   chevron: 'm6 9 6 6 6-6',
+  liste: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  kanban: 'M4 4h5v15H4V4Zm5 0h6v9H9V4Zm6 0h5v12h-5V4Z',
+  etiquette: 'M4 4h8l8.5 8.5-8 8L4 12V4Zm4.5 4.5h.01',
   horloge: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3.5 2',
   tendance: 'm3 17 6-6 4 4 8-8m-6 0h6v6',
 }
@@ -36,8 +39,9 @@ export const waClient = (tel, texte) => `https://wa.me/221${String(tel).replace(
 export const heures = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
 
 /* ---------- Pastilles ---------- */
-const TON_STATUT = ['bg-pierre text-encre', 'bg-glace text-encre', 'bg-ambre text-[#0E1621]', 'bg-citron text-olive', 'bg-[#E3F5EA] text-valide', 'bg-valide text-white']
-const TON_PAIEMENT = { 'a-verifier': 'bg-glace text-encre', acompte: 'bg-citron text-olive', paye: 'bg-valide text-white', impaye: 'bg-[#FBEBEB] text-alerte', rembourse: 'bg-pierre text-encre' }
+// Couleurs douces pour les états : le vert plein est réservé aux boutons d'action
+const TON_STATUT = ['bg-glace text-encre', 'bg-[#E3F5EA] text-valide', 'bg-ambre text-[#0E1621]', 'bg-citron text-olive', 'bg-[#E3F5EA] text-valide ring-1 ring-inset ring-valide/50', 'bg-pierre text-encre']
+const TON_PAIEMENT = { 'a-verifier': 'bg-glace text-encre', acompte: 'bg-citron text-olive', paye: 'bg-[#E3F5EA] text-valide', impaye: 'bg-[#FBEBEB] text-alerte', rembourse: 'bg-pierre text-encre' }
 export const Etat = ({ ton = 'bg-pierre text-encre', children }) => <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${ton}`}>{children}</span>
 export const PastilleStatut = ({ s }) => <Etat ton={TON_STATUT[s]}>{STATUTS[s]}</Etat>
 export const PastillePaiement = ({ c }) => <Etat ton={TON_PAIEMENT[etatPaiement(c)]}>{ETATS_PAIEMENT[etatPaiement(c)]}</Etat>
@@ -60,6 +64,16 @@ export function Onglets({ items, actif, etiquette }) {
     <nav aria-label={etiquette} className="mb-5 flex gap-6 overflow-x-auto border-b border-pierre [scrollbar-width:none]">
       {items.map(([id, t, lien]) => (
         <a key={id} href={lien} aria-current={actif === id ? 'page' : undefined} className={`-mb-px flex min-h-[44px] items-center whitespace-nowrap border-b-[3px] text-[15px] font-bold transition ${actif === id ? 'border-ambre text-encre' : 'border-transparent text-gris hover:text-encre'}`}>{t}</a>
+      ))}
+    </nav>
+  )
+}
+/* Choix entre deux affichages d'une même page. items = [[id, libellé, lien, icône], …] */
+export function Bascule({ items, actif, etiquette }) {
+  return (
+    <nav aria-label={etiquette} className="flex rounded-xl border border-[#C3CFDA] bg-pierre/50 p-1">
+      {items.map(([id, t, lien, ic]) => (
+        <a key={id} href={lien} aria-current={actif === id ? 'page' : undefined} className={`flex min-h-[40px] flex-auto items-center justify-center gap-2 rounded-lg px-2.5 text-sm leading-tight min-[360px]:whitespace-nowrap sm:px-3 font-bold transition-colors duration-200 ${actif === id ? 'bg-encre text-creme' : 'text-gris hover:text-encre'}`}><IA nom={ic} taille={17} className="flex-none" /><span>{t}</span></a>
       ))}
     </nav>
   )
@@ -186,6 +200,40 @@ export function Menu({ id, valeur, options, changer, etiquette, className = '' }
         <ul ref={liste} id={base} role="listbox" aria-label={etiquette} className="menu-descend absolute left-0 right-0 z-30 mt-1.5 max-h-72 min-w-[12rem] overflow-y-auto rounded-xl border border-[#C3CFDA] bg-white p-1.5 shadow-xl">
           {options.map(([v, t], i) => (
             <li key={v} id={`${base}-${i}`} role="option" aria-selected={i === courant} onMouseEnter={() => setVise(i)} onClick={() => choisir(i)} className={`flex min-h-[40px] cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-sm ${i === vise ? 'bg-pierre/60' : ''} ${i === courant ? 'font-extrabold' : 'font-semibold'}`}><span>{t}</span>{i === courant && <Icone nom="ok" taille={16} />}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/* Bouton « … » et ses actions. actions = [[libellé, icône, fonction], …] ; clavier : flèches, Échap */
+export function MenuActions({ etiquette, actions, className = '' }) {
+  const [ouvert, setOuvert] = useState(false)
+  const boite = useRef(null), bouton = useRef(null)
+  useEffect(() => {
+    if (!ouvert) return
+    boite.current.querySelector('[role=menuitem]')?.focus()
+    const f = (e) => { if (!boite.current?.contains(e.target)) setOuvert(false) }
+    document.addEventListener('mousedown', f)
+    return () => document.removeEventListener('mousedown', f)
+  }, [ouvert])
+  const touche = (e) => {
+    if (!ouvert) return
+    if (e.key === 'Escape') { e.stopPropagation(); setOuvert(false); bouton.current.focus() } else if (e.key === 'Tab') setOuvert(false)
+    else if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault()
+      const l = [...boite.current.querySelectorAll('[role=menuitem]')]
+      l[(l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus()
+    }
+  }
+  return (
+    <div ref={boite} onKeyDown={touche} className={`relative ${ouvert ? 'z-20' : 'z-[1]'} ${className}`}>
+      <button ref={bouton} type="button" aria-haspopup="menu" aria-expanded={ouvert} aria-label={etiquette} onClick={() => setOuvert(!ouvert)} className="grid h-11 w-11 place-items-center rounded-full text-gris transition hover:bg-pierre hover:text-encre"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg></button>
+      {ouvert && (
+        <ul role="menu" aria-label={etiquette} className="menu-descend absolute right-0 top-full mt-1 w-60 rounded-xl border border-[#C3CFDA] bg-white p-1.5 shadow-xl">
+          {actions.map(([t, ic, fn]) => (
+            <li key={t} role="none"><button type="button" role="menuitem" tabIndex={-1} onClick={() => { setOuvert(false); bouton.current.focus(); fn() }} className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold hover:bg-pierre/60 focus:bg-pierre/60 focus:outline-none"><IA nom={ic} taille={18} className="flex-none text-gris" /><span>{t}</span></button></li>
           ))}
         </ul>
       )}
